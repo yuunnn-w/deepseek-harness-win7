@@ -1,11 +1,11 @@
 deepseek-harness-win7 — Windows 7 host reachability evidence
-recorded at (ISO): 2026-12-22T21:51:49.554Z
+recorded at (ISO): 2026-12-22T21:52:18.836Z
 context: hostprobe reachability
 target host: azusa@192.168.0.107:22  (bare host: 192.168.0.107)
 test destination dir (not touched when unreachable): D:\Code\deepseek-harness-win7-test
 
 1) Raw TCP connect to 192.168.0.107:22 (timeout 8000 ms):
-   ok=false code=ETIMEDOUT elapsedMs=8017 error=TCP connect timed out after 8000ms
+   ok=false code=ETIMEDOUT elapsedMs=8004 error=TCP connect timed out after 8000ms
 
 2) SSH BatchMode exec:
    command: ssh -p 22 azusa@192.168.0.107 "cmd /c ver"
