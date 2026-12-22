@@ -61,3 +61,24 @@ When the machine is powered on and reachable, run:
    node tools/cli.mjs win7 hostprobe
 to execute the full end-to-end Windows 7 verification matrix.
 ==============================================================================
+deepseek-harness-win7 — Windows 7 host reachability evidence
+recorded at (ISO): 2026-12-22T21:53:14.569Z
+context: hostprobe reachability
+target host: azusa@192.168.0.107:22  (bare host: 192.168.0.107)
+test destination dir (not touched when unreachable): D:\Code\deepseek-harness-win7-test
+
+1) Raw TCP connect to 192.168.0.107:22 (timeout 8000 ms):
+   ok=false code=ETIMEDOUT elapsedMs=8015 error=TCP connect timed out after 8000ms
+
+2) SSH BatchMode exec:
+   command: ssh -p 22 azusa@192.168.0.107 "cmd /c ver"
+   exit/status: null signal=none spawnError=skipped SSH because TCP 22 connect failed elapsedMs=0ms
+   stderr: (empty)
+   stdout: (empty)
+
+Interpretation: host did not accept SSH connections at probe time (powered off / network down).
+No files on the target host were created, modified or deleted by this reachability probe.
+When the machine is powered on and reachable, run:
+   node tools/cli.mjs win7 hostprobe
+to execute the full end-to-end Windows 7 verification matrix.
+==============================================================================
