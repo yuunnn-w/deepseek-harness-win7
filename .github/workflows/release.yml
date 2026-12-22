@@ -1,0 +1,102 @@
+name: release
+
+# Build the unsigned per-user Windows 7 installer from the committed pin + overlay + patches.
+# Produces NSIS installer + release notes as workflow artifacts; on tag push `v*` attaches them to a GitHub release.
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: 'Build recipe: dist (NSIS installer + install-check) or app (unpacked directory only)'
+        required: false
+        default: 'dist'
+        type: choice
+        options: [dist, app]
+  push:
+    tags:
+      - 'v*'
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 180
+    env:
+      https_proxy: ${{ vars.DSH_WIN7_PROXY }}
+      http_proxy: ${{ vars.DSH_WIN7_PROXY }}
+      HTTPS_PROXY: ${{ vars.DSH_WIN7_PROXY }}
+      HTTP_PROXY: ${{ vars.DSH_WIN7_PROXY }}
+      DSH_WIN7_PROXY: ${{ vars.DSH_WIN7_PROXY }}
+      DSH_WIN7_KIT_CC: C:/msys64/mingw64/bin/gcc.exe
+      DSH_WIN7_ARTIFACTS_DIR: D:/dsh-win7-out
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+
+      - name: git identity
+        run: |
+          git config --global user.name "deepseek-harness-win7 release builder"
+          git config --global user.email "ci@deepseek-harness-win7.invalid"
+          git config --global core.longpaths true
+          git config --global core.autocrlf false
+
+      - name: sync pinned source and vendor archives, prepare toolchain and work tree
+        run: |
+          node tools/cli.mjs upstream sync
+          node tools/cli.mjs vendor fetch --no-clean
+          node tools/cli.mjs toolchain prepare
+          node tools/cli.mjs work prepare
+          node tools/cli.mjs check
+
+      - name: run chosen build recipe
+        shell: bash
+        env:
+          RECIPE: ${{ inputs.target || 'dist' }}
+        run: |
+          export PATH="/c/msys64/mingw64/bin:$PATH"
+          node tools/cli.mjs build "$RECIPE" 2>&1 | tee build-recipe.log
+          exit "${PIPESTATUS[0]}"
+
+      - name: post-build assertions, graph closure and non-GUI runtime probes
+        shell: bash
+        run: |
+          export PATH="/c/msys64/mingw64/bin:$PATH"
+          U="D:/dsh-win7-out/win-unpacked"
+          node tools/cli.mjs package check --dir "$U"
+          node tools/cli.mjs win7 runcheck --dir "$U"
+          node tools/cli.mjs package manifest write --dir "$U"
+
+      - name: generate release notes and metadata from pin, series, gates and compat manifest
+        run: node tools/cli.mjs release prepare
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: deepseek-harness-win7-artifacts
+          path: |
+            D:/dsh-win7-out/deepseek-harness-win7-*.exe
+            dist/release-notes.md
+            dist/release-meta.json
+            reports/package-manifest.json
+            reports/win7-graph.json
+            build-recipe.log
+          if-no-files-found: warn
+
+      - name: attach installer and notes to GitHub release on tag push
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${GITHUB_REF#refs/tags/}"
+          mkdir -p dist/assets
+          cp D:/dsh-win7-out/deepseek-harness-win7-*.exe dist/assets/ || true
+          cp dist/release-notes.md dist/release-meta.json dist/assets/ 2>/dev/null || true
+          gh release create "$TAG" --title "deepseek-harness-win7 $TAG" --notes-file dist/release-notes.md dist/assets/* || \
+            gh release upload "$TAG" --clobber dist/assets/*

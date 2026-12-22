@@ -1,0 +1,16 @@
+{
+  "$schema": "./docs/schema/upstream.schema.json",
+  "repository": "https://github.com/deepseek-ai/deepseek-harness.git",
+  "license": "MIT",
+  "tracking": {
+    "channel": "master",
+    "refPattern": "refs/tags/dsh-v*",
+    "pin": "master",
+    "commit": "9e7a0955611d0ce6ad198b8b750cbb90ee1d120b"
+  },
+  "checkout": {
+    "cache": ".cache/upstream.git",
+    "worktree": "work"
+  },
+  "notes": "Pin is commit-locked: make sync fetches tracking.commit and verifies it locally before use. Never edit files under work/ by hand: rebuild with make work from upstream.json + overlay/ + patches/series."
+}

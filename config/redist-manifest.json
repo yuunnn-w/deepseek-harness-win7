@@ -1,0 +1,116 @@
+{
+  "$comment": [
+    "Pinned Microsoft redistributable DLLs shipped app-locally inside the Windows 7 install directory.",
+    "Files are verified by sha256 before staging; nothing is installed into System32.",
+    "UCRT 10.0.19041.0 comes from Windows SDK Redist ucrt/DLLs/x64 (app-local UCRT deployment for pre-Win10).",
+    "VC runtime DLLs come from Visual Studio 2022 VC/Redist (Microsoft.VC143.CRT). PE gaps in VC DLLs are absorbed by win7 apply."
+  ],
+  "ucrt": {
+    "version": "10.0.19041.0",
+    "license": "Microsoft Windows SDK / UCRT redistributable terms",
+    "files": {
+      "api-ms-win-crt-conio-l1-1-0.dll": {
+        "sha256": "f1737997ec35f7f00638297b4fab5450b93f4128c2927ab47a54c361addf7499",
+        "size": 13904
+      },
+      "api-ms-win-crt-convert-l1-1-0.dll": {
+        "sha256": "25fe8493624b0a0d9d00a46fb41e4356c1cd01fa80f7b1e6ab831df2ccac762a",
+        "size": 16952
+      },
+      "api-ms-win-crt-environment-l1-1-0.dll": {
+        "sha256": "16e8b7c5f5c806bf831c81f2124c86ed8da1d34d7c430475894f49d3007e499a",
+        "size": 13368
+      },
+      "api-ms-win-crt-filesystem-l1-1-0.dll": {
+        "sha256": "790495652731de7e51e4803e3ecb0c050d95749e8e84bc4bcf6f3b67d756e9ed",
+        "size": 14888
+      },
+      "api-ms-win-crt-heap-l1-1-0.dll": {
+        "sha256": "49f8312f15018bbf386704dd8fc62e0043ed38b98413b5a19f3776bc780d1253",
+        "size": 13880
+      },
+      "api-ms-win-crt-locale-l1-1-0.dll": {
+        "sha256": "880127e94c1437d94e508f8c806e24413d95d1e0b131f88bc45606e4dece23ca",
+        "size": 13368
+      },
+      "api-ms-win-crt-math-l1-1-0.dll": {
+        "sha256": "26effb6000a24e3c1c597009e148f48a44498bbcf4218f0119c7301f8ac5a78c",
+        "size": 22072
+      },
+      "api-ms-win-crt-multibyte-l1-1-0.dll": {
+        "sha256": "b674a5e4ec8446c411f6a7ebfd179a2b385714c60adf4b21f9f81650b415b61c",
+        "size": 21032
+      },
+      "api-ms-win-crt-private-l1-1-0.dll": {
+        "sha256": "6b33bdfb8c6589541d0211eb44b173f8aae5f2df9db82f535cb90a5054d69f49",
+        "size": 65576
+      },
+      "api-ms-win-crt-process-l1-1-0.dll": {
+        "sha256": "820aeb34862d0058bc66af68859f6ffce1af4c9d0cf83fe7df58611e4ce3d6b9",
+        "size": 13864
+      },
+      "api-ms-win-crt-runtime-l1-1-0.dll": {
+        "sha256": "6a95a2ea68320591a955c2930462798083a8cc7e6d79754122c21b293ba9a1a8",
+        "size": 17488
+      },
+      "api-ms-win-crt-stdio-l1-1-0.dll": {
+        "sha256": "18d8b00e797538bc4767c19ae1762df18c64479a54e7041b8b4da99e32cda8bd",
+        "size": 18984
+      },
+      "api-ms-win-crt-string-l1-1-0.dll": {
+        "sha256": "c94bb2053a6541cc065b806ea945d420eb3207c3bee1d760401a600506e99589",
+        "size": 19520
+      },
+      "api-ms-win-crt-time-l1-1-0.dll": {
+        "sha256": "26376455bd746d87e150e73856d0db88303e0af2533f32956999c505e29db6fb",
+        "size": 15400
+      },
+      "api-ms-win-crt-utility-l1-1-0.dll": {
+        "sha256": "39b254cb97f25869d3c335899c6d3bab346cd6b000f2803ca9ddc8f2540c3a32",
+        "size": 13368
+      },
+      "ucrtbase.dll": {
+        "sha256": "0a2be4a529a46fe0579150e205af3518988a58e70000dd4053bae541e98fc3f2",
+        "size": 1036864
+      }
+    }
+  },
+  "vc": {
+    "version": "14.44.35112",
+    "license": "Microsoft Visual C++ Redistributable terms",
+    "files": {
+      "msvcp140.dll": {
+        "sha256": "0f885b509a685d2bbfa652fed26b5fb31d88fbdab0a978c641d1c7b8aa460aa9",
+        "size": 557728
+      },
+      "msvcp140_1.dll": {
+        "sha256": "bfad5aef4c63a669e3c140655cdfdf395b6c979b400a447bd5dcb65ed8826c3d",
+        "size": 35952
+      },
+      "msvcp140_2.dll": {
+        "sha256": "3ea06f0ee098b4823cb79599df3780e7f23cce52c19aac31d2a0d47efe33a5e9",
+        "size": 280200
+      },
+      "msvcp140_atomic_wait.dll": {
+        "sha256": "640b2aefced484d0368eea5bdd06addd0658a3a70a49256e560d6923b404a479",
+        "size": 50304
+      },
+      "msvcp140_codecvt_ids.dll": {
+        "sha256": "f2069a52880ec885ee7f0511186100eb7fada0411a2b4948fafea7735b878a18",
+        "size": 31872
+      },
+      "concrt140.dll": {
+        "sha256": "2405355f0a58067b258f8df33c327e3a3d716eaac5a3a5aebb757842d85bd376",
+        "size": 324208
+      },
+      "vcruntime140.dll": {
+        "sha256": "d5e4d9a3e835fa679450145d6a7d94e36573a509317111904d9b3712c30d9066",
+        "size": 124544
+      },
+      "vcruntime140_1.dll": {
+        "sha256": "1f2d41c4aa5db0bc33ebf7b66d72943a817d7ce6cbe880502a9403823633093f",
+        "size": 49792
+      }
+    }
+  }
+}

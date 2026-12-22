@@ -1,0 +1,275 @@
+From 1f27400e7060f7f52ba974fba9a0766d1bfed199 Mon Sep 17 00:00:00 2001
+From: deepseek-harness-win7 patchset <patchset@deepseek-harness-win7.invalid>
+Date: Wed, 23 Dec 2026 01:54:39 +0800
+Subject: [PATCH 08/10] 20-build/0001: configure Win7 unsigned packaging
+ identity and paths
+
+Win7 builds must not read signing-only .env.windows or require mandatory update origins, and must coexist cleanly.
+Use local unsigned defaults with Win7 appId/productName, stage .pyd and win7-kit bundle, and avoid official update feeds.
+
+Upstream: not-required
+Topic: 20-build
+Verified: 2026-12-23 9e7a095561
+---
+ apps/desktop/scripts/desktop-build-paths.mjs  | 25 +++++++++--
+ .../scripts/desktop-package-environment.mjs   |  4 +-
+ .../scripts/electron-builder-config.mjs       | 45 ++++++++++++++++---
+ apps/desktop/scripts/package-target.ts        | 19 +++++++-
+ apps/desktop/scripts/prepare-cli.ts           |  5 ++-
+ 5 files changed, 83 insertions(+), 15 deletions(-)
+
+diff --git a/apps/desktop/scripts/desktop-build-paths.mjs b/apps/desktop/scripts/desktop-build-paths.mjs
+index ee631a782b..bfecf6ab44 100644
+--- a/apps/desktop/scripts/desktop-build-paths.mjs
++++ b/apps/desktop/scripts/desktop-build-paths.mjs
+@@ -1,6 +1,6 @@
+ /** Resolve target-owned Desktop outputs and shared package caches. */
+ 
+-import { isAbsolute, join, resolve } from 'node:path'
++import { isAbsolute, join, parse, resolve } from 'node:path'
+ 
+ const APP_ROOT = resolve(import.meta.dirname, '..')
+ const BUILD_ROOT = join(APP_ROOT, '.desktop-build')
+@@ -52,7 +52,7 @@ export function desktopTargetBuildPaths(target, environment = process.env) {
+   return {
+     root,
+     artifacts: join(root, 'artifacts'),
+-    unsignedArtifacts: join(root, 'unsigned-artifacts'),
++    unsignedArtifacts: target === 'win-x64' && environment.DSH_WIN7_COMPAT === '1' ? shortWin7ArtifactsDir(environment) : join(root, 'unsigned-artifacts'),
+     unnotarizedArtifacts: join(root, 'unnotarized-artifacts'),
+     runtime: join(root, 'runtime'),
+     packageSet: join(root, 'package-set'),
+@@ -109,7 +109,7 @@ export function unpackedDesktopPaths(artifacts, target) {
+   if (target === 'win-x64' || target === 'linux-x64') {
+     const windows = target === 'win-x64'
+     const root = join(artifacts, windows ? 'win-unpacked' : 'linux-unpacked')
+-    return { executable: join(root, windows ? 'DeepSeek Harness.exe' : 'deepseek-harness'), resources: join(root, 'resources') }
++    return { executable: join(root, windows ? (process.env.DSH_WIN7_COMPAT === '1' ? 'DeepSeek Harness Win7.exe' : 'DeepSeek Harness.exe') : 'deepseek-harness'), resources: join(root, 'resources') }
+   }
+   const root = join(artifacts, target === 'mac-arm64' ? 'mac-arm64' : 'mac', 'DeepSeek Harness.app', 'Contents')
+   return { executable: join(root, 'MacOS', 'DeepSeek Harness'), resources: join(root, 'Resources') }
+@@ -158,3 +158,22 @@ export function desktopArtifactOutput(paths, mode) {
+   if (mode.skipNotarization) return { directory: paths.unnotarizedArtifacts, suffix: '-unnotarized' }
+   return { directory: paths.artifacts, suffix: '' }
+ }
++
++/**
++ * Choose a short, real physical artifact directory on the build drive root (default `<drive>:\dsh-win7-out`)
++ * for Win7 unsigned builds. Unlike subst/junction aliases (whose drive letters diverge from realpathSync
++ * canonical URLs and split Cordis module instances), a real short directory keeps module URLs and realpath
++ * identical while keeping Python/LibreOffice internal resource paths far below Win32 MAX_PATH (260).
++ * @param {NodeJS.ProcessEnv} env Packaging environment (optional absolute, space-free DSH_WIN7_ARTIFACTS_DIR override).
++ * @returns {string} Absolute artifact directory path.
++ */
++function shortWin7ArtifactsDir(env) {
++  const override = env.DSH_WIN7_ARTIFACTS_DIR
++  if (typeof override === 'string' && override.trim() !== '') {
++    if (!isAbsolute(override) || override.includes(' ')) {
++      throw new Error('desktop build paths: DSH_WIN7_ARTIFACTS_DIR must be an absolute path without spaces')
++    }
++    return resolve(override)
++  }
++  return join(parse(BUILD_ROOT).root, 'dsh-win7-out')
++}
+diff --git a/apps/desktop/scripts/desktop-package-environment.mjs b/apps/desktop/scripts/desktop-package-environment.mjs
+index 48a66b457a..6674dd18ba 100644
+--- a/apps/desktop/scripts/desktop-package-environment.mjs
++++ b/apps/desktop/scripts/desktop-package-environment.mjs
+@@ -29,7 +29,7 @@ const AMBIENT_RELEASE_SETTING = /^(?:DSH_DESKTOP_(?:APP_ID|AUTO_UPDATE_ENV|MANDA
+ export function localUnsignedPackageEnvironment(environment = process.env) {
+   return {
+     ...Object.fromEntries(Object.entries(environment).filter(([name]) => !AMBIENT_RELEASE_SETTING.test(name))),
+-    DSH_DESKTOP_APP_ID: 'com.deepseek.harness',
++    DSH_DESKTOP_APP_ID: environment.DSH_WIN7_COMPAT === '1' ? 'dev.deepseek-harness-win7.app' : 'com.deepseek.harness',
+     DSH_DESKTOP_UNSIGNED: '1',
+   }
+ }
+@@ -133,7 +133,7 @@ export function validateDesktopPackageEnvironment(environment, target, options =
+     }
+     return
+   }
+-  if (target.platform !== 'darwin' || !options.unsigned) resolveDesktopPolicyEnvironment(environment)
++  if (environment.DSH_WIN7_COMPAT !== '1' && (target.platform !== 'darwin' || !options.unsigned)) resolveDesktopPolicyEnvironment(environment)
+   if (target.platform === 'darwin') resolveMacOSPackageSettings(environment)
+   else resolveWindowsPackageSettings(environment)
+   if (options.unsigned) return
+diff --git a/apps/desktop/scripts/electron-builder-config.mjs b/apps/desktop/scripts/electron-builder-config.mjs
+index 321fae7ee6..e72afe3e3e 100644
+--- a/apps/desktop/scripts/electron-builder-config.mjs
++++ b/apps/desktop/scripts/electron-builder-config.mjs
+@@ -2,7 +2,7 @@ import { readInstallerLocales, renderInstallerStrings } from './installer-locale
+ import { officePackageDirectories } from '../../../scripts/libreoffice-packages.mjs'
+ import { sharedTextureAddonNames, verifySharedTextureAddons } from './verify-shared-texture.mjs'
+ import { X509Certificate } from 'node:crypto'
+-import { readFileSync } from 'node:fs'
++import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+ import { readFile, writeFile } from 'node:fs/promises'
+ import { join, relative, sep } from 'node:path'
+ import { fileURLToPath } from 'node:url'
+@@ -68,7 +68,7 @@ export function createElectronBuilderConfig(
+   if (skipNotarization && (unsigned || resolvedPlatform !== 'darwin')) throw new Error('Skipping notarization requires a signed macOS build')
+   const packagesMacOS = targetPlatform === 'darwin' || (targetPlatform === undefined && hostPlatform === 'darwin')
+   const packagesWindows = resolvedPlatform === 'win32'
+-  const policy = !packagesWindows && unsigned ? undefined : resolveDesktopPolicyEnvironment(env)
++  const policy = env.DSH_WIN7_COMPAT === '1' || (!packagesWindows && unsigned) ? undefined : resolveDesktopPolicyEnvironment(env)
+   if (resolvedPlatform === 'win32') installWindowsDirectoryInstaller()
+   const macOSSigning = packagesMacOS && !unsigned ? resolveMacOSSigningEnvironment(env) : undefined
+   if (packagesMacOS && !unsigned && !skipNotarization) resolveMacOSNotarizationEnvironment(env)
+@@ -88,7 +88,7 @@ export function createElectronBuilderConfig(
+     '**/node_modules/@deepseek-ai/dsh-cua-windows/native/bin/**/*',
+     // The animator reads the files its build leaves beside it from disk: the border shader on macOS, and its
+     // configuration file on Windows.
+-    '**/node_modules/@deepseek-ai/dsh-cua-animations/native/bin/**/*']
++    '**/node_modules/@deepseek-ai/dsh-cua-animations/native/bin/**/*', '**/*.pyd']
+   const windowsSigner = packagesWindows && !unsigned
+     ? createWindowsTokenSigner({
+         certificateFile: env.DSH_DESKTOP_WINDOWS_CER_FILE,
+@@ -117,7 +117,7 @@ export function createElectronBuilderConfig(
+   const packaged = resolveDesktopBuildCommit(env)
+   return {
+     appId,
+-    protocols: [{ name: 'DeepSeek Harness', schemes: ['dsh'] }],
++    protocols: [{ name: env.DSH_WIN7_COMPAT === '1' ? 'DeepSeek Harness Win7' : 'DeepSeek Harness', schemes: env.DSH_WIN7_COMPAT === '1' ? ['dsh-win7'] : ['dsh'] }],
+     extraMetadata: {
+       dshDesktopAppId: appId,
+       dshDesktopUpdateChannel: update?.channel ?? resolveDesktopUpdateChannel(env),
+@@ -125,11 +125,11 @@ export function createElectronBuilderConfig(
+       ...buildVersion === productVersion ? {} : { version: buildVersion },
+       ...packaged === undefined ? {} : { dshBuildCommit: packaged.commit, dshBuildDirty: packaged.dirty },
+     },
+-    productName: 'DeepSeek Harness',
++    productName: env.DSH_WIN7_COMPAT === '1' ? 'DeepSeek Harness Win7' : 'DeepSeek Harness',
+     // The default copyright uses author.name; this line names the product instead.
+     copyright: `Copyright © ${new Date().getFullYear()} \${productName}`,
+     // Unsigned builds carry their own suffix so a shared file can never pass for a release artifact.
+-    artifactName: `deepseek-harness-\${version}-\${os}-\${arch}${output.suffix}.\${ext}`,
++    artifactName: env.DSH_WIN7_COMPAT === '1' ? `deepseek-harness-win7-\${version}-\${os}-\${arch}${output.suffix}.\${ext}` : `deepseek-harness-\${version}-\${os}-\${arch}${output.suffix}.\${ext}`,
+     directories: { output: output.directory },
+     asar: true,
+     electronDist: buildPaths.electron,
+@@ -174,7 +174,9 @@ export function createElectronBuilderConfig(
+       { from: fileURLToPath(new URL('../resources/icon-windows.png', import.meta.url)), to: 'icon.png' },
+       // Windows tray bitmaps; macOS keeps the Dock and ships no menu bar icon.
+       ...(packagesWindows ? [{ from: fileURLToPath(new URL('../resources/tray-windows.ico', import.meta.url)), to: 'tray.ico' }] : []),
++      ...(env.DSH_WIN7_COMPAT === '1' ? [{ from: join(buildPaths.root, 'win7-kit'), to: 'win7-kit' }] : []),
+     ],
++    extraFiles: env.DSH_WIN7_COMPAT === '1' ? [{ from: join(buildPaths.root, 'win7-kit'), to: '.' }] : [],
+     mac: {
+       icon: fileURLToPath(new URL('../resources/icon-macos.png', import.meta.url)),
+       category: 'public.app-category.developer-tools',
+@@ -200,6 +202,32 @@ export function createElectronBuilderConfig(
+       writeUpdateInfo: false,
+     },
+     beforePack: async context => {
++      if (env.DSH_WIN7_COMPAT === '1') {
++        // Collect the final kit (built from the union of all patched trees) plus pinned UCRT/VC DLLs into one bundle.
++        const kitOut = join(process.env.DSH_WIN7_ROOT, 'compat', 'out')
++        const redistDir = join(process.env.DSH_WIN7_ROOT, 'vendor', 'win7-redist')
++        const bundleDir = join(buildPaths.root, 'win7-kit')
++        rmSync(bundleDir, { recursive: true, force: true })
++        mkdirSync(bundleDir, { recursive: true })
++        for (const file of readdirSync(kitOut)) if (file.endsWith('.dll')) cpSync(join(kitOut, file), join(bundleDir, file))
++        for (const file of readdirSync(redistDir)) if (file.endsWith('.dll')) cpSync(join(redistDir, file), join(bundleDir, file))
++        // Child helpers outside the main-exe directory (e.g. app-cast) statically import Electron's D3DCOMPILER_47.dll;
++        // win7-kit is on bundled PATH, so placing the patched copy there makes them resolve it on bare Win7 too.
++        if (process.env.DSH_WIN7_ELECTRON_SOURCE) {
++          const d3dCompiler = join(process.env.DSH_WIN7_ELECTRON_SOURCE, 'd3dcompiler_47.dll')
++          if (existsSync(d3dCompiler)) cpSync(d3dCompiler, join(bundleDir, 'd3dcompiler_47.dll'))
++        }
++        // Include upstream's aggregated third-party notices (MIT third-party license compliance) in resources/win7-kit
++        // and at app root via extraFiles. Source is the checkout's tracked root THIRD_PARTY_NOTICES.md.
++        const upstreamNotices = join(import.meta.dirname, '..', '..', '..', 'THIRD_PARTY_NOTICES.md')
++        if (existsSync(upstreamNotices)) cpSync(upstreamNotices, join(bundleDir, 'UPSTREAM-THIRD_PARTY_NOTICES.txt'))
++        // This patch project's full third-party notices (incl. YY-Thunks MIT, GCC RLE and MinGW-w64 notices
++        // for statically linked kit/installer-helper components) ship inside <install> too.
++        if (process.env.DSH_WIN7_ROOT) {
++          const patchNotices = join(process.env.DSH_WIN7_ROOT, 'THIRD_PARTY_NOTICES.md')
++          if (existsSync(patchNotices)) cpSync(patchNotices, join(bundleDir, 'DSH-WIN7-THIRD_PARTY_NOTICES.txt'))
++        }
++      }
+       await verifySharedTextureAddons(fileURLToPath(new URL('..', import.meta.url)), { platform: resolvedPlatform, arch: resolvedArch })
+       const office = await officePackageDirectories(buildPaths.dsh, { platform: resolvedPlatform, arch: resolvedArch })
+       const patterns = office.map(directory => `**/${relative(buildPaths.dsh, directory).split(sep).join('/')}/**/*`)
+@@ -224,6 +252,9 @@ export function createElectronBuilderConfig(
+       await verifyDesktopRuntime(buildPaths.dsh, productVersion, { platform: resolvedPlatform, arch: resolvedArch })
+       // Unsigned Windows builds skip electron-builder's afterSign hook.
+       if (packagesWindows && unsigned) await verifyWindowsAsarUnpack(buildPaths.dsh, resourcesDir, windowsCode)
++      if (env.DSH_WIN7_COMPAT === '1') {
++        writeFileSync(join(context.appOutDir, 'dsh.cmd'), '@echo off\r\ncall "%~dp0resources\\runtime\\cli\\bin\\dsh.cmd" %*\r\n', 'utf8')
++      }
+     },
+     afterSign: async context => {
+       if (windowsSigner !== undefined) {
+@@ -275,7 +306,7 @@ export function createElectronBuilderConfig(
+       target: ['AppImage'],
+     },
+     nsis: {
+-      uninstallDisplayName: '${productName}',
++      uninstallDisplayName: env.DSH_WIN7_COMPAT === '1' ? 'DeepSeek Harness Win7' : '${productName}',
+       installerSidebar: join(buildPaths.root, 'installer-ui', 'uninstaller-sidebar.bmp'),
+       uninstallerSidebar: join(buildPaths.root, 'installer-ui', 'uninstaller-sidebar.bmp'),
+       include: fileURLToPath(new URL('./installer.nsh', import.meta.url)),
+diff --git a/apps/desktop/scripts/package-target.ts b/apps/desktop/scripts/package-target.ts
+index 0142f9d745..aec8fb8b03 100644
+--- a/apps/desktop/scripts/package-target.ts
++++ b/apps/desktop/scripts/package-target.ts
+@@ -1,6 +1,6 @@
+ /** Build one release target with matching Electron and dsh architecture. */
+ 
+-import { spawn } from 'node:child_process'
++import { spawn, spawnSync } from 'node:child_process'
+ import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
+ import { parseArgs } from 'node:util'
+ import { join, resolve } from 'node:path'
+@@ -350,7 +350,7 @@ async function main(): Promise<void> {
+   if (invocation.skipNotarization) {
+     process.stdout.write('desktop package: skipping notarization and stapling; internal debugging only, not qualified for distribution or update publishing\n')
+   }
+-  const environment = (target.platform !== 'win32' && invocation.unsigned)
++  const environment = (invocation.unsigned && (target.platform !== 'win32' || process.env.DSH_WIN7_COMPAT === '1'))
+     ? localUnsignedPackageEnvironment()
+     : loadDesktopPackageEnvironment(target.platform, process.env, APP_ROOT, {
+       unsigned: invocation.unsigned, prepareOnly: invocation.prepareOnly,
+@@ -585,6 +585,21 @@ export async function packageTarget(
+         await buildMacArtifact({ format, appPath, output: artifactsRoot })
+       }
+     } else {
++      if (target.platform === 'win32' && process.env.DSH_WIN7_COMPAT === '1') {
++        const staleRoot = join(artifactsRoot, 'win-unpacked')
++        const listed = spawnSync('subst', [], { encoding: 'utf8', windowsHide: true })
++        if (listed.status === 0) {
++          for (const line of String(listed.stdout).split(/\r?\n/)) {
++            const mapping = /^\s*([A-Za-z]):\\:\s*=>\s*(.+?)\s*$/.exec(line)
++            const letter = mapping?.[1]?.toUpperCase()
++            const mappedTo = mapping?.[2]
++            if (letter !== undefined && mappedTo !== undefined && resolve(mappedTo).toLowerCase() === resolve(staleRoot).toLowerCase()) {
++              spawnSync('subst', [`${letter}:`, '/D'], { stdio: 'ignore', windowsHide: true })
++            }
++          }
++        }
++        rmSync(staleRoot, { recursive: true, force: true, maxRetries: 4, retryDelay: 1000 })
++      }
+       await signedStage('artifacts', () => execute(desktopElectronBuilderArguments(target, invocation.directory), electronBuilderEnv))
+     }
+     await execute(['exec', 'tsx', 'scripts/smoke-packaged-runtime.ts',
+diff --git a/apps/desktop/scripts/prepare-cli.ts b/apps/desktop/scripts/prepare-cli.ts
+index ad60996b4a..d9dba71040 100644
+--- a/apps/desktop/scripts/prepare-cli.ts
++++ b/apps/desktop/scripts/prepare-cli.ts
+@@ -1,6 +1,6 @@
+ /** Package terminal launch scripts that reuse the installed Electron runtime. */
+ 
+-import { chmodSync, copyFileSync, mkdirSync } from 'node:fs'
++import { chmodSync, copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+ import { join } from 'node:path'
+ 
+ /**
+@@ -13,5 +13,8 @@ export function prepareDesktopCli(destination: string, platform: 'darwin' | 'win
+   const command = join(destination, 'bin', name)
+   mkdirSync(join(destination, 'bin'), { recursive: true })
+   copyFileSync(join(import.meta.dirname, '..', 'cli', name), command)
++  if (platform === 'win32' && process.env.DSH_WIN7_COMPAT === '1') {
++    writeFileSync(command, readFileSync(command, 'utf8').replaceAll('DeepSeek Harness.exe', 'DeepSeek Harness Win7.exe'), 'utf8')
++  }
+   if (platform !== 'win32') chmodSync(command, 0o755)
+ }

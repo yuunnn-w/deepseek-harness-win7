@@ -1,0 +1,79 @@
+From cb8127f09f6b8093b56f6265d7fa428b6dfba4aa Mon Sep 17 00:00:00 2001
+From: deepseek-harness-win7 patchset <patchset@deepseek-harness-win7.invalid>
+Date: Wed, 23 Dec 2026 01:54:37 +0800
+Subject: [PATCH 01/10] 10-win7/0001: prefer bundled PowerShell 7 and PS2-safe
+ encoding preamble
+
+Bundled PowerShell 7.2.24 lives inside the install directory and works on bare Win7 without admin or system changes.
+Resolve it before system PowerShell candidates when staged, and keep UTF-8 preamble valid on PowerShell 2.0 too.
+
+Upstream: not-required
+Topic: 10-win7
+Verified: 2026-12-23 9e7a095561
+---
+ packages/shell/pwsh-local/src/index.ts   |  2 +-
+ packages/shell/pwsh-local/src/resolve.ts | 21 +++++++++++++++++----
+ 2 files changed, 18 insertions(+), 5 deletions(-)
+
+diff --git a/packages/shell/pwsh-local/src/index.ts b/packages/shell/pwsh-local/src/index.ts
+index cd51c06b9a..2bea57cae1 100644
+--- a/packages/shell/pwsh-local/src/index.ts
++++ b/packages/shell/pwsh-local/src/index.ts
+@@ -38,7 +38,7 @@ export const ENV_OVERRIDES = {
+  * numbers stay accurate.
+  */
+ export const ENCODING_PREAMBLE =
+-  '[Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false); $OutputEncoding = [System.Text.UTF8Encoding]::new($false); '
++  '[Console]::OutputEncoding = [System.Text.Encoding]::GetEncoding(65001); $OutputEncoding = [Console]::OutputEncoding; '
+ 
+ /** Default SIGTERM→SIGKILL grace period (the `graceMs` config). */
+ const DEFAULT_GRACE_MS = 3_000
+diff --git a/packages/shell/pwsh-local/src/resolve.ts b/packages/shell/pwsh-local/src/resolve.ts
+index 191abba963..87ac7bed3f 100644
+--- a/packages/shell/pwsh-local/src/resolve.ts
++++ b/packages/shell/pwsh-local/src/resolve.ts
+@@ -8,20 +8,23 @@
+  * @module @deepseek-ai/dsh-pwsh-local/resolve
+  */
+ 
+-import { lstatSync } from 'node:fs'
++import { existsSync, lstatSync } from 'node:fs'
+ import { join } from 'node:path'
+ 
+ /**
+- * Well-known Windows PowerShell install locations plus PATH entries, newest
+- * first. Explicitly parameterized (env) so resolution is a pure function of
+- * its inputs on every platform.
++ * Bundled portable `pwsh` first when the Win7 runtime layout is present, then
++ * well-known Windows PowerShell install locations plus PATH entries. Explicitly
++ * parameterized (env) so resolution is a pure function of its inputs on every
++ * platform.
+  * @param env - the environment to probe; defaults to the process environment.
+  * @returns candidate `pwsh` executable paths in resolution order.
+  */
+ export function candidatePwshPaths(env: NodeJS.ProcessEnv = process.env): string[] {
+   const programFiles = env.ProgramFiles ?? 'C:\\Program Files'
+   const systemRoot = env.SystemRoot ?? 'C:\\Windows'
++  const bundled = bundledPwshPath(env)
+   const candidates = [
++    ...(bundled === undefined ? [] : [bundled]),
+     join(programFiles, 'PowerShell', '7', 'pwsh.exe'),
+   ]
+   // Microsoft Store installs (and any user-added location) live on PATH;
+@@ -43,6 +46,16 @@ export function candidatePwshPaths(env: NodeJS.ProcessEnv = process.env): string
+  * on current releases and as a plain file on older ones, and CreateProcess
+  * resolves either shape. A real directory never matches.
+  */
++function bundledPwshPath(env: NodeJS.ProcessEnv): string | undefined {
++  const explicit = env.DSH_WIN7_PWSH_EXE
++  if (explicit !== undefined && explicit.length > 0 && existsSync(explicit)) return explicit
++  const procWithRes = process as NodeJS.Process & { resourcesPath?: unknown }
++  const resources = env.DSH_WIN7_RESOURCES ?? (typeof procWithRes.resourcesPath === 'string' ? procWithRes.resourcesPath : undefined)
++  if (resources === undefined || resources.length === 0) return undefined
++  const candidate = join(resources, 'runtime', 'pwsh', 'pwsh.exe')
++  return existsSync(candidate) ? candidate : undefined
++}
++
+ function candidateExists(candidate: string): boolean {
+   try {
+     const stat = lstatSync(candidate)

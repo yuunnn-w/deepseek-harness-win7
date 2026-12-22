@@ -1,0 +1,24 @@
+# Patch files must keep LF: git am on Windows with CRLF .patch files produces phantom whitespace diffs.
+*.patch text eol=lf
+series  text eol=lf
+
+*.json  text eol=lf
+*.js    text eol=lf
+*.mjs   text eol=lf
+*.cjs   text eol=lf
+*.ts    text eol=lf
+*.c     text eol=lf
+*.h     text eol=lf
+*.md    text eol=lf
+*.yml   text eol=lf
+*.yaml  text eol=lf
+*.ps1   text eol=crlf
+*.cmd   text eol=crlf
+*.bat   text eol=crlf
+Makefile text eol=lf
+
+vendor/** binary
+assets/** binary
+
+work/** export-ignore
+.cache/** export-ignore

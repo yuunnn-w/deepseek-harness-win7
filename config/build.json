@@ -1,0 +1,200 @@
+{
+  "$comment": [
+    "Declarative build recipes executed by tools/build/run.mjs. Steps with 'uses' inline another recipe.",
+    "All upstream pnpm/node steps run with the isolated Node 24.22.3 + pnpm 11.28.5 + pwsh 7.2.24 toolchain.",
+    "Windows 7 target builds set DSH_WIN7_COMPAT=1 (buildStepEnv), pointing upstream hooks at compat kit and staged runtimes.",
+    "Order invariants: install runs first after work prepare; runtime electron resets cumulative shim reports;",
+    "primary-runtime is patched inside prepare:primary-runtime before smoke; posix/pwsh staged inside prepare:runtime;",
+    "dsh PE patching runs inside prepare:dsh before manifests/descriptor; kit bundle is collected in beforePack."
+  ],
+  "env": {
+    "GYP_MSVS_VERSION": "2022",
+    "npm_config_msvs_version": "2022",
+    "npm_config_registry": "https://registry.npmjs.org/",
+    "DSH_WIN7_COMPAT": "1",
+    "LEFTHOOK": "0"
+  },
+  "recipes": {
+    "install": [
+      {
+        "cwd": "work",
+        "cmd": [
+          "pnpm",
+          "install",
+          "--frozen-lockfile",
+          "--fetch-timeout",
+          "180000",
+          "--fetch-retries",
+          "5"
+        ],
+        "env": {
+          "DSH_WIN7_USE_PROXY": "1"
+        }
+      }
+    ],
+    "kit": [
+      {
+        "cwd": ".",
+        "cmd": [
+          "node",
+          "tools/cli.mjs",
+          "kit",
+          "build"
+        ]
+      },
+      {
+        "cwd": ".",
+        "cmd": [
+          "node",
+          "tools/cli.mjs",
+          "kit",
+          "smoke"
+        ]
+      }
+    ],
+    "prepare-pe": [
+      {
+        "cwd": ".",
+        "cmd": [
+          "node",
+          "tools/cli.mjs",
+          "vendor",
+          "fetch",
+          "--no-clean"
+        ],
+        "env": {
+          "DSH_WIN7_USE_PROXY": "1"
+        },
+        "note": "fetch and sha256-verify YY-Thunks, MinGit, portable PowerShell and Electron zips"
+      },
+      {
+        "cwd": ".",
+        "cmd": [
+          "node",
+          "tools/cli.mjs",
+          "runtime",
+          "electron"
+        ],
+        "note": "extract pristine Electron zip, apply Win7 PE pass, reset cumulative shim report"
+      },
+      {
+        "cwd": ".",
+        "cmd": [
+          "node",
+          "tools/cli.mjs",
+          "runtime",
+          "cache-primary"
+        ],
+        "env": {
+          "DSH_WIN7_USE_PROXY": "1"
+        },
+        "note": "pre-seed sha256-locked Node 24.22.3, CPython 3.12.14 and wheel archives into upstream download cache"
+      }
+    ],
+    "build-only": [
+      {
+        "uses": "install"
+      },
+      {
+        "uses": "prepare-pe"
+      },
+      {
+        "cwd": "work",
+        "cmd": [
+          "pnpm",
+          "run",
+          "build",
+          "--profile",
+          "local"
+        ],
+        "env": {
+          "DSH_WIN7_USE_PROXY": "1"
+        }
+      }
+    ],
+    "app": [
+      {
+        "uses": "install"
+      },
+      {
+        "uses": "prepare-pe"
+      },
+      {
+        "cwd": "work",
+        "cmd": [
+          "pnpm",
+          "exec",
+          "tsx",
+          "apps/desktop/scripts/package-target.ts",
+          "win-x64",
+          "--dir",
+          "--unsigned"
+        ],
+        "env": {
+          "DSH_WIN7_USE_PROXY": "1"
+        },
+        "note": "runs upstream local build, native helpers, runtime prep, PE hooks, electron-builder --dir (unsigned) and smoke-packaged-runtime"
+      }
+    ],
+    "dist": [
+      {
+        "uses": "install"
+      },
+      {
+        "uses": "prepare-pe"
+      },
+      {
+        "cwd": "work",
+        "cmd": [
+          "pnpm",
+          "run",
+          "package:desktop:win:x64:unsigned"
+        ],
+        "env": {
+          "DSH_WIN7_USE_PROXY": "1"
+        },
+        "note": "builds the full unsigned per-user NSIS installer (includes our Win7 compat kit and bundled runtimes)"
+      },
+      {
+        "cwd": ".",
+        "cmd": [
+          "node",
+          "tools/cli.mjs",
+          "package",
+          "check"
+        ]
+      },
+      {
+        "cwd": ".",
+        "cmd": [
+          "node",
+          "tools/cli.mjs",
+          "win7",
+          "graph",
+          "--entry",
+          "DeepSeek Harness Win7.exe",
+          "--entry",
+          "resources/runtime/primary-runtime/dependencies/node/bin/node.exe",
+          "--entry",
+          "resources/runtime/primary-runtime/dependencies/python/python.exe",
+          "--entry",
+          "resources/runtime/posix/usr/bin/bash.exe",
+          "--entry",
+          "resources/runtime/posix/cmd/git.exe",
+          "--entry",
+          "resources/app.asar.unpacked/dsh/node_modules/@deepseek-ai/libreoffice-kit-win32-x64/bin/dsoffice.exe"
+        ]
+      },
+      {
+        "cwd": ".",
+        "cmd": [
+          "node",
+          "tools/cli.mjs",
+          "package",
+          "install-check"
+        ],
+        "note": "silently run the NSIS installer into a scratch dir, assert on the installed tree, and uninstall"
+      }
+    ]
+  }
+}

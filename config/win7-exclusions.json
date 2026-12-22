@@ -1,0 +1,15 @@
+{
+  "$comment": "PE files excluded from Win7 binary patching and whole-tree static import gating. Each exclusion must name a file never loaded or executed on Windows 7 and explain why; runtime reachability is separately proven by `win7 graph` from real entry images.",
+  "excludedFileNames": [
+    {
+      "name": "OpenConsole.exe",
+      "reason": "Windows 10 ConPTY console host bundled by node-pty. ConPTY requires the Win10 condrv.sys pseudo-console kernel driver which Windows 7 does not have; on Windows 6.x LocalSubprocessRuntime uses pipe-backed terminals and never spawns OpenConsole.exe. Static graph from real entry exes confirms it is not reachable."
+    }
+  ],
+  "excludedPathSubstrings": [
+    {
+      "path": "runtime/pwsh/",
+      "reason": "Bundled official PowerShell 7.2.24 portable runtime (pristine Microsoft-signed binaries with its own app-local UCRT), matching both packaged <install>/resources/runtime/pwsh/ and staging <RUNTIME_ROOT>/pwsh/ layouts. Already verified bare on real Win7 SP1 x64 with clean PATH and zero VxKex modules; left byte-identical and smoked directly by stage-pwsh."
+    }
+  ]
+}

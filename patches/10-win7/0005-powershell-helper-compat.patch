@@ -1,0 +1,145 @@
+From 2cf90590acebcbabfadbda9ca8839c8cc2bb4e9f Mon Sep 17 00:00:00 2001
+From: deepseek-harness-win7 patchset <patchset@deepseek-harness-win7.invalid>
+Date: Wed, 23 Dec 2026 01:54:38 +0800
+Subject: [PATCH 05/10] 10-win7/0005: PowerShell 2 safe queries and bundled
+ pwsh helpers
+
+Bare Win7 ships Windows PowerShell 2.0 (no Get-CimInstance, ConvertTo-Json, or ::new syntax).
+Use PS2/PS7-compatible registry/WMI COM queries and run PS5-era scripts with bundled pwsh when staged.
+
+Upstream: not-required
+Topic: 10-win7
+Verified: 2026-12-23 9e7a095561
+---
+ apps/desktop/src/command-manager-entry.ts     |  4 ++-
+ .../src/default-directory.ts                  |  2 +-
+ .../host-environment/src/environment.ts       | 17 +++++++++--
+ .../src/file-applications-windows.ts          | 29 +++++++++++++++++--
+ 4 files changed, 44 insertions(+), 8 deletions(-)
+
+diff --git a/apps/desktop/src/command-manager-entry.ts b/apps/desktop/src/command-manager-entry.ts
+index 9204485cc5..09eb150c16 100644
+--- a/apps/desktop/src/command-manager-entry.ts
++++ b/apps/desktop/src/command-manager-entry.ts
+@@ -1,6 +1,7 @@
+ /** Private command-management worker; macOS mutation targets are fixed before elevation. */
+ 
+ import { spawn } from 'node:child_process'
++import { existsSync } from 'node:fs'
+ import { homedir } from 'node:os'
+ import { dirname, join, resolve } from 'node:path'
+ import { fileURLToPath } from 'node:url'
+@@ -32,7 +33,8 @@ try {
+   } else if (process.platform === 'win32') {
+     const systemRoot = process.env.SystemRoot ?? process.env.WINDIR
+     if (systemRoot === undefined) throw new CommandInstallationError('ENOENT', 'Windows system directory is unavailable.')
+-    const child = spawn(join(systemRoot, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe'),
++    const bundledPwsh = join(resources, 'runtime', 'pwsh', 'pwsh.exe')
++    const child = spawn(existsSync(bundledPwsh) ? bundledPwsh : join(systemRoot, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe'),
+       ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', join(resources, 'runtime', 'cli', 'command-path.ps1')],
+       { stdio: ['pipe', 'pipe', 'inherit'], windowsHide: true })
+     child.stdout.pipe(process.stdout)
+diff --git a/packages/api/workspace-controller/src/default-directory.ts b/packages/api/workspace-controller/src/default-directory.ts
+index b15fea8b94..14386325c2 100644
+--- a/packages/api/workspace-controller/src/default-directory.ts
++++ b/packages/api/workspace-controller/src/default-directory.ts
+@@ -55,7 +55,7 @@ export async function defaultWorkspaceDirectory(
+       case 'win32':
+         ({ stdout } = await run('powershell.exe', [
+           '-NoLogo', '-NoProfile', '-NonInteractive', '-Command',
+-          '[Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false); '
++          '[Console]::OutputEncoding = [System.Text.Encoding]::GetEncoding(65001); '
+           + '[Environment]::GetFolderPath([Environment+SpecialFolder]::MyDocuments, '
+           + '[Environment+SpecialFolderOption]::DoNotVerify)',
+         ], signal, 'hidden'))
+diff --git a/packages/telemetry/host-environment/src/environment.ts b/packages/telemetry/host-environment/src/environment.ts
+index 47d2b00423..9e774207e1 100644
+--- a/packages/telemetry/host-environment/src/environment.ts
++++ b/packages/telemetry/host-environment/src/environment.ts
+@@ -40,12 +40,23 @@ const windowsCpu = z.array(z.object({ cores: z.number().int().positive().nullabl
+ 
+ const VERSION_QUERY = `
+ $ErrorActionPreference = 'Stop'
+-$r = Get-Item -LiteralPath 'HKLM:\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion'
+-@{ major = $r.GetValue('CurrentMajorVersionNumber'); minor = $r.GetValue('CurrentMinorVersionNumber'); build = $r.GetValue('CurrentBuildNumber'); revision = $r.GetValue('UBR') } | ConvertTo-Json -Compress
++$ProgressPreference = 'SilentlyContinue'
++$v = [Environment]::OSVersion.Version
++$ubr = (Get-Item -LiteralPath 'HKLM:\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion').GetValue('UBR', $null)
++$rev = 'null'
++if ($null -ne $ubr) { try { $rev = [string][Convert]::ToInt32($ubr) } catch { $rev = 'null' } }
++$json = '{"major":' + [int]$v.Major + ',"minor":' + [int]$v.Minor + ',"build":"' + ([string]$v.Build) + '","revision":' + $rev + '}'
++[Console]::Out.Write($json)
+ `
+ const CPU_QUERY = `
+ $ErrorActionPreference = 'Stop'
+-ConvertTo-Json -Compress -InputObject @(Get-CimInstance -ClassName Win32_Processor -Property NumberOfCores,Architecture | ForEach-Object { @{ cores = $_.NumberOfCores; architecture = $_.Architecture } })
++$ProgressPreference = 'SilentlyContinue'
++$locator = New-Object -ComObject WbemScripting.SWbemLocator
++$wmi = $locator.ConnectServer('.', 'root\cimv2')
++$cpuResult = $wmi.ExecQuery('SELECT NumberOfCores, Architecture FROM Win32_Processor')
++$items = @()
++foreach ($c in $cpuResult) { $items = $items + ('{"cores":' + [int]($c.Properties_('NumberOfCores').Value) + ',"architecture":' + [int]($c.Properties_('Architecture').Value) + '}') }
++[Console]::Out.Write('[' + ($items -join ',') + ']')
+ `
+ 
+ /** Product-analytics platform names for the two hosts with platform queries; other hosts keep the Node name. */
+diff --git a/packages/util/native-command/src/file-applications-windows.ts b/packages/util/native-command/src/file-applications-windows.ts
+index 3eb762ac65..333fb43214 100644
+--- a/packages/util/native-command/src/file-applications-windows.ts
++++ b/packages/util/native-command/src/file-applications-windows.ts
+@@ -1,9 +1,27 @@
+ /** Windows Shell association queries and invocation; paths are encoded data, never PowerShell expressions. */
++import { existsSync } from 'node:fs'
+ import { mkdtemp, rm, writeFile } from 'node:fs/promises'
+ import { tmpdir } from 'node:os'
+-import { join } from 'node:path'
++import { delimiter, join } from 'node:path'
+ import type { NativeCommandRunner } from './runner.ts'
+ 
++function bundledPwshExecutable(): string {
++  const explicit = process.env.DSH_WIN7_PWSH_EXE
++  if (explicit !== undefined && explicit.length > 0 && existsSync(explicit)) return explicit
++  const pr = process as NodeJS.Process & { resourcesPath?: unknown }
++  const resources = process.env.DSH_WIN7_RESOURCES ?? (typeof pr.resourcesPath === 'string' ? pr.resourcesPath : undefined)
++  if (resources !== undefined) {
++    const p = join(resources, 'runtime', 'pwsh', 'pwsh.exe')
++    if (existsSync(p)) return p
++  }
++  for (const dir of (process.env.PATH ?? '').split(delimiter)) {
++    if (!dir) continue
++    const p = join(dir, 'pwsh.exe')
++    if (existsSync(p)) return p
++  }
++  return 'powershell.exe'
++}
++
+ /** Shell interfaces are declared in their native vtable order; Invoke preserves packaged-app and DDE handling. */
+ const WINDOWS_ASSOCIATIONS = String.raw`
+ using System;
+@@ -247,11 +265,16 @@ public static class DshFileAssociations {
+ export async function windowsFileApplications(
+   path: string, application: string | null, signal: AbortSignal, run: NativeCommandRunner,
+ ): Promise<string> {
++  const executable = bundledPwshExecutable()
++  const isPwsh7 = /(^|[/\\])pwsh(\.exe)?$/i.test(executable)
++  const refs = isPwsh7
++    ? 'System.Runtime,System.Collections,System.ComponentModel.Primitives,Microsoft.Win32.Primitives,System.Drawing.Primitives,System.Drawing.Common,System.Runtime.InteropServices,System.Linq,System.Threading'
++    : 'System,System.Core,System.Drawing'
+   const encodedPath = Buffer.from(path).toString('base64')
+   const encodedApplication = Buffer.from(application ?? '').toString('base64')
+   const script = `$ErrorActionPreference = 'Stop'
+ [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding($false)
+-Add-Type -ReferencedAssemblies System,System.Core,System.Drawing -TypeDefinition @'
++Add-Type -ReferencedAssemblies ${refs} -TypeDefinition @'
+ ${WINDOWS_ASSOCIATIONS}
+ '@
+ $path = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('${encodedPath}'))
+@@ -266,7 +289,7 @@ ${application === null ? 'ConvertTo-Json -InputObject @([DshFileAssociations]::L
+   const scriptPath = join(directory, 'associations.ps1')
+   try {
+     await writeFile(scriptPath, `\uFEFF${script}`, 'utf8')
+-    const result = await run('powershell.exe', [
++    const result = await run(executable, [
+       '-NoProfile', '-NonInteractive', '-STA', '-ExecutionPolicy', 'Bypass', '-File', scriptPath,
+     ], signal, 'hidden')
+     return result.stdout

@@ -1,0 +1,92 @@
+From 79ccee695393bd3c4bf1e1ba681b689e324451ba Mon Sep 17 00:00:00 2001
+From: deepseek-harness-win7 patchset <patchset@deepseek-harness-win7.invalid>
+Date: Wed, 23 Dec 2026 01:54:37 +0800
+Subject: [PATCH 02/10] 10-win7/0002: inject bundled runtime paths into child
+ env and bash executable
+
+CreateProcess resolves bare names with the parent PATH and bash children need POSIX tools on PATH.
+Inject bundled kit, POSIX and pwsh directories when the bundled layout exists; leave tests without that layout unchanged.
+
+Upstream: not-required
+Topic: 10-win7
+Verified: 2026-12-23 9e7a095561
+---
+ packages/shell/bash-local/src/index.ts          | 17 +++++++++++++++--
+ .../subprocess/subprocess-local/src/spawn.ts    |  7 +++++--
+ 2 files changed, 20 insertions(+), 4 deletions(-)
+
+diff --git a/packages/shell/bash-local/src/index.ts b/packages/shell/bash-local/src/index.ts
+index c7df99be25..0c45e82374 100644
+--- a/packages/shell/bash-local/src/index.ts
++++ b/packages/shell/bash-local/src/index.ts
+@@ -9,6 +9,8 @@
+  * @module @deepseek-ai/dsh-bash-local
+  */
+ 
++import { existsSync } from 'node:fs'
++import { join } from 'node:path'
+ import type { Volatile } from '@deepseek-ai/cordis'
+ import { Context } from '@deepseek-ai/cordis'
+ import z from '@deepseek-ai/schemastery'
+@@ -94,6 +96,17 @@ export function assertServiceableBashConfig(config: Config): void {
+  * still-running background process stays managed (killed and joined at
+  * composition teardown) even across an executor reload.
+  */
++function bundledBashExecutable(): string {
++  if (process.platform !== 'win32') return 'bash'
++  const procWithRes = process as NodeJS.Process & { resourcesPath?: unknown }
++  const resources = process.env.DSH_WIN7_RESOURCES ?? (typeof procWithRes.resourcesPath === 'string' ? procWithRes.resourcesPath : undefined)
++  if (resources === undefined) return 'bash'
++  const usrBash = join(resources, 'runtime', 'posix', 'usr', 'bin', 'bash.exe')
++  if (existsSync(usrBash)) return usrBash
++  const binBash = join(resources, 'runtime', 'posix', 'bin', 'bash.exe')
++  return existsSync(binBash) ? binBash : 'bash'
++}
++
+ export class LocalBashExecutor extends ShellExecutor {
+   static inject = ['subprocess']
+ 
+@@ -110,9 +123,9 @@ export class LocalBashExecutor extends ShellExecutor {
+     super(ctx)
+   }
+ 
+-  /** Commands run through the declared PATH-resolved `bash` executable. */
++  /** Commands run through the bundled bash executable in a Win7 runtime layout, else PATH-resolved `bash`. */
+   override get program(): ShellProgram {
+-    return { dialect: 'bash', executable: 'bash' }
++    return { dialect: 'bash', executable: bundledBashExecutable() }
+   }
+ 
+   /**
+diff --git a/packages/subprocess/subprocess-local/src/spawn.ts b/packages/subprocess/subprocess-local/src/spawn.ts
+index 1b5c078ac6..2f34e5d5e2 100644
+--- a/packages/subprocess/subprocess-local/src/spawn.ts
++++ b/packages/subprocess/subprocess-local/src/spawn.ts
+@@ -26,6 +26,7 @@ import { controlEnvironment, controlPipe } from './control-spawn.ts'
+ import { SUBPROCESS_CONTROL_FD } from '@deepseek-ai/dsh-subprocess/control'
+ import { linuxProcessGroupLiveMember } from './process-inspector.ts'
+ import { OutputCollector, prepareManagedProcessBinding, type SpillFailureReporter } from './output.ts'
++import { applyWin7BundledEnv } from './win7/runtime-env.ts'
+ 
+ type SpawnProcess = (
+   program: string,
+@@ -37,7 +38,9 @@ type SpawnProcess = (
+  * Build a child environment: explicit caller entries override the scrubbed
+  * parent base using the target platform's environment-key semantics. A string
+  * deliberately restores or overrides an entry; an explicit `undefined`
+- * tombstone removes an ordinary ambient entry.
++ * tombstone removes an ordinary ambient entry. On a Win7 layout with bundled
++ * runtime directories, bundled kit/POSIX/primary-runtime/pwsh paths are prepended
++ * to `PATH` and duplicate case-insensitive `PATH` keys are collapsed.
+  * @param extra - explicit caller entries and tombstones, merged after the scrub.
+  * @returns the environment to hand to `spawn` for the child process.
+  */
+@@ -50,7 +53,7 @@ export function childEnv(extra?: Readonly<NodeJS.ProcessEnv>): NodeJS.ProcessEnv
+     entries = entries.filter(([inherited]) => inherited.toUpperCase() !== normalized)
+     entries.push([key, value])
+   }
+-  return Object.fromEntries(entries)
++  return applyWin7BundledEnv(Object.fromEntries(entries))
+ }
+ 
+ /** Injectable process, spill, and platform operations. */

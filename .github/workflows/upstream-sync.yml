@@ -1,0 +1,95 @@
+name: upstream-sync
+
+# Tracking model (upstream.json): pin is branch `master` locked to an exact commit sha (`tracking.commit`).
+# Policy enforced by tools/ci/upstream-gate.mjs:
+#   * run when refs/heads/<pin> HEAD advanced beyond tracking.commit (or a newer dsh-v* tag for tag pins);
+#   * skip when the previous completed run of this workflow failed and our repo HEAD has not changed.
+on:
+  schedule:
+    - cron: '17 */6 * * *'
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: 'Upstream ref to try (default: tracking.pin from upstream.json)'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+  pull-requests: write
+  actions: read
+
+jobs:
+  bump:
+    runs-on: windows-2022
+    timeout-minutes: 60
+    env:
+      https_proxy: ${{ vars.DSH_WIN7_PROXY }}
+      http_proxy: ${{ vars.DSH_WIN7_PROXY }}
+      HTTPS_PROXY: ${{ vars.DSH_WIN7_PROXY }}
+      HTTP_PROXY: ${{ vars.DSH_WIN7_PROXY }}
+      DSH_WIN7_PROXY: ${{ vars.DSH_WIN7_PROXY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+
+      - name: decide whether to run
+        id: gate
+        if: ${{ github.event_name != 'workflow_dispatch' || inputs.ref == '' }}
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GIT_SHA: ${{ github.sha }}
+          WORKFLOW_NAME: upstream-sync.yml
+        run: node tools/ci/upstream-gate.mjs
+
+      - name: manual override ref
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.ref != '' }}
+        id: manual
+        run: |
+          "run=true" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          "upstream_tag=$($env:INPUT_REF)" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          "upstream_label=manual" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+        env:
+          INPUT_REF: ${{ inputs.ref }}
+
+      - name: check sequential patch series against candidate ref
+        if: steps.gate.outputs.run == 'true' || steps.manual.outputs.run == 'true'
+        id: candidate
+        env:
+          REF: ${{ inputs.ref != '' && inputs.ref || steps.gate.outputs.upstream_tag }}
+        run: |
+          git config --global user.name "deepseek-harness-win7 patchset"
+          git config --global user.email "patchset@deepseek-harness-win7.invalid"
+          git config --global core.longpaths true
+          git config --global core.autocrlf false
+          node tools/cli.mjs upstream bump --ref "$env:REF" | Tee-Object -FilePath bump.log
+          if (-not (Select-String -Path bump.log -Pattern 'series applies cleanly' -Quiet)) { exit 1 }
+
+      - name: re-roll series on a bump branch and open PR
+        if: steps.candidate.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REF: ${{ inputs.ref != '' && inputs.ref || steps.gate.outputs.upstream_tag }}
+          LABEL: ${{ steps.gate.outputs.upstream_label || 'manual' }}
+        run: |
+          $branch = "bump/$LABEL"
+          git checkout -B $branch
+          node tools/cli.mjs upstream bump --ref "$env:REF" --apply
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          git add upstream.json patches/
+          git commit --no-verify -m "upstream: pin $env:REF"
+          if ($LASTEXITCODE -ne 0) { git commit --no-verify -m "upstream: pin $env:REF (tree unchanged in patches)" }
+          git push -f origin $branch
+          gh pr create --head $branch --base main --title "upstream: pin $env:REF" `
+            --body "Automated upstream-sync for deepseek-harness-win7. Re-rolled patch series against ``$env:REF``; sequential ``git am --3way`` passed. See run artifacts for reports." ; if ($LASTEXITCODE -ne 0) { exit 0 }
+
+      - name: upload reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: upstream-sync-reports
+          path: |
+            bump.log
+            reports/

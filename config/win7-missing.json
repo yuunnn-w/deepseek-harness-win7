@@ -1,0 +1,1258 @@
+{
+  "$comment": [
+    "Rule for every row the kit implements (kit: win7fixups): the implementation answers only where the system does not export the name. compat/src/win7fixups.c defers to the system export when one exists (kim_system / KIM_REAL), which keeps behaviour identical on newer Windows; KIMI_KIT_EMULATE_ONLY=1 forces our code so the smoke test still measures the emulation on any host.",
+    "Windows 7 (6.1) API floor table. It drives tools/win7/imports.mjs, which reads the import",
+    "tables of every PE file we ship and fails the build on anything not resolvable on Win7.",
+    "",
+    "confidence: verified = stated in MS docs / reproduced by a tool; assumed = inferred, must be",
+    "confirmed by `make gate` (YY.Depends.Analyzer /Target:6.1.7600) or on the Win7 VM before the",
+    "entry is used as a release gate. Never promote an assumed entry to strategy=none.",
+    "",
+    "strategy: forward   = the name exists on Win7 under another host, our shim forwards it",
+    "          fallback  = semantics approximated (cost documented in `notes`)",
+    "          emulate   = we implement it ourselves in compat/src",
+    "          fail-open = return ERROR_NOT_SUPPORTED so callers take their legacy path",
+    "kit: win7fixups = implemented by compat/src/win7fixups.c; apiset = a generated stub DLL whose",
+    "     only job is to exist so the loader resolves the api-set name and finds our exports.",
+    "Scope note: functions that Windows 7 ALREADY exports (so they must NOT get a missing row here in functions — e.g. DuplicateHandle,",
+    "UpdateProcThreadAttribute, SetProcessMitigationPolicy, NtQueryInformationProcess) can still have a semantic backport in",
+    "win7fixups.c. kit/build.mjs skips .def forwarders for any __declspec(dllexport) name present in C source. When the target function is",
+    "imported via kernel32/user32 descriptors already moved to kit (or its whole descriptor is small and safe to move via semanticRedirects",
+    "below), slots bind to kit directly; semanticRedirects entries are applied by shimimports whole-descriptor re-attribution."
+  ],
+  "target": {
+    "version": "6.1",
+    "name": "Windows 7 SP1",
+    "arch": "x86_64"
+  },
+  "apiSetsNotOnWin7": [
+    {
+      "name": "api-ms-win-core-path-l1-1-0",
+      "since": "6.2",
+      "kit": "apiset",
+      "confidence": "verified",
+      "notes": "PathCch* family; the classic loader error for Node/Chromium builds on Win7."
+    },
+    {
+      "name": "api-ms-win-core-synch-l1-2-0",
+      "since": "6.2",
+      "kit": "apiset",
+      "confidence": "verified",
+      "notes": "WaitOnAddress/WakeByAddress*; Win8 added the set."
+    },
+    {
+      "name": "api-ms-win-core-processthreads-l1-1-1",
+      "since": "6.2",
+      "kit": "apiset",
+      "confidence": "assumed"
+    },
+    {
+      "name": "api-ms-win-core-datetime-l1-1-1",
+      "since": "6.2",
+      "kit": "apiset",
+      "confidence": "assumed"
+    },
+    {
+      "name": "api-ms-win-core-sysinfo-l1-2-0",
+      "since": "6.2",
+      "kit": "apiset",
+      "confidence": "assumed"
+    },
+    {
+      "name": "api-ms-win-core-libraryloader-l1-2-0",
+      "since": "6.2",
+      "kit": "apiset",
+      "confidence": "assumed"
+    },
+    {
+      "name": "api-ms-win-core-realtime-l1-1-1",
+      "since": "6.2",
+      "kit": "apiset",
+      "confidence": "assumed"
+    },
+    {
+      "name": "api-ms-win-eventing-provider-l1-1-0",
+      "since": "6.2",
+      "kit": "apiset",
+      "confidence": "assumed",
+      "notes": "ETW provider APIs (EventRegister/EventWrite); Win7 has the functions in advapi32 — prefer forward."
+    },
+    {
+      "name": "api-ms-win-core-file-l2-1-0",
+      "since": "6.2",
+      "kit": "apiset",
+      "confidence": "assumed"
+    },
+    {
+      "name": "api-ms-win-core-delayload-l1-1-1",
+      "since": "6.2",
+      "kit": "apiset",
+      "confidence": "assumed"
+    }
+  ],
+  "functions": [
+    {
+      "name": "__p___initenv",
+      "host": "msvcrt.dll",
+      "since": "6.2",
+      "strategy": "emulate",
+      "kit": "win7fixups",
+      "confidence": "assumed",
+      "appliedBy": "shimimports",
+      "notes": "Found by comparing every image in the package against the real Windows 7 export table. as above"
+    },
+    {
+      "name": "__p___mb_cur_max",
+      "host": "msvcrt.dll",
+      "since": "6.2",
+      "strategy": "emulate",
+      "kit": "win7fixups",
+      "confidence": "assumed",
+      "appliedBy": "shimimports",
+      "notes": "Found by comparing every image in the package against the real Windows 7 export table. as above"
+    },
+    {
+      "name": "__p__commode",
+      "host": "msvcrt.dll",
+      "since": "6.2",
+      "strategy": "emulate",
+      "kit": "win7fixups",
+      "confidence": "assumed",
+      "appliedBy": "shimimports",
+      "notes": "Found by comparing every image in the package against the real Windows 7 export table. as above"
+    },
+    {
+      "name": "__p__fmode",
+      "host": "msvcrt.dll",
+      "since": "6.2",
+      "strategy": "emulate",
+      "kit": "win7fixups",
+      "confidence": "assumed",
+      "appliedBy": "shimimports",
+      "notes": "Found by comparing every image in the package against the real Windows 7 export table. msvcrt data accessor; returns static storage. Imported by the bundled gawk helper tools."
+    },
+    {
+      "name": "__p__iob",
+      "host": "msvcrt.dll",
+      "since": "6.2",
+      "strategy": "emulate",
+      "kit": "win7fixups",
+      "confidence": "assumed",
+      "appliedBy": "shimimports",
+      "notes": "Found by comparing every image in the package against the real Windows 7 export table. as above"
+    },
+    {
+      "name": "AddDllDirectory",
+      "host": "kernel32.dll",
+      "since": "6.2",
+      "strategy": "emulate",
+      "kit": "win7fixups",
+      "confidence": "verified",
+      "notes": "Win7 emulation maintains a thread-safe process-local LIFO directory list (each node doubles as cookie; RemoveDllDirectory only frees linked nodes), mirrors front dir via SetDllDirectoryW and restores previous front on removal; searched by kit LoadLibraryExW/A wrappers alongside LOAD_LIBRARY_SEARCH_USER_DIRS. Delegates to kernel32 on Win8+."
+    },
+    {
+      "name": "BCryptKeyDerivation",
+      "host": "bcrypt.dll",
+      "since": "6.2",
+      "strategy": "fail-open",
+      "kit": "win7fixups",
+      "confidence": "verified",
+      "notes": "Returns STATUS_NOT_SUPPORTED (0xC00000BB) on Win7 and zeroes *pcbResult so CNG callers fail cleanly instead of crashing."
+    },
+    {
+      "name": "ClosePseudoConsole",
+      "host": "kernel32",
+      "since": "10.0",
+      "strategy": "fail-open",
+      "kit": "win7fixups",
+      "confidence": "verified",
+      "set": "api-ms-win-core-console-l1-2-0",
+      "notes": " ConPTY is Win10 1809+; api-set member, so the host dumps do not list it."
+    },
+    {
+      "name": "CoIncrementMTAUsage",
+      "host": "combase.dll",
+      "since": "6.2",
+      "strategy": "fail-open",
+      "kit": "win7fixups",
+      "confidence": "verified",
+      "notes": "Returns E_NOTIMPL and zeroes cookie on Win7 (WinRT apartment usage tracking only)."
+    },
+    {
+      "name": "CompareObjectHandles",
+      "host": "kernel32",
+      "since": "10.0",
+      "strategy": "emulate",
+      "kit": "win7fixups",
+      "confidence": "verified",
+      "notes": "DuplicateHandle probe; reports equal only for the same handle or a duplicate of it. Export dump: absent through 6.3, present in 10.0."
+    },
+    {
+      "name": "CopyFile2",
+      "host": "kernel32.dll",
+      "since": "6.2",
+      "strategy": "emulate",
+      "kit": "win7fixups",
+      "confidence": "verified",
+      "notes": "HRESULT PCWSTR, PCWSTR, COPYFILE2_EXTENDED_PARAMETERS*; KIM_REAL delegates to Win8+ CopyFile2; Win7 fallback maps dwCopyFlags and pfCancel/pProgressRoutine to CopyFileExW progress callback and returns S_OK or HRESULT_FROM_WIN32(error). python312.dll (shutil copy path) checks 0x8007xxxx HRESULT."
+    },
+    {
+      "name": "CreateDirect3D11DeviceFromDXGIDevice",
+      "host": "d3d11.dll",
+      "since": "6.3",
+      "strategy": "fail-open",
+      "kit": "win7fixups",
+      "confidence": "verified",
+      "notes": "Win8.1+ WinRT interop factory; returns HRESULT_FROM_WIN32(ERROR_NOT_SUPPORTED) and *graphicsDevice=NULL on Win7; delegates on Win8.1+."
+    },
+    {
+      "name": "CreateDXGIFactory2",
+      "host": "dxgi.dll",
+      "since": "6.3",
+      "strategy": "fail-open",
+      "kit": "win7fixups",
+      "confidence": "verified",
+      "notes": "Returns HRESULT_FROM_WIN32(ERROR_NOT_SUPPORTED) and *factory=NULL on Win7 (Win8.1+ factory flags); callers fall back to CreateDXGIFactory/CreateDXGIFactory1."
+    },
+    {
+      "name": "CreateFile2",
+      "host": "kernel32",
+      "set": "api-ms-win-core-file-l1-2-0",
+      "since": "6.2",
+      "strategy": "emulate",
+      "kit": "win7fixups",
+      "confidence": "verified",
+      "notes": "CREATESTRUCT2 mapped onto CreateFileW; the security-assignment flags are not expressible and nothing in this stack sets them."
+    },
+    {
+      "name": "CreatePseudoConsole",
+      "host": "kernel32",
+      "since": "10.0",
+      "strategy": "fail-open",
+      "kit": "win7fixups",
+      "confidence": "verified",
+      "notes": "ConPTY absent → companion/win7 reports terminal.conpty=false and the terminal takes the legacy pipe path. Must never surface to the user. ConPTY is Win10 1809+; api-set member, so the host dumps do not list it.",
+      "set": "api-ms-win-core-console-l1-2-0"
+    },
+    {
+      "name": "CreateSyntheticPointerDevice",
+      "host": "user32.dll",
+      "since": "10.0",
+      "strategy": "fail-open",
+      "kit": "win7fixups",
+      "confidence": "verified",
+      "notes": "Synthetic pointer input injection does not exist on Win7; returns NULL + ERROR_NOT_SUPPORTED on Win7, delegates on Win10+."
+    },
+    {
+      "name": "D3D12CreateDevice",
+      "host": "d3d12.dll",
+      "since": "10.0",
+      "strategy": "fail-open",
+      "kit": "win7fixups",
+      "confidence": "verified",
+      "appliedBy": "shimimports",
+      "delayOrdinal": 101,
+      "notes": "Delay-load import in Electron 45 main exe (was hidden while delayImports() returned []). KIM_REAL delegates to the real system export whenever the OS provides it (never shadows a working OS API - verified by runcheck on Win11 and kit-smoke in both modes). On Win7: sets *ppDevice=NULL and returns E_NOTIMPL. delayOrdinal=101 because Chromium delay-imports it by ordinal 101 (d3d12.dll); kit exports it at ordinal 101 via .def."
+    },
+    {
+      "name": "DCompositionCreateDevice",
+      "host": "dcomp.dll",
+      "since": "6.2",
+      "strategy": "fail-open",
+      "kit": "win7fixups",
+      "confidence": "verified",
+      "appliedBy": "shimimports",
+      "notes": "Delay-load import in Electron 45 main exe (was hidden while delayImports() returned []). KIM_REAL delegates to the real system export whenever the OS provides it (never shadows a working OS API - verified by runcheck on Win11 and kit-smoke in both modes). On Win7: sets *out=NULL and returns E_NOTIMPL."
+    },
+    {
+      "name": "DCompositionCreateSurfaceHandle",
+      "host": "dcomp.dll",
+      "since": "6.2",
+      "strategy": "fail-open",
+      "kit": "win7fixups",
+      "confidence": "verified",
+      "appliedBy": "shimimports",
+      "notes": "Delay-load import in Electron 45 main exe (was hidden while delayImports() returned []). KIM_REAL delegates to the real system export whenever the OS provides it (never shadows a working OS API - verified by runcheck on Win11 and kit-smoke in both modes). On Win7: sets *out=NULL and returns E_NOTIMPL."
+    },
+    {
+      "name": "DeriveAppContainerSidFromAppContainerName",
+      "host": "userenv.dll",
+      "since": "6.2",
+      "strategy": "fail-open",
+      "kit": "win7fixups",
+      "confidence": "verified",
+      "appliedBy": "shimimports",
+      "notes": "Delay-load import in Electron 45 main exe (was hidden while delayImports() returned []). KIM_REAL delegates to the real system export whenever the OS provides it (never shadows a working OS API - verified by runcheck on Win11 and kit-smoke in both modes). On Win7: sets *ppsid=NULL and returns E_NOTIMPL."
+    },
+    {
+      "name": "DestroySyntheticPointerDevice",
+      "host": "user32.dll",
+      "since": "10.0",
+      "strategy": "fail-open",
+      "kit": "win7fixups",
+      "confidence": "verified",
+      "notes": "void return; no-op on Win7 (NULL device never created), delegates on Win10+."
+    },
+    {
+      "name": "DiscardVirtualMemory",
+      "host": "kernel32.dll",
+      "since": "10.0",
+      "strategy": "fallback",
+      "kit": "win7fixups",
+      "confidence": "verified",
+      "appliedBy": "shimimports",
+      "notes": "Found on real Windows 7 hardware (STATUS_ENTRYPOINT_NOT_FOUND); the authoritative export-table scan lists it as an import of the main executable. no-op: pages stay committed, which is always safe"
+    },
+    {
+      "name": "DwmGetWindowAttribute",
+      "host": "dwmapi",
+      "since": "6.0",
+      "strategy": "present",
+      "kit": "none",
+      "confidence": "verified",
+      "notes": "The function exists on Win7; only newer attribute values (DWMWA_CLOAKED, 8+) do not. Gate the attribute in code, never in the kit."
+    },
+    {
+      "name": "EventSetInformation",
+      "host": "advapi32.dll",
+      "since": "6.2",
+      "strategy": "fail-open",
+      "kit": "win7fixups",
+      "confidence": "verified",
+      "appliedBy": "shimimports",
+      "notes": "Delay-load import in Electron 45 main exe (was hidden while delayImports() returned []). KIM_REAL delegates to the real system export whenever the OS provides it (never shadows a working OS API - verified by runcheck on Win11 and kit-smoke in both modes). On Win7: returns ERROR_CALL_NOT_IMPLEMENTED (120); caller logs a non-fatal ERROR line and continues without binary-track provider info."
+    },
+    {
+      "name": "FindPackagesByPackageFamily",
+      "host": "kernel32.dll",
+      "since": "10.0",
+      "strategy": "fail-open",
+      "kit": "win7fixups",
+      "confidence": "verified",
+      "notes": "Unpackaged process: writes count=0 and bufferLength=0 and returns APPMODEL_ERROR_NO_PACKAGE (15700)."
+    },
+    {
+      "name": "GetAddrInfoExCancel",
+      "host": "ws2_32.dll",
+      "since": "6.2",
+      "strategy": "fallback",
+      "forwardTo": "WSAGetLastError",
+      "kit": "win7fixups",
+      "confidence": "verified",
+      "appliedBy": "relink",
+      "notes": "Nothing to cancel: the GetAddrInfoExW emulation above is synchronous. Substituted inside ws2_32 (side-effect free, ignores its arguments, returns the last error - a caller that sees a failure simply does not cancel) because re-attributing that descriptor is not possible: the app executable imports 25 of its 54 slots by ordinal, and those ordinals belong to ws2_32, not to the kit. The kit keeps an implementation for anything that asks it directly."
+    },
+    {
+      "name": "GetAddrInfoExW",
+      "host": "ws2_32.dll",
+      "since": "6.2",
+      "strategy": "present",
+      "kit": "none",
+      "confidence": "verified",
+      "notes": "Windows 7 DOES export GetAddrInfoExW (verified against the 6.1 export dump); only GetAddrInfoExCancel is Win8+. Corrected by `make win7 symbols`, which compares our claims to the real tables - the row as written would have made the kit shadow a working system API."
+    },
+    {
+      "name": "GetCurrentPackageFullName",
+      "host": "kernel32.dll",
+      "since": "6.2",
+      "strategy": "fail-open",
+      "kit": "win7fixups",
+      "confidence": "verified",
+      "appliedBy": "shimimports",
+      "notes": "Found on real Windows 7 hardware (STATUS_ENTRYPOINT_NOT_FOUND); the authoritative export-table scan lists it as an import of the main executable. not a packaged app; returns APPMODEL_ERROR_NO_PACKAGE"
+    },
+    {
+      "name": "GetCurrentThreadStackLimits",
+      "host": "kernel32.dll",
+      "since": "6.2",
+      "strategy": "emulate",
+      "kit": "win7fixups",
+      "confidence": "verified",
+      "appliedBy": "shimimports",
+      "notes": "Win8+ void API; moved onto win7fixups by shimimports. Kit reads TEB gs:[0x10] (StackLimit -> LowLimit) and gs:[0x08] (StackBase -> HighLimit) directly, cross-checked on 6.1.7601 against NtQueryInformationThread(GetCurrentThread(), 0, ...). Fixed on real hardware: the previous NtQueryInformationThread fallback passed pseudo-handle -1 (current process, not current thread -2), failed with STATUS_OBJECT_TYPE_MISMATCH and left outputs at 0, tripping the caller's CHECK at RVA 0x62875b (0x80000003). Return type corrected to void to match Win8+. Covered by kit-smoke (bounds bracket a local variable, also under KIMI_KIT_EMULATE_ONLY=1)."
+    },
+    {
+      "name": "GetDpiForMonitor",
+      "host": "shcore.dll",
+      "since": "10.0",
+      "strategy": "emulate",
+      "kit": "win7fixups",
+      "confidence": "verified",
+      "appliedBy": "shimimports",
+      "set": "api-ms-win-shcore-scaling-l1-1-1.dll",
+      "notes": "Delay-load import in Electron 45 main exe (was hidden while delayImports() returned []). KIM_REAL delegates to the real system export whenever the OS provides it (never shadows a working OS API - verified by runcheck on Win11 and kit-smoke in both modes). On Win7: returns system DPI via GetDC(0)+GetDeviceCaps(LOGPIXELSX/Y) (Win7 only has system DPI), S_OK. since=10.0 per dumps (6.2 dump lacks shcore)."
+    },
+    {
+      "name": "GetDpiForSystem",
+      "host": "user32.dll",
+      "since": "10.0",
+      "strategy": "emulate",
+      "kit": "win7fixups",
+      "confidence": "verified",
+      "notes": "Win7 has system-wide DPI only: GetDC(NULL)+GetDeviceCaps(LOGPIXELSY)."
+    },
+    {
+      "name": "GetDpiForWindow",
+      "host": "user32",
+      "since": "10.0",
+      "strategy": "fallback",
+      "kit": "win7fixups",
+      "confidence": "assumed",
+      "notes": "GetDC + GetDeviceCaps(LOGPIXELSX)."
+    },
+    {
+      "name": "GetEnabledXStateFeatures",
+      "host": "kernel32.dll",
+      "since": "6.2",
+      "strategy": "emulate",
+      "kit": "win7fixups",
+      "confidence": "verified",
+      "notes": "DWORD64 (void) -> kernel32 KIM_REAL on Win8+; Win7 fallback calls ntdll!RtlGetEnabledExtendedFeatures(~0ULL) and falls back to 3 (XSTATE_MASK_LEGACY) if 0, matching Win11 kernelbase disassembly. Also declared natively in Win7 apisetschema as api-ms-win-core-xstate-l1-1-0."
+    },
+    {
+      "name": "GetHostNameW",
+      "host": "ws2_32.dll",
+      "since": "6.2",
+      "strategy": "emulate",
+      "kit": "win7fixups",
+      "confidence": "verified",
+      "appliedBy": "lookup",
+      "notes": "Resolved dynamically, not statically imported: libuv uv_os_gethostname does GetModuleHandleW(L\"ws2_32.dll\") + GetProcAddress(\"GetHostNameW\") (Electron 45 main exe single lea xref at RVA 0x36146a0) and returns UV_ENOSYS (-4054) when the pointer is NULL; desktop controller top-level code calls os.hostname() and rejected with ERR_SYSTEM_ERROR on Win7 6.1.7601. ws2_32.dll exports GetHostNameW only from Windows 8 (6.2, confirmed by 6.1/6.2 export dumps and live Win7 GetProcAddress). tools/win7/lookup.mjs (win7 lookup, afterPack 20-build/0008) rewrites ONLY that lookup site's lea disp32 to a separate UTF-16 win7fixups.dll string in a claimable non-executable section tail — L\"ws2_32.dll\" bytes and all other references are untouched. Static import gates (graph/imports) cannot see dynamic GetProcAddress lookups; package-check asserts the routing in mustRouteLookup. Kit GetHostNameW delegates via KIM_REAL where the OS exports it; on Win7 it calls ws2_32!gethostname (calling WSAStartup(2.2) first if WSANOTINITIALISED, with matching WSACleanup) + MultiByteToWideChar (fallback GetComputerNameW), returning 0 on success and -1 with WSASetLastError/SetLastError on failure (libuv int(WCHAR*, int) contract verified by disassembly)."
+    },
+    {
+      "name": "GetOverlappedResultEx",
+      "host": "kernel32",
+      "since": "6.2",
+      "strategy": "emulate",
+      "kit": "win7fixups",
+      "confidence": "verified",
+      "notes": "WaitForSingleObjectEx on the overlapped event + GetOverlappedResult.",
+      "set": "kernel32"
+    },
+    {
+      "name": "GetPackageFamilyName",
+      "host": "kernel32.dll",
+      "since": "6.2",
+      "strategy": "fail-open",
+      "kit": "win7fixups",
+      "confidence": "verified",
+      "appliedBy": "shimimports",
+      "notes": "Found on real Windows 7 hardware (STATUS_ENTRYPOINT_NOT_FOUND); the authoritative export-table scan lists it as an import of the main executable. not a packaged app"
+    },
+    {
+      "name": "GetPackagePathByFullName",
+      "host": "kernel32.dll",
+      "since": "6.2",
+      "strategy": "fail-open",
+      "kit": "win7fixups",
+      "confidence": "verified",
+      "appliedBy": "shimimports",
+      "notes": "Found on real Windows 7 hardware (STATUS_ENTRYPOINT_NOT_FOUND); the authoritative export-table scan lists it as an import of the main executable. not a packaged app"
+    },
+    {
+      "name": "GetPackagesByPackageFamily",
+      "host": "kernel32.dll",
+      "since": "6.2",
+      "strategy": "fail-open",
+      "kit": "win7fixups",
+      "confidence": "verified",
+      "appliedBy": "shimimports",
+      "notes": "Found on real Windows 7 hardware (STATUS_ENTRYPOINT_NOT_FOUND); the authoritative export-table scan lists it as an import of the main executable. no packages; returns ERROR_PACKAGE_NOT_FOUND"
+    },
+    {
+      "name": "GetPointerDevice",
+      "host": "user32.dll",
+      "since": "6.2",
+      "strategy": "fail-open",
+      "kit": "win7fixups",
+      "confidence": "verified",
+      "appliedBy": "shimimports",
+      "notes": "Delay-load import in Electron 45 main exe (was hidden while delayImports() returned []). KIM_REAL delegates to the real system export whenever the OS provides it (never shadows a working OS API - verified by runcheck on Win11 and kit-smoke in both modes). On Win7: returns FALSE (legacy mouse path remains)."
+    },
+    {
+      "name": "GetPointerDevices",
+      "host": "user32.dll",
+      "since": "6.2",
+      "strategy": "fail-open",
+      "kit": "win7fixups",
+      "confidence": "verified",
+      "appliedBy": "shimimports",
+      "notes": "Delay-load import in Electron 45 main exe (was hidden while delayImports() returned []). KIM_REAL delegates to the real system export whenever the OS provides it (never shadows a working OS API - verified by runcheck on Win11 and kit-smoke in both modes). On Win7: sets *count=0 if non-null and returns FALSE."
+    },
+    {
+      "name": "GetPointerPenInfo",
+      "host": "user32.dll",
+      "since": "6.2",
+      "strategy": "fail-open",
+      "kit": "win7fixups",
+      "confidence": "verified",
+      "appliedBy": "shimimports",
+      "notes": "Delay-load import in Electron 45 main exe (was hidden while delayImports() returned []). KIM_REAL delegates to the real system export whenever the OS provides it (never shadows a working OS API - verified by runcheck on Win11 and kit-smoke in both modes). On Win7: returns FALSE."
+    },
+    {
+      "name": "GetPointerType",
+      "host": "user32.dll",
+      "since": "6.2",
+      "strategy": "fail-open",
+      "kit": "win7fixups",
+      "confidence": "verified",
+      "appliedBy": "shimimports",
+      "notes": "Delay-load import in Electron 45 main exe (was hidden while delayImports() returned []). KIM_REAL delegates to the real system export whenever the OS provides it (never shadows a working OS API - verified by runcheck on Win11 and kit-smoke in both modes). On Win7: returns FALSE so callers fall back to legacy mouse handling."
+    },
+    {
+      "name": "GetProcessInformation",
+      "host": "kernel32.dll",
+      "since": "6.2",
+      "strategy": "fail-open",
+      "kit": "win7fixups",
+      "confidence": "verified",
+      "appliedBy": "shimimports",
+      "notes": "Found on real Windows 7 hardware (STATUS_ENTRYPOINT_NOT_FOUND); the authoritative export-table scan lists it as an import of the main executable. priority / memory-priority hints unavailable"
+    },
+    {
+      "name": "GetProcessMitigationPolicy",
+      "host": "kernel32.dll",
+      "since": "6.2",
+      "strategy": "emulate",
+      "kit": "win7fixups",
+      "confidence": "verified",
+      "appliedBy": "shimimports",
+      "notes": "Win8 (6.2) export, absent from 6.1 kernel32 export dump (static import moved onto kit by shimimports). Measured on Win7 6.1.7601 GUI launch (c34d6277 build, minidbg2 capture): Chromium process-mitigation mask builder calls it with policy 5 (buffer 8 bytes) at RVA 0x35be7a9 and CHECKs return value (test eax,eax; je int3 at RVA 0x35be86d). Previous fail-open FALSE + ERROR_NOT_SUPPORTED aborted the main process there (0x80000003). On Win7 a process has zero mitigation-policy flags set, so the Win7 fallback zero-fills length bytes of buffer (without CRT) and returns TRUE — factually true query result, not pretending a mitigation exists. KIM_REAL still delegates to the real export first on systems that have it. Related SetProcessMitigationPolicy (also Win8+ export, absent on Win7): Win7 fallback now acknowledges best-effort Set requests with TRUE (VxKex x64 Win7 parity — measured that Chromium SetProcessMitigationPolicyInternal PCHECKs the return value at sandbox lockdown), while GetProcessMitigationPolicy mask/policy queries still report zero active bits so nothing claims mitigations are active; Win8+ KIM_REAL passes both to real kernel32. kit-smoke tests zero-mask+TRUE query and TRUE Set fallback."
+    },
+    {
+      "name": "GetQueuedCompletionStatusEx",
+      "host": "kernel32",
+      "since": "6.0",
+      "strategy": "present",
+      "kit": "none",
+      "confidence": "verified",
+      "notes": "Vista+, so Win7 is fine. Listed here because the Rust guide's table wrongly marks it Win8 — keep as a known non-issue."
+    },
+    {
+      "name": "GetScaleFactorForMonitor",
+      "host": "shcore.dll",
+      "since": "10.0",
+      "strategy": "emulate",
+      "kit": "win7fixups",
+      "confidence": "verified",
+      "appliedBy": "shimimports",
+      "set": "api-ms-win-shcore-scaling-l1-1-1.dll",
+      "notes": "Delay-load import in Electron 45 main exe (was hidden while delayImports() returned []). KIM_REAL delegates to the real system export whenever the OS provides it (never shadows a working OS API - verified by runcheck on Win11 and kit-smoke in both modes). On Win7: maps system DPI to standard DEVICE_SCALE_FACTOR and writes pScale, S_OK."
+    },
+    {
+      "name": "GetSystemMetricsForDpi",
+      "host": "user32",
+      "since": "10.0",
+      "strategy": "fallback",
+      "kit": "win7fixups",
+      "confidence": "assumed"
+    },
+    {
+      "name": "GetSystemTimePreciseAsFileTime",
+      "host": "kernel32",
+      "since": "6.2",
+      "strategy": "fallback",
+      "kit": "win7fixups",
+      "forwardTo": "GetSystemTimeAsFileTime",
+      "confidence": "verified",
+      "notes": "Resolution drops from ~1us to ~10-16ms. Only wall-clock callers are affected; monotonic timing in this codebase uses QPC."
+    },
+    {
+      "name": "GetThreadDescription",
+      "host": "kernel32",
+      "since": "10.0",
+      "strategy": "fail-open",
+      "kit": "win7fixups",
+      "confidence": "assumed"
+    },
+    {
+      "name": "GetXStateFeaturesMask",
+      "host": "kernel32.dll",
+      "since": "6.2",
+      "strategy": "emulate",
+      "kit": "win7fixups",
+      "confidence": "verified",
+      "notes": "BOOL (PCONTEXT, PDWORD64); KIM_REAL on Win8+; Win7 fallback locates PXSTATE_CONTEXT after CONTEXT (offset sizeof(CONTEXT)=0x4d0, static-asserted, guarded by ContextFlags mask 0x100040) and calls ntdll!RtlGetExtendedFeaturesMask(xctx) | 3 (matches kernelbase wrapper)."
+    },
+    {
+      "name": "InitializeContext",
+      "host": "kernel32.dll",
+      "since": "6.2",
+      "strategy": "emulate",
+      "kit": "win7fixups",
+      "confidence": "verified",
+      "notes": "BOOL (PVOID Buffer, DWORD ContextFlags, PCONTEXT*, PDWORD ContextLength); KIM_REAL on Win8+; Win7 fallback calls ntdll!RtlGetExtendedContextLength(flags,&len) then on insufficient/zero buffer sets *ContextLength=len, ERROR_INSUFFICIENT_BUFFER and FALSE, else ntdll!RtlInitializeExtendedContext(buf,flags,&ctx) and RtlLocateLegacyContext (or ctx) into *Context and len into *ContextLength (exact kernelbase disassembly mapping). Enables MinGit 2.56 git-credential-manager.exe."
+    },
+    {
+      "name": "InjectSyntheticPointerInput",
+      "host": "user32.dll",
+      "since": "10.0",
+      "strategy": "fail-open",
+      "kit": "win7fixups",
+      "confidence": "verified",
+      "notes": "Returns FALSE + ERROR_NOT_SUPPORTED on Win7; delegates on Win10+."
+    },
+    {
+      "name": "IsApiSetImplemented",
+      "host": "kernel32.dll",
+      "since": "6.2",
+      "strategy": "fail-open",
+      "kit": "win7fixups",
+      "confidence": "verified",
+      "notes": "Returns FALSE on Win7 (caller tests whether a newer api-set contract exists and takes legacy branch when false); delegates on Win8+."
+    },
+    {
+      "name": "IsWindowArranged",
+      "host": "user32.dll",
+      "since": "10.0",
+      "strategy": "fail-open",
+      "kit": "win7fixups",
+      "confidence": "verified",
+      "appliedBy": "shimimports",
+      "notes": "Delay-load import in Electron 45 main exe (was hidden while delayImports() returned []). KIM_REAL delegates to the real system export whenever the OS provides it (never shadows a working OS API - verified by runcheck on Win11 and kit-smoke in both modes). On Win7: returns FALSE (10.0 dump first shows it)."
+    },
+    {
+      "name": "IsWow64Process2",
+      "host": "kernel32.dll",
+      "since": "10.0",
+      "strategy": "emulate",
+      "kit": "win7fixups",
+      "confidence": "verified",
+      "notes": "Emulates via Win7 IsWow64Process: process machine I386 (0x14C) when WOW64 else IMAGE_FILE_MACHINE_UNKNOWN (0), native machine AMD64 (0x8664)."
+    },
+    {
+      "name": "LocateXStateFeature",
+      "host": "kernel32.dll",
+      "since": "6.2",
+      "strategy": "emulate",
+      "kit": "win7fixups",
+      "confidence": "verified",
+      "notes": "PVOID (PCONTEXT, DWORD FeatureId, PDWORD Length); KIM_REAL on Win8+; Win7 emulation follows Win11 kernelbase branch-for-branch: FeatureId 0 -> Context+0x100 len 0xa0, FeatureId 1 -> Context+0x1a0 len 0x100, FeatureId >= 2 -> ntdll!RtlLocateExtendedFeature(xctx, FeatureId, Length) when XState context present else NULL. Verified by kit-smoke."
+    },
+    {
+      "name": "MFCreateDXGIDeviceManager",
+      "host": "mfplat.dll",
+      "since": "6.2",
+      "strategy": "fail-open",
+      "kit": "win7fixups",
+      "confidence": "verified",
+      "appliedBy": "shimimports",
+      "notes": "Delay-load import in Electron 45 main exe (was hidden while delayImports() returned []). KIM_REAL delegates to the real system export whenever the OS provides it (never shadows a working OS API - verified by runcheck on Win11 and kit-smoke in both modes). On Win7: zeroes *resetToken and sets *out=NULL, returns E_NOTIMPL."
+    },
+    {
+      "name": "MFCreateDXGISurfaceBuffer",
+      "host": "mfplat.dll",
+      "since": "6.2",
+      "strategy": "fail-open",
+      "kit": "win7fixups",
+      "confidence": "verified",
+      "appliedBy": "shimimports",
+      "notes": "Delay-load import in Electron 45 main exe (was hidden while delayImports() returned []). KIM_REAL delegates to the real system export whenever the OS provides it (never shadows a working OS API - verified by runcheck on Win11 and kit-smoke in both modes). On Win7: sets *ppBuffer=NULL and returns E_NOTIMPL."
+    },
+    {
+      "name": "MFLockDXGIDeviceManager",
+      "host": "mfplat.dll",
+      "since": "6.2",
+      "strategy": "fail-open",
+      "kit": "win7fixups",
+      "confidence": "verified",
+      "appliedBy": "shimimports",
+      "notes": "Delay-load import in Electron 45 main exe (was hidden while delayImports() returned []). KIM_REAL delegates to the real system export whenever the OS provides it (never shadows a working OS API - verified by runcheck on Win11 and kit-smoke in both modes). On Win7: sets outputs 0/NULL and returns E_NOTIMPL."
+    },
+    {
+      "name": "MFUnlockDXGIDeviceManager",
+      "host": "mfplat.dll",
+      "since": "6.2",
+      "strategy": "fail-open",
+      "kit": "win7fixups",
+      "confidence": "verified",
+      "appliedBy": "shimimports",
+      "notes": "Delay-load import in Electron 45 main exe (was hidden while delayImports() returned []). KIM_REAL delegates to the real system export whenever the OS provides it (never shadows a working OS API - verified by runcheck on Win11 and kit-smoke in both modes). On Win7: no-op."
+    },
+    {
+      "name": "NCryptCreateClaim",
+      "host": "ncrypt.dll",
+      "since": "10.0",
+      "strategy": "fail-open",
+      "kit": "win7fixups",
+      "confidence": "verified",
+      "appliedBy": "shimimports",
+      "notes": "Delay-load import in Electron 45 main exe (was hidden while delayImports() returned []). KIM_REAL delegates to the real system export whenever the OS provides it (never shadows a working OS API - verified by runcheck on Win11 and kit-smoke in both modes). On Win7: sets *pcbResult=0 if non-null and returns NTE_NOT_SUPPORTED (0x80090029)."
+    },
+    {
+      "name": "PathCchCatW",
+      "host": "api-ms-win-core-path-l1-1-0",
+      "set": "api-ms-win-core-path-l1-1-0",
+      "since": "6.2",
+      "strategy": "emulate",
+      "kit": "apiset",
+      "confidence": "verified",
+      "notes": " Not in any host-DLL dump: provided through the api-set, which Win7 does not know."
+    },
+    {
+      "name": "PathCchCombineEx",
+      "host": "shlwapi.dll",
+      "set": "api-ms-win-core-path-l1-1-0",
+      "since": "6.2",
+      "strategy": "emulate",
+      "kit": "win7fixups",
+      "confidence": "verified",
+      "notes": "HRESULT PWSTR, size_t, PCWSTR, PCWSTR, DWORD; KIM_REAL delegates to Win8+ shlwapi PathCchCombineEx; Win7 fallback uses shlwapi PathCombineW (with manual join fallback for PATHCCH_DO_NOT_NORMALIZE_SEGMENTS / long paths), honors CANONICALIZE_SLASHES and ENSURE_TRAILING_SLASH, and returns ERROR_INSUFFICIENT_BUFFER when cchPathOut is too small. python312.dll calls it with dwFlags=1 (PATHCCH_ALLOW_LONG_PATHS)."
+    },
+    {
+      "name": "PathCchCopyW",
+      "host": "api-ms-win-core-path-l1-1-0",
+      "set": "api-ms-win-core-path-l1-1-0",
+      "since": "6.2",
+      "strategy": "emulate",
+      "kit": "apiset",
+      "confidence": "verified",
+      "notes": " Not in any host-DLL dump: provided through the api-set, which Win7 does not know."
+    },
+    {
+      "name": "PathCchLengthW",
+      "host": "api-ms-win-core-path-l1-1-0",
+      "set": "api-ms-win-core-path-l1-1-0",
+      "since": "6.2",
+      "strategy": "emulate",
+      "kit": "apiset",
+      "confidence": "assumed",
+      "notes": " Not in any host-DLL dump: provided through the api-set, which Win7 does not know."
+    },
+    {
+      "name": "PathCchRemoveBackslash",
+      "host": "shlwapi.dll",
+      "set": "api-ms-win-core-path-l1-1-0",
+      "since": "6.2",
+      "strategy": "emulate",
+      "kit": "win7fixups",
+      "confidence": "verified",
+      "notes": "PWSTR, size_t -> HRESULT; Win7 shlwapi PathRemoveBackslashW preserves drive roots; bounded length check."
+    },
+    {
+      "name": "PathCchRemoveExtension",
+      "host": "shlwapi.dll",
+      "set": "api-ms-win-core-path-l1-1-0",
+      "since": "6.2",
+      "strategy": "emulate",
+      "kit": "win7fixups",
+      "confidence": "verified",
+      "notes": "PWSTR, size_t -> HRESULT; Win7 shlwapi PathRemoveExtensionW (returns void); bounded length check."
+    },
+    {
+      "name": "PathCchRemoveFileSpec",
+      "host": "api-ms-win-core-path-l1-1-0",
+      "set": "api-ms-win-core-path-l1-1-0",
+      "since": "6.2",
+      "strategy": "emulate",
+      "kit": "apiset",
+      "confidence": "assumed",
+      "notes": " Not in any host-DLL dump: provided through the api-set, which Win7 does not know."
+    },
+    {
+      "name": "PathCchSkipRoot",
+      "host": "shlwapi.dll",
+      "set": "api-ms-win-core-path-l1-1-0",
+      "since": "6.2",
+      "strategy": "emulate",
+      "kit": "win7fixups",
+      "confidence": "verified",
+      "notes": "HRESULT PCWSTR, PCWSTR*; KIM_REAL delegates to Win8+ shlwapi PathCchSkipRoot; Win7 fallback calls native shlwapi PathSkipRootW so root pointer is inside original string (drive/UNC/backslash/\\\\?\\ prefixes) and sets *ppszRootEnd = pszPath with S_OK when there is no root. Matches python312.dll os.path splitroot and drive-length callers."
+    },
+    {
+      "name": "PdhAddEnglishCounterW",
+      "host": "pdh",
+      "since": "6.0",
+      "strategy": "present",
+      "kit": "none",
+      "confidence": "verified",
+      "notes": "NOT a Win7 gap: present in the 6.0 and 6.1 export dumps. The Rust-Win7 guide lists it as Win8; that is wrong. Kept as a known non-issue so nobody re-adds it."
+    },
+    {
+      "name": "PowerDeterminePlatformRoleEx",
+      "host": "powrprof.dll",
+      "since": "6.2",
+      "strategy": "emulate",
+      "kit": "win7fixups",
+      "confidence": "verified",
+      "appliedBy": "shimimports",
+      "set": "api-ms-win-power-base-l1-1-0.dll",
+      "notes": "Delay-load import in Electron 45 main exe (was hidden while delayImports() returned []). KIM_REAL delegates to the real system export whenever the OS provides it (never shadows a working OS API - verified by runcheck on Win11 and kit-smoke in both modes). On Win7: delegates to powrprof!PowerDeterminePlatformRole via dynamic lookup (fallback PlatformRoleDesktop=1)."
+    },
+    {
+      "name": "PrefetchVirtualMemory",
+      "host": "kernel32.dll",
+      "since": "6.2",
+      "strategy": "fail-open",
+      "kit": "win7fixups",
+      "confidence": "verified",
+      "appliedBy": "shimimports",
+      "notes": "Found on real Windows 7 hardware (STATUS_ENTRYPOINT_NOT_FOUND); the authoritative export-table scan lists it as an import of the main executable. adimitive only"
+    },
+    {
+      "name": "ProcessPrng",
+      "host": "bcryptprimitives.dll",
+      "since": "6.2",
+      "strategy": "emulate",
+      "kit": "win7fixups",
+      "confidence": "verified",
+      "notes": "Implemented via advapi32!SystemFunction036 (LoadLibraryW + GetProcAddress; 'RtlGenRandom' is only an import-lib alias and is NOT an export-table name, and GetModuleHandleW fails when advapi32 is not mapped yet - both bugs fixed and caught by kit-smoke's ProcessPrng test). Two ways images reach it: (a) static import of ProcessPrng from bcryptprimitives.dll by native addons (@electron-internal/extract-zip) -> moved onto win7fixups by win7 shimimports/relink; (b) Chromium's runtime lookup LoadLibraryW(L\"bcryptprimitives.dll\") + GetProcAddress(\"ProcessPrng\") + CHECK in the main exe (3 sites in Electron 45.1.0) -> on Win7 the name resolves to the already-loaded System32 copy, so win7 procprng (afterPack 20-build/0008) rewrites that lookup's UTF-16 module string to win7fixups.dll. Measured on Win7 6.1.7601: before, main exe crashed at the GetProcessPrng int3 (exception 0x80000003, WER offset of the instruction)."
+    },
+    {
+      "name": "PssCaptureSnapshot",
+      "host": "kernel32.dll",
+      "since": "6.3",
+      "strategy": "emulate",
+      "kit": "win7fixups",
+      "confidence": "verified",
+      "notes": "Returns DWORD Win32 error code (0 on success), not HRESULT (verified in python312.dll disassembly: test eax,eax; je success). Win7 emulation duplicates ProcessHandle into a tracked snapshot object for PID-based process info queries; PSS_CAPTURE_VA_CLONE / VA_SPACE return ERROR_NOT_SUPPORTED honestly because Win7 cannot freeze process VA. Delegates to kernel32 on Win8.1+."
+    },
+    {
+      "name": "PssFreeSnapshot",
+      "host": "kernel32.dll",
+      "since": "6.3",
+      "strategy": "emulate",
+      "kit": "win7fixups",
+      "confidence": "verified",
+      "notes": "DWORD PssFreeSnapshot(HANDLE ProcessHandle, HPSS SnapshotHandle) — two arguments (confirmed via processsnapshot.h and python312.dll disassembly rcx=process, rdx=snapshot), returns DWORD Win32 error code. Win7 emulation validates kit snapshot magic, closes duplicated process handle and frees snapshot; rejects double-free with ERROR_INVALID_HANDLE. Delegates to kernel32 on Win8.1+."
+    },
+    {
+      "name": "PssQuerySnapshot",
+      "host": "kernel32.dll",
+      "since": "6.3",
+      "strategy": "emulate",
+      "kit": "win7fixups",
+      "confidence": "verified",
+      "notes": "Returns DWORD Win32 error code (0 on success). Win7 emulation implements class 0 PSS_QUERY_PROCESS_INFORMATION filling PSS_PROCESS_INFORMATION (sizeof=0x2c0 static-asserted, ParentProcessId at +0x20 via Toolhelp32 snapshot, ExitStatus/CreateTime/UserTime/PriorityClass/AffinityMask/WorkingSet via Win7 APIs) for os.getppid(); other classes return ERROR_INVALID_PARAMETER and undersized buffer returns ERROR_INSUFFICIENT_BUFFER. Delegates to kernel32 on Win8.1+."
+    },
+    {
+      "name": "QueryInterruptTimePrecise",
+      "host": "kernel32",
+      "since": "10.0",
+      "strategy": "emulate",
+      "kit": "win7fixups",
+      "confidence": "verified",
+      "notes": "Monotonic 100ns counter from QPC; the epoch differs from the real API, which is not contractual. Export dump: absent in 6.1/6.2/6.3, present in 10.0."
+    },
+    {
+      "name": "QueryUnbiasedInterruptTimePrecise",
+      "host": "kernelbase.dll",
+      "since": "10.0",
+      "strategy": "emulate",
+      "kit": "win7fixups",
+      "confidence": "verified",
+      "appliedBy": "shimimports",
+      "set": "api-ms-win-core-realtime-l1-1-1.dll",
+      "notes": "Delay-load import in Electron 45 main exe (was hidden while delayImports() returned []). KIM_REAL delegates to the real system export whenever the OS provides it (never shadows a working OS API - verified by runcheck on Win11 and kit-smoke in both modes). On Win7: delegates to kernel32!QueryUnbiasedInterruptTime via GetProcAddress."
+    },
+    {
+      "name": "RegisterPointerDeviceNotifications",
+      "host": "user32.dll",
+      "since": "6.2",
+      "strategy": "fail-open",
+      "kit": "win7fixups",
+      "confidence": "verified",
+      "appliedBy": "shimimports",
+      "notes": "Delay-load import in Electron 45 main exe (was hidden while delayImports() returned []). KIM_REAL delegates to the real system export whenever the OS provides it (never shadows a working OS API - verified by runcheck on Win11 and kit-smoke in both modes). On Win7: returns FALSE (optional registration; mouse path stays)."
+    },
+    {
+      "name": "RegisterSuspendResumeNotification",
+      "host": "user32.dll",
+      "since": "6.2",
+      "strategy": "fail-open",
+      "kit": "win7fixups",
+      "confidence": "verified",
+      "appliedBy": "shimimports",
+      "notes": "Delay-load import in Electron 45 main exe (was hidden while delayImports() returned []). KIM_REAL delegates to the real system export whenever the OS provides it (never shadows a working OS API - verified by runcheck on Win11 and kit-smoke in both modes). On Win7: returns NULL HPOWERNOTIFY handle."
+    },
+    {
+      "name": "RemoveDllDirectory",
+      "host": "kernel32.dll",
+      "since": "6.2",
+      "strategy": "emulate",
+      "kit": "win7fixups",
+      "confidence": "verified",
+      "notes": "Win7 emulation unlinks matching cookie from active list (ERROR_INVALID_PARAMETER if unknown/already removed), restores SetDllDirectoryW to next front user dir (or NULL for default search) and frees node. Delegates to kernel32 on Win8+."
+    },
+    {
+      "name": "ResizePseudoConsole",
+      "host": "kernel32",
+      "since": "10.0",
+      "strategy": "fail-open",
+      "kit": "win7fixups",
+      "confidence": "verified",
+      "set": "api-ms-win-core-console-l1-2-0",
+      "notes": " ConPTY is Win10 1809+; api-set member, so the host dumps do not list it."
+    },
+    {
+      "name": "RoActivateInstance",
+      "host": "combase.dll",
+      "since": "6.2",
+      "strategy": "fail-open",
+      "kit": "win7fixups",
+      "confidence": "verified",
+      "appliedBy": "shimimports",
+      "set": "api-ms-win-core-winrt-l1-1-0.dll",
+      "notes": "Delay-load import in Electron 45 main exe (was hidden while delayImports() returned []). KIM_REAL delegates to the real system export whenever the OS provides it (never shadows a working OS API - verified by runcheck on Win11 and kit-smoke in both modes). On Win7: sets *instance=NULL and returns E_NOTIMPL (no WinRT class activation; caller takes non-WinRT path)."
+    },
+    {
+      "name": "RoGetActivationFactory",
+      "host": "combase.dll",
+      "since": "6.2",
+      "strategy": "fail-open",
+      "kit": "win7fixups",
+      "confidence": "verified",
+      "appliedBy": "shimimports",
+      "set": "api-ms-win-core-winrt-l1-1-0.dll",
+      "notes": "Delay-load import in Electron 45 main exe (was hidden while delayImports() returned []). KIM_REAL delegates to the real system export whenever the OS provides it (never shadows a working OS API - verified by runcheck on Win11 and kit-smoke in both modes). On Win7: sets *factory=NULL and returns E_NOTIMPL."
+    },
+    {
+      "name": "RoGetAgileReference",
+      "host": "ole32.dll",
+      "since": "10.0",
+      "strategy": "fail-open",
+      "kit": "win7fixups",
+      "confidence": "verified",
+      "appliedBy": "shimimports",
+      "notes": "Delay-load import in Electron 45 main exe (was hidden while delayImports() returned []). KIM_REAL delegates to the real system export whenever the OS provides it (never shadows a working OS API - verified by runcheck on Win11 and kit-smoke in both modes). On Win7: sets *outRef=NULL and returns E_NOTIMPL (COM WinRT agile ref not available)."
+    },
+    {
+      "name": "RoInitialize",
+      "host": "combase.dll",
+      "since": "6.2",
+      "strategy": "fail-open",
+      "kit": "win7fixups",
+      "confidence": "verified",
+      "appliedBy": "shimimports",
+      "set": "api-ms-win-core-winrt-l1-1-0.dll",
+      "notes": "Delay-load import in Electron 45 main exe (was hidden while delayImports() returned []). KIM_REAL delegates to the real system export whenever the OS provides it (never shadows a working OS API - verified by runcheck on Win11 and kit-smoke in both modes). On Win7 (export absent): delegates to ole32!CoInitializeEx(NULL, SINGLETHREADED->COINIT_APARTMENTTHREADED(2) else COINIT_MULTITHREADED(0)) so COM/WinRT-thread apartment init genuinely succeeds (measured: Chromium checks RoInitialize HRESULT and traps on E_NOTIMPL)."
+    },
+    {
+      "name": "RoOriginateErrorW",
+      "host": "combase.dll",
+      "since": "6.2",
+      "strategy": "fail-open",
+      "kit": "win7fixups",
+      "confidence": "verified",
+      "notes": "Returns FALSE on Win7 (no WinRT restricted-error store); never touches message buffer; delegates on Win8+."
+    },
+    {
+      "name": "RoOriginateLanguageException",
+      "host": "combase.dll",
+      "set": "api-ms-win-core-winrt-error-l1-1-1.dll",
+      "since": "6.2",
+      "strategy": "fail-open",
+      "kit": "win7fixups",
+      "confidence": "verified",
+      "notes": "BOOL (HRESULT, HSTRING Message OPTIONAL, IUnknown* LanguageException IN pointer); KIM_REAL delegates to combase on Win8+; Win7 returns FALSE and never writes through the input LanguageException pointer (sentinel pointer verified untouched in kit-smoke). Static import in dsh-app-cast-helper.exe from api-ms-win-core-winrt-error-l1-1-1.dll (site ignores return value; verified via disassembly). Served through complete local forwarder api-ms-win-core-winrt-error-l1-1-1.dll -> win7fixups.RoOriginateLanguageException."
+    },
+    {
+      "name": "RoUninitialize",
+      "host": "combase.dll",
+      "since": "6.2",
+      "strategy": "fail-open",
+      "kit": "win7fixups",
+      "confidence": "verified",
+      "appliedBy": "shimimports",
+      "set": "api-ms-win-core-winrt-l1-1-0.dll",
+      "notes": "Delay-load import in Electron 45 main exe (was hidden while delayImports() returned []). KIM_REAL delegates to the real system export whenever the OS provides it (never shadows a working OS API - verified by runcheck on Win11 and kit-smoke in both modes). On Win7: delegates to ole32!CoUninitialize (matching CoInitializeEx in RoInitialize)."
+    },
+    {
+      "name": "RtlAddGrowableFunctionTable",
+      "host": "ntdll.dll",
+      "since": "6.2",
+      "strategy": "fail-open",
+      "kit": "win7fixups",
+      "confidence": "verified",
+      "notes": "Returns STATUS_NOT_SUPPORTED DWORD (0xC00000BB) on Win7; optional dynamic unwind registration caller handles error status."
+    },
+    {
+      "name": "RtlGetVersion",
+      "host": "ntdll",
+      "since": "5.0",
+      "strategy": "present",
+      "kit": "none",
+      "confidence": "verified",
+      "notes": "The only trustworthy OS-version probe: GetVersionEx lies under compatibility shims."
+    },
+    {
+      "name": "RtlWaitOnAddress",
+      "host": "ntdll.dll",
+      "since": "6.2",
+      "strategy": "emulate",
+      "kit": "win7fixups",
+      "confidence": "verified",
+      "appliedBy": "shimimports",
+      "notes": "Imported from ntdll by the bundled msys2 shell runtime (msys-2.0.dll, bash.exe, sh.exe). Found on real Windows 7 hardware: the shell's helper tools run, bash itself fails with STATUS_ENTRYPOINT_NOT_FOUND. ntdll is a system module, so a forwarder DLL cannot help - the import is relocated to win7fixups instead."
+    },
+    {
+      "name": "RtlWakeAddressAll",
+      "host": "ntdll.dll",
+      "since": "6.2",
+      "strategy": "emulate",
+      "kit": "win7fixups",
+      "confidence": "verified",
+      "appliedBy": "shimimports",
+      "notes": "Imported from ntdll by the bundled msys2 shell runtime (msys-2.0.dll, bash.exe, sh.exe). Found on real Windows 7 hardware: the shell's helper tools run, bash itself fails with STATUS_ENTRYPOINT_NOT_FOUND. ntdll is a system module, so a forwarder DLL cannot help - the import is relocated to win7fixups instead."
+    },
+    {
+      "name": "RtlWakeAddressSingle",
+      "host": "ntdll.dll",
+      "since": "6.2",
+      "strategy": "emulate",
+      "kit": "win7fixups",
+      "confidence": "verified",
+      "appliedBy": "shimimports",
+      "notes": "Imported from ntdll by the bundled msys2 shell runtime (msys-2.0.dll, bash.exe, sh.exe). Found on real Windows 7 hardware: the shell's helper tools run, bash itself fails with STATUS_ENTRYPOINT_NOT_FOUND. ntdll is a system module, so a forwarder DLL cannot help - the import is relocated to win7fixups instead."
+    },
+    {
+      "name": "SetConsoleCtrlHandler",
+      "host": "kernel32",
+      "since": "5.0",
+      "strategy": "present",
+      "kit": "none",
+      "confidence": "verified"
+    },
+    {
+      "name": "SetDefaultDllDirectories",
+      "host": "kernel32.dll",
+      "since": "6.2",
+      "strategy": "fallback",
+      "kit": "win7fixups",
+      "confidence": "verified",
+      "appliedBy": "shimimports",
+      "notes": "Found on real Windows 7 hardware (STATUS_ENTRYPOINT_NOT_FOUND); the authoritative export-table scan lists it as an import of the main executable. no-op: the app directory is already first in the search order"
+    },
+    {
+      "name": "SetProcessDpiAwareness",
+      "host": "shcore.dll",
+      "since": "10.0",
+      "strategy": "emulate",
+      "kit": "win7fixups",
+      "confidence": "verified",
+      "appliedBy": "shimimports",
+      "set": "api-ms-win-shcore-scaling-l1-1-1.dll",
+      "notes": "Delay-load import in Electron 45 main exe (was hidden while delayImports() returned []). KIM_REAL delegates to the real system export whenever the OS provides it (never shadows a working OS API - verified by runcheck on Win11 and kit-smoke in both modes). On Win7: non-UNAWARE maps to user32!SetProcessDPIAware(), S_OK on success."
+    },
+    {
+      "name": "SetProcessDpiAwarenessContext",
+      "host": "user32",
+      "since": "10.0",
+      "strategy": "fallback",
+      "kit": "win7fixups",
+      "forwardTo": "SetProcessDPIAware",
+      "confidence": "assumed",
+      "notes": "Per-monitor v2 → system DPI aware. The renderer must not assume per-monitor DPI."
+    },
+    {
+      "name": "SetProcessInformation",
+      "host": "kernel32.dll",
+      "since": "6.2",
+      "strategy": "fail-open",
+      "kit": "win7fixups",
+      "confidence": "verified",
+      "appliedBy": "shimimports",
+      "notes": "Found on real Windows 7 hardware (STATUS_ENTRYPOINT_NOT_FOUND); the authoritative export-table scan lists it as an import of the main executable. priority / memory-priority hints unavailable"
+    },
+    {
+      "name": "SetProcessMitigationPolicy",
+      "host": "kernel32.dll",
+      "since": "6.2",
+      "strategy": "fail-open",
+      "kit": "win7fixups",
+      "confidence": "verified",
+      "appliedBy": "shimimports",
+      "notes": "Found on real Windows 7 hardware (STATUS_ENTRYPOINT_NOT_FOUND); the authoritative export-table scan lists it as an import of the main executable. CFG-emulation and ACG policies cannot be set on Win7"
+    },
+    {
+      "name": "SetThreadDescription",
+      "host": "kernel32",
+      "since": "10.0",
+      "strategy": "fail-open",
+      "kit": "win7fixups",
+      "confidence": "assumed",
+      "notes": "Cosmetic (debugger thread names). No-op is safe."
+    },
+    {
+      "name": "SetThreadDpiAwarenessContext",
+      "host": "user32.dll",
+      "since": "10.0",
+      "strategy": "fail-open",
+      "kit": "win7fixups",
+      "confidence": "verified",
+      "notes": "Win7 lacks per-thread DPI awareness contexts; returns NULL (documented failure return) so callers keep system DPI mode."
+    },
+    {
+      "name": "SetThreadInformation",
+      "host": "kernel32.dll",
+      "since": "6.2",
+      "strategy": "fail-open",
+      "kit": "win7fixups",
+      "confidence": "verified",
+      "appliedBy": "shimimports",
+      "notes": "Found on real Windows 7 hardware (STATUS_ENTRYPOINT_NOT_FOUND); the authoritative export-table scan lists it as an import of the main executable. power-throttling hint unavailable"
+    },
+    {
+      "name": "SetXStateFeaturesMask",
+      "host": "kernel32.dll",
+      "since": "6.2",
+      "strategy": "emulate",
+      "kit": "win7fixups",
+      "confidence": "verified",
+      "notes": "BOOL (PCONTEXT, DWORD64 FeatureMask); KIM_REAL on Win8+; Win7 emulation follows Win11 kernelbase disassembly: sets ContextFlags |= 0x100008 when (FeatureMask & 3) != 0, calls ntdll!RtlSetExtendedFeaturesMask(xctx, FeatureMask) ignoring its NTSTATUS return when xctx present, returns TRUE for legacy-only masks without xctx, else ERROR_INVALID_PARAMETER. Verified by kit-smoke in both modes."
+    },
+    {
+      "name": "Tbsi_GetDeviceInfo",
+      "host": "tbs.dll",
+      "since": "6.2",
+      "strategy": "fail-open",
+      "kit": "win7fixups",
+      "confidence": "verified",
+      "appliedBy": "shimimports",
+      "notes": "Delay-load import in Electron 45 main exe (was hidden while delayImports() returned []). KIM_REAL delegates to the real system export whenever the OS provides it (never shadows a working OS API - verified by runcheck on Win11 and kit-smoke in both modes). On Win7: returns non-zero TBS error 0x80284002 without touching output buffer."
+    },
+    {
+      "name": "UiaDisconnectAllProviders",
+      "host": "uiautomationcore.dll",
+      "since": "6.2",
+      "strategy": "fail-open",
+      "kit": "win7fixups",
+      "confidence": "verified",
+      "appliedBy": "shimimports",
+      "notes": "Delay-load import in Electron 45 main exe (was hidden while delayImports() returned []). KIM_REAL delegates to the real system export whenever the OS provides it (never shadows a working OS API - verified by runcheck on Win11 and kit-smoke in both modes). On Win7: returns E_NOTIMPL without touching memory."
+    },
+    {
+      "name": "UiaDisconnectProvider",
+      "host": "uiautomationcore.dll",
+      "since": "6.2",
+      "strategy": "fail-open",
+      "kit": "win7fixups",
+      "confidence": "verified",
+      "appliedBy": "shimimports",
+      "notes": "Delay-load import in Electron 45 main exe (was hidden while delayImports() returned []). KIM_REAL delegates to the real system export whenever the OS provides it (never shadows a working OS API - verified by runcheck on Win11 and kit-smoke in both modes). On Win7: returns E_NOTIMPL without dereferencing provider."
+    },
+    {
+      "name": "UnregisterSuspendResumeNotification",
+      "host": "user32.dll",
+      "since": "6.2",
+      "strategy": "fail-open",
+      "kit": "win7fixups",
+      "confidence": "verified",
+      "appliedBy": "shimimports",
+      "notes": "Delay-load import in Electron 45 main exe (was hidden while delayImports() returned []). KIM_REAL delegates to the real system export whenever the OS provides it (never shadows a working OS API - verified by runcheck on Win11 and kit-smoke in both modes). On Win7: returns FALSE."
+    },
+    {
+      "name": "WaitOnAddress",
+      "host": "kernel32",
+      "since": "6.2",
+      "strategy": "emulate",
+      "kit": "win7fixups",
+      "confidence": "verified",
+      "notes": "Hashed critical section + condition variable. Correctness-critical: Chromium and Node's parking lot use this.",
+      "set": "api-ms-win-core-synch-l1-2-0"
+    },
+    {
+      "name": "WakeByAddressAll",
+      "host": "kernel32",
+      "since": "6.2",
+      "strategy": "emulate",
+      "kit": "win7fixups",
+      "confidence": "verified",
+      "set": "api-ms-win-core-synch-l1-2-0"
+    },
+    {
+      "name": "WakeByAddressSingle",
+      "host": "kernel32",
+      "since": "6.2",
+      "strategy": "emulate",
+      "kit": "win7fixups",
+      "confidence": "verified",
+      "set": "api-ms-win-core-synch-l1-2-0"
+    },
+    {
+      "name": "WindowsCreateString",
+      "host": "combase.dll",
+      "since": "6.2",
+      "strategy": "fail-open",
+      "kit": "win7fixups",
+      "confidence": "verified",
+      "appliedBy": "shimimports",
+      "set": "api-ms-win-core-winrt-string-l1-1-0.dll",
+      "notes": "Delay-load import in Electron 45 main exe (was hidden while delayImports() returned []). KIM_REAL delegates to the real system export whenever the OS provides it (never shadows a working OS API - verified by runcheck on Win11 and kit-smoke in both modes). On Win7: allocates a self-consistent minimal HSTRING (HeapAlloc {length, WCHAR[]} owned copy of the UTF-16 chars, *out set on success), S_OK. Round-trip Create->GetStringRawBuffer->Delete verified in kit-smoke."
+    },
+    {
+      "name": "WindowsCreateStringReference",
+      "host": "combase.dll",
+      "since": "6.2",
+      "strategy": "fail-open",
+      "kit": "win7fixups",
+      "confidence": "verified",
+      "appliedBy": "shimimports",
+      "set": "api-ms-win-core-winrt-string-l1-1-0.dll",
+      "notes": "Delay-load import in Electron 45 main exe (was hidden while delayImports() returned []). KIM_REAL delegates to the real system export whenever the OS provides it (never shadows a working OS API - verified by runcheck on Win11 and kit-smoke in both modes). On Win7: creates an owned HSTRING copy via our WindowsCreateString (never writes unknown HSTRING_HEADER layout), so WindowsDeleteString can safely HeapFree it. Returns S_OK."
+    },
+    {
+      "name": "WindowsDeleteString",
+      "host": "combase.dll",
+      "since": "6.2",
+      "strategy": "fail-open",
+      "kit": "win7fixups",
+      "confidence": "verified",
+      "appliedBy": "shimimports",
+      "set": "api-ms-win-core-winrt-string-l1-1-0.dll",
+      "notes": "Delay-load import in Electron 45 main exe (was hidden while delayImports() returned []). KIM_REAL delegates to the real system export whenever the OS provides it (never shadows a working OS API - verified by runcheck on Win11 and kit-smoke in both modes). On Win7: HeapFree(GetProcessHeap()) for strings our kit created (all non-null HSTRINGs on Win7 come from our kit since no WinRT runtime exists), returns S_OK (NULL safe)."
+    },
+    {
+      "name": "WindowsGetStringRawBuffer",
+      "host": "combase.dll",
+      "since": "6.2",
+      "strategy": "fail-open",
+      "kit": "win7fixups",
+      "confidence": "verified",
+      "appliedBy": "shimimports",
+      "set": "api-ms-win-core-winrt-string-l1-1-0.dll",
+      "notes": "Delay-load import in Electron 45 main exe (was hidden while delayImports() returned []). KIM_REAL delegates to the real system export whenever the OS provides it (never shadows a working OS API - verified by runcheck on Win11 and kit-smoke in both modes). On Win7: returns our HSTRING buffer and *length=its length (L\"\" and *length=0 for NULL HSTRING) - never returns a dangling pointer."
+    }
+  ],
+  "semanticRedirects": [
+    {
+      "name": "LoadLibraryExA",
+      "host": "kernel32.dll",
+      "kit": "win7fixups",
+      "confidence": "verified",
+      "notes": "Semantic override for Win8 LOAD_LIBRARY_SEARCH_* flags (0x100..0x2000) unsupported by bare Win7 LoadLibraryExW (ERROR_INVALID_PARAMETER) and for static imports of DLLs placed in AddDllDirectory user dirs (e.g. Python 3.12 python312.dll uses flags 0x1000 and 0x1100; _ctypes.pyd and tcl86t.dll also import LoadLibraryExW). shimPlan forces descriptors containing it onto win7fixups.dll; kit wrapper calls real kernel32!LoadLibraryExW FIRST with original flags and returns immediately on success (zero behavior change on supported hosts), falling back only on Win7 flag failure or ERROR_MOD_NOT_FOUND/ERROR_DLL_NOT_FOUND (and exercising fallback directly when DSH_WIN7_KIT_EMULATE_ONLY=1 with search flags): strips search bits, preloads static dependencies from [target dir, AddDllDirectory dirs (LIFO), app dir, kit dir, System32] by full path with recursion-stack cycle guard, loads with LOAD_WITH_ALTERED_SEARCH_PATH, then drops temporary preload refs via FreeLibrary."
+    },
+    {
+      "name": "LoadLibraryExW",
+      "host": "kernel32.dll",
+      "kit": "win7fixups",
+      "confidence": "verified",
+      "notes": "Semantic override for Win8 LOAD_LIBRARY_SEARCH_* flags (0x100..0x2000) unsupported by bare Win7 LoadLibraryExW (ERROR_INVALID_PARAMETER) and for static imports of DLLs placed in AddDllDirectory user dirs (e.g. Python 3.12 python312.dll uses flags 0x1000 and 0x1100; _ctypes.pyd and tcl86t.dll also import LoadLibraryExW). shimPlan forces descriptors containing it onto win7fixups.dll; kit wrapper calls real kernel32!LoadLibraryExW FIRST with original flags and returns immediately on success (zero behavior change on supported hosts), falling back only on Win7 flag failure or ERROR_MOD_NOT_FOUND/ERROR_DLL_NOT_FOUND (and exercising fallback directly when DSH_WIN7_KIT_EMULATE_ONLY=1 with search flags): strips search bits, preloads static dependencies from [target dir, AddDllDirectory dirs (LIFO), app dir, kit dir, System32] by full path with recursion-stack cycle guard, loads with LOAD_WITH_ALTERED_SEARCH_PATH, then drops temporary preload refs via FreeLibrary."
+    },
+    {
+      "name": "NtQueryInformationProcess",
+      "host": "ntdll.dll",
+      "kit": "win7fixups",
+      "confidence": "verified",
+      "notes": "Semantic override (API exists on Win7, specific PROCESSINFOCLASS does not): main exe ntdll.dll descriptor (8 named thunks, 0 ordinals) is re-attributed whole to win7fixups.dll by shimimports (szName only; pIAT/pINT/slot addresses untouched). NtQueryInformationProcess is answered by kit C implementation (emulates ProcessHandleTable class 58 on Win7 via NtQuerySystemInformation(16), delegates all other classes and Win8+ to real ntdll via kim_system); the other 7 slots get .def forwarders back to ntdll verified against 6.1 export dump by kit build. Kept out of functions so win7 symbols rule (never list a Win7-present export as missing) stays intact. Fixes HandleCloserAgent::CloseHandles -> SBOX_FATAL_CLOSEHANDLES=7010 renderer TerminateProcess."
+    }
+  ],
+  "dllsNotOnWin7": [
+    {
+      "name": "bcryptprimitives.dll",
+      "since": "6.3",
+      "kit": "apiset",
+      "confidence": "verified",
+      "notes": "Correction of the earlier claim 'Windows 7 has neither the DLL nor the export': measured on Win7 SP1 6.1.7601, System32 DOES have bcryptprimitives.dll (298,288 bytes, six Get*Interface exports, loaded into the main process via bcrypt.dll); what Win7 lacks is the ProcessPrng export. It is listed here (despite the key name) so static imports of ProcessPrng from native addons are marked missing and moved onto win7fixups by shimimports/relink - an app-directory file of the same name is never loaded once the System32 module is mapped. Chromium's dynamic LoadLibrary lookup in the main exe is routed to win7fixups by tools/win7/procprng.mjs instead."
+    }
+  ],
+  "staticOrdinals": [
+    {
+      "dll": "api-ms-win-shcore-path-l1-1-0.dll",
+      "ordinal": 170,
+      "name": "PathIsNetworkPathW",
+      "targetModule": "shlwapi.dll",
+      "notes": "OrdinalMap.txt maps [api-ms-win-shcore-path-l1-1-0.dll] ordinal 170 to PathIsNetworkPathW; Win7 shlwapi.dll exports PathIsNetworkPathW natively with the same LPCWSTR->BOOL signature. Rewritten in the INT (OriginalFirstThunk) entry to IMAGE_IMPORT_BY_NAME(PathIsNetworkPathW) and descriptor repointed to shlwapi.dll."
+    }
+  ]
+}

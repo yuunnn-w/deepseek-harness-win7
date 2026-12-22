@@ -1,0 +1,4 @@
+{
+  "$comment": "Import/load-chain gaps that are explicitly tracked but not yet closed. Release gates fail on any entry here unless its own gate is report-only; keep empty for releases.",
+  "entries": []
+}

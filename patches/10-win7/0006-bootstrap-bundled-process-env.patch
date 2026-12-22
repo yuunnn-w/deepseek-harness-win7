@@ -1,0 +1,98 @@
+From 8e3a4a77f58057e975431ba98d9c78b6df57e237 Mon Sep 17 00:00:00 2001
+From: deepseek-harness-win7 patchset <patchset@deepseek-harness-win7.invalid>
+Date: Wed, 23 Dec 2026 01:54:38 +0800
+Subject: [PATCH 06/10] 10-win7/0006: bootstrap bundled runtime environment in
+ entry points
+
+Desktop main, desktop host, desktop CLI and npm dsh entry must see bundled kit, bash, git and pwsh before plugins boot.
+Bootstrap defaults set compat flag, separate default DSH_HOME unless explicitly configured, and soft compositing on Win7.
+
+Upstream: not-required
+Topic: 10-win7
+Verified: 2026-12-23 9e7a095561
+---
+ apps/cli/src/bin.ts            | 2 ++
+ apps/desktop-host/src/cli.ts   | 2 ++
+ apps/desktop-host/src/index.ts | 2 ++
+ apps/desktop/src/main.ts       | 2 ++
+ 4 files changed, 8 insertions(+)
+
+diff --git a/apps/cli/src/bin.ts b/apps/cli/src/bin.ts
+index 614355f7ae..f55516816e 100644
+--- a/apps/cli/src/bin.ts
++++ b/apps/cli/src/bin.ts
+@@ -7,6 +7,7 @@
+ /* v8 ignore file -- built-bin acceptance exercises this self-executing dispatch. */
+ 
+ import { getDshRuntimeVersion, loadLayeredEnv, StartupError } from '@deepseek-ai/dsh-app-boot'
++import { initWin7CliEnv } from './win7-cli-env.ts'
+ import { resolveDshHome } from '@deepseek-ai/dsh-home-paths'
+ import { parseDshArgs } from './args.ts'
+ import { reportStartupFailure } from './startup-diagnostics.ts'
+@@ -24,6 +25,7 @@ export type RunCliOptions = Pick<RunProfileOptions, 'packageManager'> & {
+  * @returns a promise that settles when the selected command mode finishes.
+  */
+ export async function runCli(options: RunCliOptions = {}): Promise<void> {
++  initWin7CliEnv()
+   const version = getDshRuntimeVersion()
+   const { manageDesktopProfile, ...profileOptions } = options
+   const invocation = parseDshArgs(process.argv.slice(2), version, manageDesktopProfile)
+diff --git a/apps/desktop-host/src/cli.ts b/apps/desktop-host/src/cli.ts
+index 10757b7ab1..1183919102 100644
+--- a/apps/desktop-host/src/cli.ts
++++ b/apps/desktop-host/src/cli.ts
+@@ -1,6 +1,7 @@
+ /** Public dsh commands using the immutable runtime carried by the Desktop installation. */
+ 
+ import { basename, delimiter, dirname, join, resolve } from 'node:path'
++import { bootstrapWin7ProcessEnv } from './win7-process-env.ts'
+ import { runCli } from '@deepseek-ai/dsh/lib/bin.js'
+ 
+ /**
+@@ -19,6 +20,7 @@ export function runtimeArchivePath(runtimeDir: string): string | undefined {
+  * @returns Completion of the selected CLI command; profile plugins own their process lifetime.
+  */
+ export async function runDesktopCli(supportDir: string): Promise<void> {
++  bootstrapWin7ProcessEnv()
+   await runCli({
+     manageDesktopProfile: true,
+     packageManager: {
+diff --git a/apps/desktop-host/src/index.ts b/apps/desktop-host/src/index.ts
+index 5e6fea219f..c84262bcdb 100644
+--- a/apps/desktop-host/src/index.ts
++++ b/apps/desktop-host/src/index.ts
+@@ -1,6 +1,7 @@
+ /** Launch the Desktop profile through the Web application and report its URL to Electron. */
+ 
+ import { delimiter, isAbsolute, join } from 'node:path'
++import { bootstrapWin7ProcessEnv } from './win7-process-env.ts'
+ import { parseArgs } from 'node:util'
+ import { randomUUID } from 'node:crypto'
+ import type { PluginOperationRunId } from '@deepseek-ai/dsh-plugin-manager/diagnostic'
+@@ -21,6 +22,7 @@ import { DesktopAuthenticationEnd, receiveDesktopSecret } from './authentication
+ import * as DesktopAuthentication from '@deepseek-ai/dsh-host-authentication-desktop'
+ 
+ async function main(): Promise<void> {
++  bootstrapWin7ProcessEnv()
+   const runId = randomUUID() as PluginOperationRunId
+   const authentication = receiveDesktopSecret(process)
+   if (process.connected) process.send?.({ type: 'starting', runId }, (error) => {
+diff --git a/apps/desktop/src/main.ts b/apps/desktop/src/main.ts
+index 67f9487135..5eb6a0b2e3 100644
+--- a/apps/desktop/src/main.ts
++++ b/apps/desktop/src/main.ts
+@@ -1,5 +1,6 @@
+ /** Electron shell: desktop project ownership, custom protocol, windows, and lifecycle. */
+ 
++import { initDesktopWin7Env } from './win7-process-env.ts'
+ import { installFileActions } from './file-actions.ts'
+ import { configurationFailure, channelSaveFailure, configurationMessage } from './update-configuration.ts'
+ import type { DesktopChannelState, DesktopChannelChangeResult } from '@deepseek-ai/dsh-client-ui-settings-general/types'
+@@ -75,6 +76,7 @@ import { hasLinuxTrayHost, hasLinuxTrayItem } from './linux-tray.ts'
+ import { DesktopTray } from './tray.ts'
+ import { DesktopBackgroundNotice } from './background-notice.ts'
+ 
++initDesktopWin7Env()
+ let appImageWork = Promise.resolve()
+ let canMoveImage = (): boolean => true
+ 

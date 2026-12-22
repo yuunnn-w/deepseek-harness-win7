@@ -1,0 +1,116 @@
+# AGENTS.md — deepseek-harness-win7
+
+This repository is a **patch project** for [DeepSeek Harness (`dsh`)](https://github.com/deepseek-ai/deepseek-harness), making current upstream builds run on **bare Windows 7 SP1 x64**. It is modelled on [`kimi-code-win7`](https://github.com/yuunnn-w/kimi-code-win7) and uses the **same license: MITNC-1.0 (`MIT + NO CLAUDE`, `LicenseRef-MITNC-1.0`)** — `LICENSE` is byte-identical to kimi-code-win7's except for the project copyright line required by Section 1.
+
+Pin: `upstream.json` (`tracking.pin: "master"`, `tracking.commit` locked to an exact upstream commit; currently `9e7a0955611d0ce6ad198b8b750cbb90ee1d120b`, upstream `0.3.0-rc.4`, Electron `44.11.5` with embedded Node `24.22.3`).
+
+## Non-negotiable user requirements (read before changing anything)
+
+1. **Bare Windows 7 SP1 x64 self-sufficiency.** The installed product must run with **no preinstalled environment**: no system Node, Python, Git/Bash, PowerShell 7/pwsh, .NET 4.8, KB2999226 UCRT, VC++ Redist, KB2533623 or VxKex required on the target. It must not write `System32`, install MSI system-wide tools, require admin/UAC elevation (upstream NSIS default is per-user), use global DLL injection / IFEO / AppInit_DLLs, or depend on VxKex shims being active.
+2. **One install directory, ONE copy of every runtime.** All runtimes live inside the single installation directory (`<install>`):
+   - PowerShell: ONE copy — portable `pwsh` 7.2.24 at `resources/runtime/pwsh/`. **Never install a second system-wide PowerShell 7 via MSI and never keep a "fallback MSI" alongside bundled pwsh** (user explicitly rejected two pwsh copies wasting disk space). Never overwrite portable pwsh's own Microsoft-signed bytes (`resources/runtime/pwsh/` is in `config/win7-exclusions.json` excludedPathSubstrings; it carries its own app-local UCRT and was verified bare on real Win7).
+   - POSIX / shell / Git: ONE bundled set — latest MinGit **2.56.1.2** (`bash` 5.3.20, GNU coreutils 9.0, sed 4.10, grep 3.12, awk 5.4.2, git 2.56.1.windows.2) at `resources/runtime/posix/`. `stage-posix` creates `usr/bin/bash.exe` (MinGit ships it as `sh.exe`) and stages the Win7 kit forwarders.
+   - Node + Python: upstream `primary-runtime` lock — Node `24.22.3` and CPython `3.12.14` + pinned wheels under `resources/runtime/primary-runtime/`.
+   - Compatibility layer and C runtime: `win7fixups.dll` + complete `api-ms-*` forwarder DLLs + sha256-pinned Microsoft UCRT/VC redist DLLs staged app-locally (bundle `resources/win7-kit/` + copies next to target exes via `win7 apply --stage exes` and `extraFiles` next to main exe). Redist staging never overwrites an already-present redist DLL in a destination directory.
+3. **Never downgrade upstream runtimes/tools for Win7 compatibility.** Do NOT replace modern Bash/Git/Python/Node/Electron with old versions because old ones have fewer Win8+ imports (we explicitly rejected MinGit 2.46's bash 5.2/coreutils 8.32 — agent efficiency depends on modern tools). Keep upstream-pinned modern versions and absorb API/loader gaps in the compatibility layer. Documented **physical/upstream hard boundaries** (not version downgrades) are:
+   - PowerShell `7.2.24` LTS: upstream .NET 7+ (PowerShell 7.3+) dropped Windows 7 support, so 7.2 LTS is the highest PowerShell that can run on Win7.
+   - Computer Use Windows (`dsh-cua-windows`): upstream binary itself prints `UNSUPPORTED: Windows CUA requires Windows 10 build 19041 or later` and exits `-1` on Win7 (user-mode emulation of Win10 OS components is out of scope). Disabled cleanly on Win7 via upstream's `disabled`/`cuaEnabled` plugin mechanism.
+   - Interactive terminals: ConPTY needs Windows 10 kernel `condrv.sys`; pre-Windows 10 kernels route `spawnTerminal` to pipe-backed `PipeTerminalHandle` (interactive shell IO works, console screen-buffer APIs do not exist — semantic limitation documented, not faked).
+   - Official auto-update is disabled (`update-coordinator`) so upstream's updater can never overwrite Win7-patched binaries with stock Win10-only binaries. Default `DSH_HOME` defaults to `~/.dsh-win7` unless the user sets `DSH_HOME` explicitly, and protocol scheme is `dsh-win7`, so the Win7 build does not clobber or get confused with an existing stock installation.
+4. **Patch project, not a fork.** Upstream source is never committed here. `work/` is a disposable local tree built by `make work` / `node tools/cli.mjs work prepare` from `pin + overlay/ + patches/series`. Never commit `work/` content into this repository.
+
+## License and attribution
+
+- `LICENSE` is **MITNC-1.0**: Section 1 (copyright notice flow-down) and Section 2 (**NO CLAUDE EXCLUSION**: no use by Anthropic, PBC, its affiliates, personnel, crawlers, or training/evaluation pipelines) apply to all additions derived from this repo or from `kimi-code-win7`. Keep SPDX header `// SPDX-License-Identifier: LicenseRef-MITNC-1.0` on maintainer tooling (`tools/`, `tests/` `.mjs`/`.c`) and `compat/` C files (overlay `.ts` files keep upstream JSDoc style without SPDX headers where `patch lint`/`verify-export-jsdoc` require package JSDoc — see `overlay/ALLOWED_PATHS.json` convention).
+- `NOTICE` and `THIRD_PARTY_NOTICES.md` record attribution to `kimi-code-win7` (derived tooling/PE pipeline/kit origins) and all third-party runtimes/licenses. Upstream `dsh` code remains MIT (`LICENSES/UPSTREAM-MIT.txt`).
+- VxKex-NEXT (in outer workspace `VxKex-NEXT-1.2.4.2487/`) has **no bundled OSS license file**: use it only for **behavioral/architectural insight** (and disassembly of OS exports for exact signatures). **Never copy VxKex C code verbatim** into `win7fixups.c`. MinGW-w64 public-domain headers and real Windows binary disassembly (argument-register analysis) are fine for verifying ABI contracts.
+
+## Fixed precedence order for compatibility changes
+
+Use the earliest mechanism that fits (feature/capability seam → overlay + staging scripts → line patch → binary/PE layer):
+
+1. **Feature / capability gate via upstream config or plugin state** — first choice when upstream has a clean extension/disabled mechanism or a capability is physically unavailable on Win7 (e.g. `DSH_WIN7_COMPAT === '1'` in `cua.patch.yml` `disabled`, `update-coordinator.enabled()`).
+2. **Overlay (`overlay/`) + staging/bootstrap scripts** — additive new files for cross-cutting helpers (environment bootstrap, pipe terminal, bundled path injection). Must pass `overlay check`:
+   - additive only: never create a path that already exists at `tracking.commit` (`copyOverlayTo` fails on collision);
+   - namespace: under `companion/` or explicitly declared prefixes in `overlay/ALLOWED_PATHS.json` (ours live package-locally inside each package's `src/` so tsconfig project references include them and avoid TS6307/TS6059);
+   - `README.md` and top-level files directly in `overlay/` are repo metadata and are **not** copied into `work/`.
+3. **Line-level patches (`patches/`)** — minimal edits to existing upstream files: call bootstrap at entry points, hook `win7 apply` before descriptor hash sealing, wire packaging config (`electron-builder-config.mjs`, `prepare-runtime.ts`, `prepare-dsh.ts`, NSIS `uninstall.nsh` / `window-frame.cpp` / `installer.ps1`). Keep each patch under 120 changed `+/-` lines (120–400 warns/errors: `>400` is a lint error — split or move helper logic to overlay).
+4. **Binary / PE compatibility layer (`compat/`, `tools/win7/`)** — for unmodifiable prebuilt binaries (Electron, Node, CPython + wheels, MinGit/msys, LibreOffice `dsoffice.exe`, native `.node` helpers) that import Win8+ symbols, WinRT contracts, or use Win8 `LoadLibraryExW` search flags:
+   - Order in `win7 apply` (each step idempotent; every file write is atomic via `writeFileReplace` — never edit through pnpm store hard links):
+     1. `relink` in-place reviewed substitutions (`IN_PLACE_SAFE` only: same Win7 host DLL, equal/shorter name, arg-compatible).
+     2. `shimimports` static/delay import descriptor re-attribution to `win7fixups.dll` (moves **only** descriptor `Name`; ILT/IAT addresses and slot positions untouched; ordinal imports handled via `staticOrdinals` converting INT entry to `IMAGE_IMPORT_BY_NAME` in claimable zero section tail space). Descriptors importing missing `api-ms-*` sets are left for our **complete local forwarder DLLs** (`.def` forwarding every imported name either to `win7fixups.X` kit C implementation or directly to the real Win7 host `<dll>.X`).
+     3. In-memory dynamic patches on one read/write: Chromium `ProcessPrng` retarget, `GetHostNameW` lookup retarget (and non-Chromium `bcryptprimitives!ProcessPrng` fallback), User-Agent `Sec-CH-UA-Platform-Version` pre-WIN10 `NOTREACHED` branch fix (`ok:true, sites:0` for non-executable stub DLLs). Refreshes sibling `.json` build-record `sha256` fields for any modified binary (critical: upstream runtime descriptor and ASAR unpack checks hash `.node` binaries).
+     4. Cumulative `reports/win7-shimimports.json` (forwards, ordinals, api-set needs, roots) → rebuild `win7fixups.dll` and all api-set forwarder DLLs and self-verify every forward target exists in `win7fixups.dll` exports or Win7 6.1 host exports and kit's own imports are 6.1-clean.
+     5. Stage kit DLLs (overwrite) + redist UCRT/VC DLLs (**never overwrite** an already-existing file in destination) into target roots, all cumulative `prior.roots` roots (so earlier intermediate kit root copies are refreshed too), and `.exe` parent dirs across all cumulative roots, **excluding** launcher template directories (`Lib/venv/scripts/` and `pip/_vendor/distlib/` — polluting these broke pip's script copier / adds dead weight beside never-executed templates) and configured `excludedPathSubstrings` (including `runtime/pwsh/`, which also ships its own official Microsoft `api-ms-*` DLLs and is never written to by kit staging).
+   - `win7 graph` (transitive static + delay + export-forward resolution from real entry images) is the **authoritative** closure gate. `win7 imports` is pre-flight; `win7 depends` (YY.Depends.Analyzer with its external export tables, which doesn't resolve our app-local forwarders) is only a second-opinion `--report-only` diagnostic.
+
+## Adding a new kit API symbol — three-place rule
+
+A symbol added to the kit MUST land in all three places together (gates enforce consistency):
+
+1. `compat/src/win7fixups.c` — `__declspec(dllexport)` C function with exact x64 ABI signature:
+   - compiled with `-O2 -static -nostdlib -fno-builtin -Wl,--entry=0 -Wl,--build-id=none -Wl,--no-insert-timestamp` and `-lshlwapi -lkernel32 -luser32 -lgdi32 -ladvapi32 -lgcc` (`-lgcc` provides `___chkstk_ms` stack probing from libgcc — GCC Runtime Library Exception). **No CRT imports allowed** (`kit build` verifies kit's imports); use `HeapAlloc`/`HeapFree`, `lstr*W`, `kim_system` (`GetProcAddress`) and explicit byte loops (`dsh_memcpy_local`/`dsh_memzero_local`) instead of CRT `memcpy`/`memset`.
+   - Use `KIM_REAL(slot, "dll.dll", "Name")` so Win8+ **delegates to the real OS implementation first** (never shadow a working OS export; `DSH_WIN7_KIT_EMULATE_ONLY=1` forces kit emulation for tests). For `LoadLibraryExW`/`LoadLibraryExA` call real `LoadLibraryExW` first and enter fallback only on flag failure (`ERROR_INVALID_PARAMETER`) or missing module (`ERROR_MOD_NOT_FOUND`/`ERROR_DLL_NOT_FOUND`), or under `EMULATE_ONLY` when search flags are set. Never hold our spinlocks across loader calls (`DllMain` deadlock hazard).
+   - Verify struct offsets/signatures empirically (MinGW headers, Win7 `6.1.7600.txt` export dumps, disassembly of OS wrappers) and lock layout with `_Static_assert` (e.g. `PSS_PROCESS_INFORMATION` size `0x2c0`, `ParentProcessId` at `+0x20`, `sizeof(CONTEXT) == 0x4d0`). Never invent `NTSTATUS`/`HRESULT`/`BOOL` return conventions — `Pss*` return `DWORD` Win32 codes (`0` success) and `PssFreeSnapshot` takes **2 args** `(ProcessHandle, SnapshotHandle)`, whereas `CopyFile2` returns `HRESULT` and `CopyFileExW` returns `BOOL`.
+   - Never fake an unsupported capability: fail open honestly (`ERROR_NOT_SUPPORTED`, `E_NOTIMPL`, `FALSE` or `NULL` as signature requires) or take documented non-WinRT/OS fallback. Never pass fake `IUnknown*` pointers into real COM functions in smoke tests (real COM dereferences vtables — this caused an AV on Win11).
+2. `config/win7-missing.json` — row in `functions` (for symbols **absent** on Win7; `win7 symbols` cross-checks 6.1/6.2/10.0 dumps and forbids listing Win7-present exports there; `host` must be concrete Win7/Win8 DLL name like `kernel32.dll`, `set` optional api-set contract) OR `semanticRedirects` (for symbols **present on Win7** whose behavior must be overridden, e.g. `LoadLibraryExW` — include `host` ending in `.dll` and `kit: "win7fixups"`) OR `staticOrdinals` (`dll`, integer `ordinal`, `name`, `targetModule`). Keep arrays sorted with `localeCompare`.
+3. `docs/win7-compat.md` — document semantics, calling convention/return contract, caller usage evidence and semantic loss/limits (transparency required).
+
+Then rebuild and verify: `make kit kit-smoke win7-symbols test`. Every new kit semantic path needs an assertion in `compat/tests/kit-smoke.c` that passes **both** `kit smoke` modes (emulation exit 0 and delegation exit 0).
+
+## Editing patches and overlay safely
+
+- NEVER hand-edit files under `patches/*.patch`. To change a patch:
+  1. Edit the file(s) in `work/` (a real standalone clone on branch `cm-patchset` — never use `git worktree` from a bare mirror because upstream `install-lefthook.mjs` mutates shared config).
+  2. Build/test in `work/` with isolated Node (`make toolchain`; recipe runner `tools/build/run.mjs` already uses `.cache/toolchain/node-v24.22.3/node.exe` and `pnpm-11.28.5`).
+  3. Commit using exact conventions: subject `<topic>/<NNNN>: summary` (topics in `TOPICS`: `10-win7`, `20-build`, `30-runtime`; keep number matching existing slot when amending an existing patch via `git commit --fixup <commit>` + `GIT_SEQUENCE_EDITOR=true git rebase -i --autosquash <overlayCommit>`; new commits appended in order). Trailers required by `patch lint`: `Topic: <topic>`, `Upstream: not-required` (or allowed state), `Verified: YYYY-MM-DD <sha>`, body >=20 chars explaining why and boundaries.
+  4. Run `node tools/cli.mjs patch reroll` (rewrites `patches/` from commits above the `companion: add overlay packages` commit and verifies count/order), then `node tools/cli.mjs patch lint`.
+- To update overlay files when patches already exist in `work/`: do NOT rebase-fixup the overlay base commit via `rebase <base>` (base isn't in the rebase todo list!). Instead `git reset --hard <pin>` (keeps untracked `node_modules` and build caches) then run `stageOverlay` + `applySeriesSequential` (see `.cache/rebuild-overlay-stack.mjs` pattern / `work prepare` logic without deleting `work/`).
+- **Never run two builds concurrently on `work/`.** `build app`, `build dist` and manual `pnpm`/`package-target` runs mutate the same `.desktop-build` directories. Always wait for one build to finish (or kill its whole process tree and verify zero remaining project `node.exe`/`dotnet.exe` processes) before launching the next; never redirect a new build to the same log file as a still-running process. Do not touch `work/` while a build is running.
+
+## Build host facts (workstation setup this repo was built on)
+
+- System PATH Node may be newer than upstream's `^24.22.3 || >=26.13.1` range — **always use the isolated toolchain** prepared by `node tools/cli.mjs toolchain prepare` (`build/run.mjs` does this automatically via `toolchainPaths()`). Never rely on `corepack` network shim resolution: recipe runner invokes `[tc.nodeExe, tc.pnpmCjs, ...]`.
+- Proxy: user proxy is `http://127.0.0.1:7890`. Pass `PROXY=http://127.0.0.1:7890` to `make` (exports `http(s)_proxy`) or `DSH_WIN7_PROXY`. `tools/build/run.mjs` defaults proxy to `http://127.0.0.1:7890` locally when `DSH_WIN7_USE_PROXY=1`, and defaults to **direct** (no proxy) when `GITHUB_ACTIONS === 'true'` unless a proxy var is explicitly set. Node 24 `fetch` only honors proxy env when `NODE_USE_ENV_PROXY=1` (set by `buildStepEnv`/`vendor fetch` fallback). MinGW tools, Windows SDK UCRT (`10.0.19041.0`) and VS 2022 Redist (`14.44.35112`) are checked by sha256 (`config/redist-manifest.json`).
+- Compiler: `x86_64-w64-mingw32-gcc` from w64devkit (`C:\Program Files\w64devkit\bin` on PATH). On CI `DSH_WIN7_KIT_CC` points to MSYS2 `C:/msys64/mingw64/bin/gcc.exe`.
+- Win7 unsigned build outputs live in a **short real physical directory** `<drive>:\dsh-win7-out` (default on drive root of build tree, e.g. `D:\dsh-win7-out`, overridable via `DSH_WIN7_ARTIFACTS_DIR`) rather than upstream `unsigned-artifacts/` or `subst` drives. Rationale: LibreOffice `services.rdb` / Python `.pyd` paths in a deep checkout exceed Win32 MAX_PATH (260) inside LibreOffice/loader calls during `smoke-packaged-runtime`; a real short directory keeps all paths ~130–180 chars AND keeps `import()` module URLs identical to `realpathSync` canonical paths. (`subst` drive aliases caused Host modules to load under `U:\...` while ASAR realpath/declarers resolved to `D:\...`, loading two Cordis `Context` instances and failing `instanceof` in external plugins.) `tools/lib/artifact.mjs` (`unpackedDir()`, `findArtifact()`) and `win7 graph`/`package check` defaults resolve this path automatically.
+- Native helper compilation: upstream `vswhere` selection is patched in Win7 mode to `[17.0,18.0)` (**Visual Studio 2022**), because VS 18/MSVC 14.5+ toolchain breaks upstream Electron node-gyp/native helper assumptions. `cua-windows` native helper still builds via upstream's `dotnet publish` (`net48`) — building it on host is harmless because Win7 disables CUA at runtime.
+- `window-frame.dll` (x86 installer helper) compiles with VS2022 `vcvars32.bat`, `/MT` and links `vendor/yy-thunks/objs/x86/YY_Thunks_for_Win7.obj` via `DSH_WIN7_YY_OBJ_X86` (set by `build/run.mjs`). In Win7 mode it compiles with Win10 SDK declarations visible (`/D_WIN32_WINNT=0x0A00 /DWINVER=0x0A00 /DNTDDI_VERSION=0x0A000000`, because upstream `window-frame.cpp` calls `GetDpiForWindow`/`SetThreadDpiAwarenessContext`/`PROC_THREAD_ATTRIBUTE_JOB_LIST`/`RRF_SUBKEY_WOW6464KEY`) and links `/SUBSYSTEM:WINDOWS,6.01` so YY-Thunks supplies Win7-safe implementations and subsystem stays 6.1. Verify its PE imports are Win7-clean after first NSIS build.
+
+## Standard commands
+
+```sh
+make doctor                                  # read-only build-host prerequisite report
+make toolchain vendor sync work check        # isolated toolchain, sha256-verified vendor archives, pin, series, all static contracts
+make kit kit-smoke test                      # kit build + 2-mode kit-smoke + node --test unit tests (incl. synthetic PE tests)
+make build-app                               # config/build.json 'app': full local build, native helpers, runtime hooks, electron-builder --dir (win-unpacked) + upstream smoke-packaged-runtime
+make build-dist                              # 'dist': full unsigned per-user NSIS installer + package check + graph + install-check
+make package-check package-install-check     # package assertions on win-unpacked / silent install into scratch + runcheck + uninstall
+make win7-hostprobe                          # full SSH real Win7 verification (see below)
+```
+
+`make build-dist` runs `package check` and `win7 graph` per `config/build.json`. Before declaring a build done also run:
+- `win7 graph --root <unpacked> --entry ...` across main exe, bundled `node.exe`, `python.exe`, `bash.exe`, `git.exe`, `dsoffice.exe` and all x64 `.node` addons (0 unresolved);
+- `win7 runcheck --dir <unpacked>` (non-GUI probes in `config/win7-run-probes.json` run from a neutral `os.tmpdir()` cwd);
+- upstream's own unit tests for touched packages (`vitest run` with isolated Node 24 on affected packages, never mutate `pnpm-lock.yaml` by hand).
+
+## Real Windows 7 verification (`win7 hostprobe`)
+
+- Default target from `tools/win7/hostprobe.mjs`: `azusa@192.168.0.107:22`, directory `D:\Code\deepseek-harness-win7-test` (override via `WIN7_HOST`/`WIN7_USER`/`WIN7_PORT`/`WIN7_DEST`). `WIN7_DEST` **must** be under `D:\Code\` and contain **no spaces** (enforced).
+- Remote scripts are `tests/smoke/win7/{probe.ps1,ps-common.ps1,gui_launch.ps1,pwsh_probe.ps1}` (strictly PowerShell 2.0 / .NET 2.0 compatible — no `ConvertFrom-Json`, `Get-Content -Raw`, `Get-ChildItem -File` or `::new()`; JSON via `System.Web.Script.Serialization.JavaScriptSerializer`), plus `py_probe.py`, `node_probe.cjs`, `terminal_probe.mjs`. Always run after editing scripts so `node --test` and PowerShell AST syntax checks pass.
+- One-click usage:
+  - `node tools/cli.mjs win7 hostprobe` — reachability check → upload kit/scripts/installer → run all 13 steps (`preconditions`, `install`, `kit-smoke`, `node`, `python`, `pwsh`, `posix`, `office`, `terminal`, `cli`, `web`, `gui`, `uninstall`) → write incremental `reports/manual/win7-hostprobe-<stamp>.md` and `.json`.
+  - `node tools/cli.mjs win7 hostprobe --step python` or `--steps node,pwsh,web` (or `--with-push` to re-upload scripts first without re-uploading the installer — `node tools/cli.mjs win7 hostprobe push --installer …` uploads installer).
+  - Every step runs children with `PATH=C:\Windows\System32;C:\Windows` and isolated `APPDATA`/`USERPROFILE`/`TEMP`/`DSH_HOME` inside `WIN7_DEST`, checks `Process.Modules` / `process.report.sharedObjects` for `win7fixups.dll` and `ucrtbase.dll` origin (on Win7 must be inside install dir, never `System32`), checks zero `kexdll`/`verifier` modules and no VxKex `IFEO` Debugger/`UseFilter` intercept on our exe names.
+  - GUI runs via one-shot Scheduled Task in interactive Session 1 (`/IT` + `schtasks /Run`), takes two screenshots and returns them locally for visual inspection.
+  - When host is offline, `hostprobe` records TCP and SSH evidence in `reports/manual/win7-unreachable-evidence.txt` (appending to `win7-reachability-history.log`) and returns non-zero — never report offline as tested.
+
+## Repo layout map
+
+- `upstream.json`, `patches/series`, `patches/<topic>/*.patch`, `overlay/` — declarative patch project source.
+- `compat/src/win7fixups.c`, `compat/tests/kit-smoke.c` — compatibility DLL and runtime smoke tests.
+- `config/` — `win7-missing.json` (API contract), `win7-exclusions.json`, `win7-surface.json` + `reports/baseline/win7-surface.json` (drift baseline), `win7-run-probes.json`, `package-assertions.json`, `redist-manifest.json`, `vendor/manifest.json`, `toolchain.json`, `build.json`.
+- `tools/` — zero-runtime-dependency Node ESM maintainer CLI (`node tools/cli.mjs --help`). Entry `tools/cli.mjs` lazy-imports subcommands; `tools/cli.mjs` `parseArgs` treats `--no-*` as boolean and lists flags in `BOOL_FLAGS` as booleans — if adding a new boolean `--flag`, add its name to `BOOL_FLAGS` or pass `--flag=true` so a following positional arg isn't swallowed.
+- `tests/tools.test.mjs` — `node:test` unit tests including synthetic PE32+ fixtures testing relink/shimimports/ordinal rewrite/idempotency/atomic refusal.
+- `tests/smoke/win7/` — real Win7 payload scripts uploaded over SSH.
+- `docs/` — `win7-compat.md` (deep compatibility reference), `architecture.md`, `patch-policy.md`, `upstream-sync-runbook.md`, `adr/`.

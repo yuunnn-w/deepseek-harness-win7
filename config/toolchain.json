@@ -1,0 +1,31 @@
+{
+  "$comment": [
+    "Isolated build-host toolchain under .cache/toolchain/ — never depends on or modifies system Node/pwsh.",
+    "node.sha256 matches upstream scripts/primary-runtime/lock.json targets['win-x64'].nodeSha256 and nodejs.org SHASUMS256.txt.",
+    "pnpm.sha256 is the sha256 of the official npm registry tarball pnpm-11.28.5.tgz."
+  ],
+  "node": {
+    "version": "24.22.3",
+    "url": "https://nodejs.org/dist/v24.22.3/node-v24.22.3-win-x64.zip",
+    "archive": "node-v24.22.3-win-x64.zip",
+    "sha256": "e612af99f626ab415ea225af6bce5c971feb448cb5cae250bb1c3fa50c5f7d9f",
+    "dir": "node-v24.22.3",
+    "stripPrefix": "node-v24.22.3-win-x64/"
+  },
+  "pnpm": {
+    "version": "11.28.5",
+    "url": "https://registry.npmjs.org/pnpm/-/pnpm-11.28.5.tgz",
+    "archive": "pnpm-11.28.5.tgz",
+    "sha256": "1ef4e447a68713656064f3f174c0f44719960a043a3fe2299169d08cf1dbf8ee",
+    "dir": "pnpm-11.28.5",
+    "stripPrefix": "package/"
+  },
+  "pwsh": {
+    "version": "7.2.24",
+    "url": "https://github.com/PowerShell/PowerShell/releases/download/v7.2.24/PowerShell-7.2.24-win-x64.zip",
+    "archive": "PowerShell-7.2.24-win-x64.zip",
+    "sha256": "a1ccb6d8ad52f917470a136c3752af4465f261bcbe570cf44f52aa69ae6e867e",
+    "dir": "pwsh-7.2.24",
+    "stripPrefix": ""
+  }
+}

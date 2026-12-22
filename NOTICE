@@ -1,0 +1,66 @@
+deepseek-harness-win7
+=====================
+
+License: MIT + NO CLAUDE License (MITNC-1.0), SPDX-License-Identifier: LicenseRef-MITNC-1.0.
+The full license text is in LICENSE. In particular, Section 2 (NO CLAUDE EXCLUSION) and Section 1
+(NOTICE AND FLOW-DOWN) apply to this Work and to substantial portions derived from it.
+
+Origin of the design and derived components
+-------------------------------------------
+This project follows and derives substantial portions of its maintainer tooling, PE import
+rewriting pipeline (relink / shimimports / procprng / lookup / useragent), Win32 compatibility kit
+(win7fixups.c, api-set forwarder approach, kit smoke tests) and project layout from:
+
+  kimi-code-win7 — https://github.com/yuunnn-w/kimi-code-win7
+  Copyright (c) 2026 kimi-code-win7 contributors
+  License: MITNC-1.0 (same license as this repository; LICENSE text included verbatim apart
+  from the added deepseek-harness-win7 copyright line required by Section 1)
+
+In accordance with MITNC-1.0 Section 1 and 2, the copyright notices of both
+"kimi-code-win7 contributors" and "deepseek-harness-win7 contributors" appear in LICENSE, and
+Section 2 (NO CLAUDE EXCLUSION) is included without modification. Renamed identifiers
+(KIMI_KIT_EMULATE_ONLY -> DSH_WIN7_KIT_EMULATE_ONLY, etc.) and DSH-specific adaptations are
+modifications by deepseek-harness-win7 contributors.
+
+Upstream DeepSeek Harness
+-------------------------
+  deepseek-harness — https://github.com/deepseek-ai/deepseek-harness
+  Copyright (c) 2026 DeepSeek
+  License: MIT (verbatim text in LICENSES/UPSTREAM-MIT.txt; upstream THIRD_PARTY_NOTICES.md
+  is included inside built packages and alongside kit resources)
+
+Upstream source is never committed into this repository. The patch series and overlay transform a
+pinned upstream commit at build time. Upstream code remains under its own MIT license; a built
+artifact contains both upstream MIT code and this project's MITNC-1.0 additions, and the MITNC-1.0
+exclusion applies to this project's own additions (patches/, overlay/, compat/, tools/, config/,
+docs/), not to upstream code or unmodified third-party runtimes relicensed by us.
+
+Redistributed runtimes inside built installers (not committed into this repository)
+--------------------------------------------------------------------------------
+Full details, exact versions, sha256 pins, license texts and corresponding-source locations for
+binary PE import-table modifications are in THIRD_PARTY_NOTICES.md:
+
+- Microsoft PowerShell 7.2.24 portable zip — MIT (c) Microsoft Corporation. Shipped byte-identical
+  (its own LICENSE.txt and ThirdPartyNotices.txt retained) inside <install>/resources/runtime/pwsh/,
+  never installed by MSI into the system (single copy inside the install directory).
+  7.2 LTS is the highest PowerShell line that supports Windows 7 SP1.
+- Git for Windows / MinGit 2.56.1.2 (Git 2.56.1, bash 5.3.20, coreutils 9.0, msys2-runtime 3.6.12) —
+  mixed open-source licenses: Git GPL-2.0-only, bash/coreutils/sed/grep/gawk GPL-3.0-or-later,
+  msys2-runtime GPL-3.0-or-later with runtime linking exceptions, OpenSSL Apache-2.0, and permissive
+  MIT/BSD/zlib licenses. MinGit's LICENSE.txt and share/licenses files ship unmodified. Corresponding
+  source and deterministic binary-modification source scripts are documented in
+  THIRD_PARTY_NOTICES.md section 6 and docs/win7-compat.md.
+- Microsoft Universal CRT (10.0.19041.0) and Visual C++ 2022 Redist (14.44.35112) DLLs —
+  redistributed under Microsoft's Windows SDK / Visual Studio redistributable terms, app-locally
+  inside the install directory only (never installed into System32).
+- CPython 3.12.14 (PSF-2.0) and upstream-locked Python wheels (BSD-3-Clause, MIT, MIT-CMU,
+  PSF-2.0, Apache-2.0, BSD-2-Clause, dual BSD/Apache-2.0 per package — exact table in
+  THIRD_PARTY_NOTICES.md section 8), with LICENSE/.dist-info metadata shipped.
+- LibreOffice engine shipped by upstream's @deepseek-ai/libreoffice-kit-win32-x64 — MPL-2.0 and
+  bundled third-party notices and source directory (licenses/ and sources/ shipped inside package).
+- Electron 44.11.5 (MIT, (c) Electron contributors / GitHub Inc.) and embedded Node.js 24.22.3 (MIT) —
+  Electron LICENSE and LICENSES.chromium.html ship next to the main executable.
+- YY-Thunks (MIT, Chuyu-Team) — export table dumps for build-host verification and
+  YY_Thunks_for_Win7.obj statically linked into the x86 installer window-frame.dll helper.
+- MinGW-w64 libgcc ___chkstk_ms stack-probe helper statically linked into win7fixups.dll under the
+  GCC Runtime Library Exception (win7fixups.dll itself is -nostdlib and has no UCRT imports).

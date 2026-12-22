@@ -1,0 +1,208 @@
+{
+  "excludes": ["docs/**", "website/**", "benchmarks/**", "snapshots/**", ".github/**"],
+  "signals": [
+    {
+      "id": "powershell-spawn-and-resolution",
+      "title": "PowerShell 7 resolution and bundled pwsh precedence",
+      "patterns": ["pwsh", "powershell\\.exe"],
+      "globs": ["packages/shell/pwsh-local/**"],
+      "status": "implemented",
+      "decision": "bundle-pwsh-7.2.24-in-install-dir",
+      "notes": "7.2.24 LTS is the highest PowerShell line whose .NET runtime supports Windows 7; never downgrade bash/Git/Python by analogy, and do not install MSI system-wide pwsh (single install directory).",
+      "evidence": "pwsh-local resolve prefers bundled pwsh when staged; portable pwsh 7.2.24 already ran bare on real Win7 SP1 x64 (azusa@192.168.0.107) with clean PATH, ucrtbase loaded from bundle dir, zero kex modules.",
+      "patches": ["10-win7/0001-prefer-bundled-pwsh-and-ps2-encoding.patch"]
+    },
+    {
+      "id": "powershell-encoding-preamble",
+      "title": "UTF-8 encoding preamble compatible with Windows PowerShell 2.0/5.x and PowerShell 7",
+      "patterns": ["UTF8Encoding", "GetEncoding\\(65001\\)", "OutputEncoding"],
+      "globs": ["packages/shell/pwsh-local/**", "packages/api/workspace-controller/**", "packages/telemetry/host-environment/**"],
+      "status": "implemented",
+      "decision": "getencoding-65001-instead-of-utf8encoding-ctor",
+      "evidence": "GetEncoding(65001) works on PowerShell 2.0 (Win7 bare) and PowerShell 7.2.24 alike (verified on both interpreters); avoids [System.Text.UTF8Encoding]::new overload/constructor quirks on PS2.",
+      "patches": ["10-win7/0001-prefer-bundled-pwsh-and-ps2-encoding.patch", "10-win7/0005-powershell-helper-compat.patch"]
+    },
+    {
+      "id": "powershell-telemetry-and-file-app-helpers",
+      "title": "Telemetry OS query and native file-application PowerShell helpers",
+      "patterns": ["powershell", "pwsh", "Add-Type", "OSVersion", "SWbemLocator"],
+      "globs": ["packages/telemetry/host-environment/**", "packages/util/native-command/**", "apps/desktop/src/command-manager-entry.ts", "packages/api/workspace-controller/**"],
+      "status": "implemented",
+      "decision": "ps2-safe-wmi-com-query-and-bundled-pwsh",
+      "evidence": "WbemScripting.SWbemLocator + OSVersion.Version query verified on Windows PowerShell 2.0/5.1 and bundled pwsh 7.2.24; file-applications helper Add-Type reference list compiles under bundled pwsh 7.2.24.",
+      "patches": ["10-win7/0005-powershell-helper-compat.patch"]
+    },
+    {
+      "id": "bash-shell-executable",
+      "title": "bash-local shell program resolution",
+      "patterns": ["bash"],
+      "globs": ["packages/shell/bash-local/**"],
+      "status": "implemented",
+      "decision": "prefer-bundled-bash-5-3-from-mingit-2-56-1-2",
+      "evidence": "Bundled Git for Windows 2.56.1.2 MinGit supplies bash 5.3.20, coreutils 9.0, sed 4.10, grep 3.12, awk 5.4.2; applyWin7BundledEnv injects bundled posix PATH and stage-posix supplies usr/bin/bash.exe.",
+      "patches": ["10-win7/0002-inject-bundled-path-into-subprocess.patch"]
+    },
+    {
+      "id": "subprocess-child-environment",
+      "title": "Child process PATH and environment construction",
+      "patterns": ["childEnv", "targetEnvironment", "PATH"],
+      "globs": ["packages/subprocess/subprocess-local/src/spawn.ts"],
+      "status": "implemented",
+      "decision": "inject-win7-bundled-env-into-child-and-target-env",
+      "evidence": "applyWin7BundledEnv prepends win7-kit, bundled posix, bundled python/node dirs and bundled pwsh inside install dir (dedup case-insensitively) and is a no-op outside the bundled layout so upstream tests are unaffected.",
+      "patches": ["10-win7/0002-inject-bundled-path-into-subprocess.patch"],
+      "overlay": ["packages/subprocess/subprocess-local/src/win7/runtime-env.ts"]
+    },
+    {
+      "id": "interactive-terminal-conpty",
+      "title": "Interactive terminal allocation and node-pty ConPTY dependency",
+      "patterns": ["spawnTerminal", "node-pty", "useConptyDll"],
+      "globs": ["packages/subprocess/subprocess-local/**", "packages/terminal/**"],
+      "status": "implemented",
+      "decision": "pipe-terminal-on-pre-win10-kernels",
+      "notes": "ConPTY needs Win10 kernel condrv.sys driver (cannot be emulated in user mode). Pre-Win10 kernels use PipeTerminalHandle; Windows 10+ keeps upstream node-pty ConPTY unchanged.",
+      "evidence": "spawnTerminal routes to PipeTerminalHandle without requiring node-pty on Win7 (shouldUsePipeTerminal checks kernel major < 10); pipe-terminal owns lifecycle, merged output stream and idempotent taskkill tree cleanup.",
+      "patches": ["10-win7/0003-pipe-terminals-before-win10.patch"],
+      "overlay": ["packages/subprocess/subprocess-local/src/win7/pipe-terminal.ts"]
+    },
+    {
+      "id": "cua-windows-win10-floor",
+      "title": "Computer Use Windows native helper hard Win10 build 19041 requirement",
+      "patterns": ["cua-windows", "cuaEnabled", "ui-cua", "dsh-cua-windows"],
+      "globs": ["packages/bundle/web-app/cua.patch.yml", "packages/computer-use/cua-windows/**", "packages/computer-use/cua/src/**"],
+      "status": "implemented",
+      "decision": "disable-cua-cleanly-on-win7-build",
+      "notes": "Measured upstream dsh-cua-windows binary on Win7: prints 'UNSUPPORTED: Windows CUA requires Windows 10 build 19041 or later' and exits -1. Hard upstream floor, not a PE import gap.",
+      "evidence": "cua.patch.yml disables ui-cua/cua-runtime/cua-windows when DSH_WIN7_COMPAT === '1' (upstream runtime-group filters inject:[cuaEnabled] rows via cuaEnabled service); cua-windows apply also skips on DSH_WIN7_COMPAT.",
+      "patches": ["10-win7/0004-disable-native-cua-on-win7.patch"]
+    },
+    {
+      "id": "entry-process-bootstrap",
+      "title": "Process-level bundled environment bootstrap at application entry points",
+      "patterns": ["bootstrapWin7ProcessEnv", "initDesktopWin7Env", "initWin7CliEnv", "process\\.env\\.PATH"],
+      "globs": ["apps/cli/src/**", "apps/desktop/src/main.ts", "apps/desktop-host/src/**"],
+      "status": "implemented",
+      "decision": "bootstrap-at-main-cli-and-desktop-host-entry",
+      "evidence": "Desktop main, desktop-host index/cli and CLI runCli bootstrap DSH_WIN7_COMPAT, DSH_WIN7_RESOURCES, default DSH_HOME (~/.dsh-win7 unless explicitly set), process PATH and DSH_WIN7_PWSH_EXE before plugins load.",
+      "patches": ["10-win7/0006-bootstrap-bundled-process-env.patch"],
+      "overlay": ["apps/desktop/src/win7-process-env.ts", "apps/cli/src/win7-process-env.ts", "apps/desktop-host/src/win7-process-env.ts"]
+    },
+    {
+      "id": "desktop-auto-update-feed",
+      "title": "Official desktop auto-update coordinator",
+      "patterns": ["enabled", "update", "channel"],
+      "globs": ["apps/desktop/src/update-coordinator.ts"],
+      "status": "implemented",
+      "decision": "disable-official-auto-update-for-win7-build",
+      "notes": "An upstream update would overwrite Win7-patched binaries with stock Win10-only Electron/DSH. Updates to Win7 build are delivered only as new patch-project releases.",
+      "evidence": "update-coordinator enabled() returns false when process.env.DSH_WIN7_COMPAT === '1'.",
+      "patches": ["10-win7/0007-disable-upstream-update-feed-on-win7.patch"]
+    },
+    {
+      "id": "electron-packaging-identity-and-unpack",
+      "title": "electron-builder product identity, extra resources/files, beforePack/afterPack hooks",
+      "patterns": ["productName", "artifactName", "extraResources", "extraFiles", "beforePack", "afterPack"],
+      "globs": ["apps/desktop/scripts/electron-builder-config.mjs", "apps/desktop/scripts/desktop-package-environment.mjs", "apps/desktop/scripts/desktop-build-paths.mjs", "apps/desktop/scripts/prepare-cli.ts"],
+      "status": "implemented",
+      "decision": "distinct-win7-appid-productname-and-kit-bundle",
+      "evidence": "productName 'DeepSeek Harness Win7', appId dev.deepseek-harness-win7.app, protocol dsh-win7, **/*.pyd unpack, win7-kit extraResource + root DLLs via extraFiles, afterPack writes top-level dsh.cmd.",
+      "patches": ["20-build/0001-win7-packaging-identity.patch"]
+    },
+    {
+      "id": "runtime-and-dsh-preparation-sealing",
+      "title": "Runtime and dsh tree preparation, runtime descriptor hashing and smoke order",
+      "patterns": ["preparePrimaryRuntime", "prepareRuntimeManifests", "writeDesktopRuntime", "DSH_WIN7_COMPAT", "DSH_WIN7_CLI"],
+      "globs": ["apps/desktop/scripts/prepare-runtime.ts", "apps/desktop/scripts/prepare-primary-runtime.ts", "apps/desktop/scripts/prepare-dsh.ts"],
+      "status": "implemented",
+      "decision": "win7-pe-apply-before-manifest-and-descriptor-hashes",
+      "evidence": "win7 apply runs before prepareRuntimeManifests/writeDesktopRuntime/verifyDesktopRuntime, stages patched Electron from DSH_WIN7_ELECTRON_SOURCE and bundles posix + portable pwsh inside runtime tree.",
+      "patches": ["20-build/0002-win7-pe-preparation-hooks.patch"]
+    },
+    {
+      "id": "native-helper-msvc-toolchain",
+      "title": "MSVC toolchain selection for native helpers and x86 NSIS window-frame DLL",
+      "patterns": ["vswhere", "vcvars", "vcvars32", "Microsoft Visual Studio"],
+      "globs": ["apps/desktop/scripts/native-package-builds.mjs", "apps/desktop/scripts/prepare-windows-installer.ps1"],
+      "status": "implemented",
+      "decision": "pin-vs2022-msvc-with-yy-thunks-x86-link",
+      "evidence": "vswhere selects [17.0,18.0) in DSH_WIN7_COMPAT builds so VS18 host default cannot break Electron node-gyp or x86 helper targets; window-frame links YY_Thunks_for_Win7.obj with /MT and _WIN32_WINNT=0x0601.",
+      "patches": ["20-build/0002-win7-pe-preparation-hooks.patch", "20-build/0003-win7-installer-nsis-compat.patch"]
+    },
+    {
+      "id": "nsis-frame-dwm-and-classic-theme",
+      "title": "NSIS custom window frame DWM composition behavior under classic theme",
+      "patterns": ["DwmSetWindowAttribute", "DwmIsCompositionEnabled", "ApplyInstallerDwmFrame"],
+      "globs": ["apps/desktop/installer/**"],
+      "status": "implemented",
+      "decision": "tolerate-dwm-disabled-and-fallback-to-classic-frame",
+      "evidence": "ApplyInstallerDwmFrame returns S_OK with classic window frame when DWM composition is disabled and tolerates 0x80263002 so InstallerGuiInit never aborts on classic-themed Win7.",
+      "patches": ["20-build/0003-win7-installer-nsis-compat.patch"]
+    },
+    {
+      "id": "nsis-protocol-and-uninstall-cleanup",
+      "title": "NSIS protocol key and uninstall cleanup script interpreter",
+      "patterns": ["DSH_PROTOCOL_KEY", "pwsh\\.exe", "DSH_WIN7_COMPAT", "uninstall"],
+      "globs": ["apps/desktop/installer/**", "apps/desktop/scripts/windows-directory-installer.mjs"],
+      "status": "implemented",
+      "decision": "protocol-dsh-win7-and-bundled-pwsh-uninstall-with-fallback",
+      "evidence": "Uninstall uses bundled resources/runtime/pwsh/pwsh.exe when present and falls back to system powershell.exe (stack-balanced NSIS IfFileExists); protocol key dsh-win7 under DSH_WIN7_COMPAT.",
+      "patches": ["20-build/0003-win7-installer-nsis-compat.patch", "20-build/0001-win7-packaging-identity.patch"]
+    },
+    {
+      "id": "win32-api-import-gaps-in-native-code",
+      "title": "Win32 C/C++ and native addon API usage relying on kit/PE rewriting rather than downgrades",
+      "patterns": ["CreateProcess", "LoadLibrary", "VirtualAlloc", "GetProcAddress"],
+      "globs": ["native/**", "packages/subprocess/**", "packages/util/**"],
+      "status": "implemented",
+      "decision": "absorb-api-gaps-in-win7fixups-and-pe-pass",
+      "evidence": "win7fixups.dll implements 114 kit symbols + semantic redirects and complete api-set forwarders; static gates (win7 symbols, win7 imports, win7 graph) and kit-smoke run in both modes.",
+      "symbols": ["GetSystemTimePreciseAsFileTime", "WaitOnAddress", "AddDllDirectory", "LoadLibraryExW", "PssCaptureSnapshot", "CopyFile2", "InitializeContext"]
+    },
+    {
+      "id": "node-primary-runtime-version",
+      "title": "Bundled Node runtime version from upstream primary-runtime lock",
+      "patterns": ["nodeSha256", "24\\.22\\.3", "node-v"],
+      "globs": ["scripts/primary-runtime/**", "apps/desktop/scripts/prepare-primary-runtime.ts"],
+      "status": "unchanged",
+      "decision": "keep-upstream-node-24.22.3-no-downgrade",
+      "notes": "User requirement: never downgrade runtimes for compatibility. Node 24.22.3 (sha256-pinned) is PE-patched via win7 apply before smoke; Electron 44.11.5 embeds the exact same Node 24.22.3."
+    },
+    {
+      "id": "python-primary-runtime-version",
+      "title": "Bundled CPython and scientific wheel versions from upstream primary-runtime lock",
+      "patterns": ["python", "cpython", "numpy", "pandas"],
+      "globs": ["scripts/primary-runtime/**"],
+      "status": "unchanged",
+      "decision": "keep-upstream-cpython-3-12-14-and-locked-wheels",
+      "notes": "CPython 3.12.14 (python-build-standalone) and numpy 2.3.5 / pandas 3.0.1 / Pillow 12.3.0 / lxml 6.1.3 are NOT downgraded. CPython Win8 API imports (Pss*, CopyFile2, PathCch*, LoadLibraryExW flags, AddDllDirectory) are absorbed by kit C shims + app-local UCRT; OS-level unhandled imports across all four wheels are 0."
+    },
+    {
+      "id": "posix-bash-git-version-policy",
+      "title": "POSIX shell / coreutils / Git version policy",
+      "patterns": ["bash", "git", "coreutils"],
+      "globs": ["packages/shell/bash-local/**", "packages/subprocess/subprocess-local/**"],
+      "status": "unchanged",
+      "decision": "latest-mingit-2.56.1.2-bash-5.3-not-old-mingit-2.46",
+      "notes": "Explicitly rejected MinGit 2.46 (bash 5.2/coreutils 8.32) downgrade. MinGit 2.56.1.2 (bash 5.3.20, coreutils 9.0, git 2.56.1) is used, with its msys/native PE imports adapted by win7 apply."
+    },
+    {
+      "id": "koffi-native-ffi-surface",
+      "title": "Dynamic koffi FFI bindings in TypeScript packages (not visible in PE import tables)",
+      "patterns": ["koffi", "\\.func\\(", "\\.node"],
+      "globs": ["packages/**/src/**", "native/**"],
+      "status": "declared",
+      "decision": "audit-and-test-koffi-bindings-on-real-win7",
+      "notes": "Full-repo literal audit found only user32!SetThreadDpiAwarenessContext missing on Win7, which upstream wraps in try/catch; hostprobe also exercises koffi GetCurrentProcessId FFI through real libkoffi on target Win7."
+    },
+    {
+      "id": "libreoffice-office-engine",
+      "title": "Bundled LibreOffice engine (@deepseek-ai/libreoffice-kit dsoffice.exe) Office conversions",
+      "patterns": ["libreoffice", "dsoffice", "officeEngine"],
+      "globs": ["apps/desktop/scripts/**", "packages/**"],
+      "status": "implemented",
+      "decision": "pe-patch-dsoffice-before-runtime-sealing",
+      "evidence": "dsoffice.exe is a static single-binary engine inside DSH_OUTPUT_ROOT; win7 apply patches it before manifest/hash sealing, and a patched dsoffice.exe was run in isolation (exe alone with kit dir on PATH) converting real docx to a 16,303-byte PDF on host (exit 0, ok:true).",
+      "patches": ["20-build/0002-win7-pe-preparation-hooks.patch"]
+    }
+  ]
+}

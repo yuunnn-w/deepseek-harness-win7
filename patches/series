@@ -1,0 +1,11 @@
+# Ordered git-am series. Each entry: <topic>/<NNNN>-<kebab-slug>.patch
+10-win7/0001-prefer-bundled-pwsh-and-ps2-encoding.patch
+10-win7/0002-inject-bundled-path-into-subprocess.patch
+10-win7/0003-pipe-terminals-before-win10.patch
+10-win7/0004-disable-native-cua-on-win7.patch
+10-win7/0005-powershell-helper-compat.patch
+10-win7/0006-bootstrap-bundled-process-env.patch
+10-win7/0007-disable-upstream-update-feed-on-win7.patch
+20-build/0001-win7-packaging-identity.patch
+20-build/0002-win7-pe-preparation-hooks.patch
+20-build/0003-win7-installer-nsis-compat.patch

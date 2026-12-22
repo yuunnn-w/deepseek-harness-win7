@@ -1,0 +1,39 @@
+Independent multi-method Windows 7 connectivity probe (READ-ONLY: zero remote file/dir/registry writes)
+Probe window: start local 2026-12-23T05:46:36.7131517+08:00 (UTC 2026-12-22T21:46:36.7076528Z), end UTC 2026-12-22T21:47:44.3260432Z
+Target: azusa@192.168.0.107:22 (configured test directory when online: D:\Code\deepseek-harness-win7-test)
+
+Context: The user stated they were powering off the Windows 7 test machine and instructed us to finish all
+work that does not require Win7 live verification first. All non-Win7 verification and packaging completed
+successfully before this probe. These probes only opened TCP/ICMP/SSH connections; they never authenticated
+or created/modified/deleted anything on the target machine.
+
+=== Method A: hostprobe built-in reachability (node tools/cli.mjs win7 hostprobe reachability) ===
+Recorded at UTC: 2026-12-22T21:46:36.284Z (see reports/manual/win7-unreachable-evidence.txt)
+1) Raw TCP connect to 192.168.0.107:22 (timeout 8000 ms): ok=false code=ETIMEDOUT elapsedMs=8013 error="TCP connect timed out after 8000ms"
+2) SSH BatchMode exec: skipped (TCP 22 connect failed). CLI exit code = 1, unreachable = true.
+
+=== Method B: independent OpenSSH CLI (OpenSSH_10.6p1, OpenSSL 3.5.9 29 Sep 2026) ===
+Command: ssh.exe -p 22 -o BatchMode=yes -o ConnectTimeout=8 -o StrictHostKeyChecking=accept-new azusa@192.168.0.107 "cmd /c ver"
+Exit code: 255
+Output: ssh: connect to host 192.168.0.107 port 22: Connection timed out
+
+=== Method C: raw .NET System.Net.Sockets.TcpClient connect ===
+Target: 192.168.0.107:22 with 8000 ms WaitOne timeout
+Result: TcpClient TIMEOUT after 8000 ms (no SYN-ACK received)
+
+=== Method D: PowerShell Test-NetConnection ===
+Command: Test-NetConnection -ComputerName 192.168.0.107 -Port 22
+Result: TcpTestSucceeded=False PingSucceeded=False RemoteAddress=192.168.0.107 RemotePort=22
+
+=== Method E: ICMP ping -n 2 -w 2000 192.168.0.107 (supplemental; ICMP alone is never used to declare offline) ===
+Note: Windows ping.exe returned exit code 0 because it received a response from our LOCAL host, not from the target:
+  Reply from 192.168.0.105: Destination host unreachable (本机 192.168.0.105 回复“无法访问目标主机”)
+  Statistics: Sent = 2, Received = 1 (local ARP-failure reply), Lost = 1 (50% loss)
+Interpretation: no ARP/L2 response from 192.168.0.107 itself — consistent with target powered off on this LAN.
+
+Conclusion: Windows 7 host 192.168.0.107 is OFFLINE / UNREACHABLE via SSH and TCP 22 by 4 independent socket/SSH
+methods (plus ARP-level non-response). No remote files or directories were touched.
+Once the machine is powered on and reachable, run the one-click verification command:
+  node tools/cli.mjs win7 hostprobe
+(or with explicit installer):
+  node tools/cli.mjs win7 hostprobe --installer D:/dsh-win7-out/deepseek-harness-win7-0.3.0-rc.4-win-x64-unsigned.exe

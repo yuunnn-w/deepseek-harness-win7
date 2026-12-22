@@ -1,0 +1,54 @@
+{
+  "$comment": [
+    "Non-GUI exec probes run by `win7 runcheck` on the build host against win-unpacked or the installed tree.",
+    "Each probe runs from os.tmpdir() (neutral cwd, never the app's own directory) so it catches missing app-local kit/UCRT staging.",
+    "GUI probes are deliberately excluded so build-host gates never pop interactive windows on a maintainer desktop.",
+    "Portable pwsh is pristine Microsoft-signed binaries (no PE rewrites); it is probed here directly to prove its own bundled UCRT works."
+  ],
+  "probes": [
+    {
+      "image": "DeepSeek Harness Win7.exe",
+      "probe": "exec",
+      "env": { "ELECTRON_RUN_AS_NODE": "1" },
+      "args": ["-e", "console.log('DSH_MAIN_NODE_OK', process.versions.node, require('node:os').hostname().length > 0, !!process.getBuiltinModule('node:sqlite'))"],
+      "expect": "DSH_MAIN_NODE_OK 24.22.3 true true",
+      "why": "Patched Electron 44 main executable loads as Node 24.22.3, resolves hostname via rerouted GetHostNameW, and provides node:sqlite."
+    },
+    {
+      "image": "resources/runtime/primary-runtime/dependencies/node/bin/node.exe",
+      "probe": "exec",
+      "args": ["-e", "console.log('DSH_NODE_OK', process.versions.node, require('node:sqlite') ? 'sqlite' : 'no')"],
+      "expect": "DSH_NODE_OK 24.22.3 sqlite",
+      "why": "Bundled Node 24.22.3 runtime loads from installation directory with kit + app-local UCRT."
+    },
+    {
+      "image": "resources/runtime/primary-runtime/dependencies/python/python.exe",
+      "probe": "exec",
+      "args": ["-I", "-B", "-c", "import os, shutil, pathlib; assert os.getppid() > 0; import numpy, pandas; print('DSH_PY_OK', numpy.__version__, pandas.__version__)"],
+      "expect": "DSH_PY_OK 2.3.5 3.0.1",
+      "why": "CPython 3.12.14 starts, queries parent pid via os.getppid(), imports numpy 2.3.5 and pandas 3.0.1 native extensions."
+    },
+    {
+      "image": "resources/runtime/posix/usr/bin/bash.exe",
+      "probe": "exec",
+      "env": { "MSYS2_PATH_TYPE": "inherit" },
+      "args": ["--noprofile", "--norc", "-c", "export PATH=/usr/bin:/bin:/mingw64/bin:$PATH; echo DSH_BASH_OK $BASH_VERSION; sed --version | head -n 1; git --version"],
+      "expect": "DSH_BASH_OK 5.3",
+      "why": "Bundled Bash 5.3 from latest Git for Windows runs with msys-2.0.dll Win7 shims and finds git/coreutils."
+    },
+    {
+      "image": "resources/runtime/posix/cmd/git.exe",
+      "probe": "exec",
+      "args": ["--version"],
+      "expect": "git version 2.56.1",
+      "why": "Bundled Git 2.56.1 launcher loads its Win7-adapted dependencies."
+    },
+    {
+      "image": "resources/runtime/pwsh/pwsh.exe",
+      "probe": "exec",
+      "args": ["-NoLogo", "-NoProfile", "-NonInteractive", "-Command", "Write-Output \"PWSH_OK $($PSVersionTable.PSVersion.ToString())\""],
+      "expect": "PWSH_OK 7.2.24",
+      "why": "Portable PowerShell 7.2.24 starts with its own app-local UCRT and writes output."
+    }
+  ]
+}

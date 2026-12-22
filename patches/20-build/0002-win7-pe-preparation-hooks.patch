@@ -1,0 +1,163 @@
+From 2c2dec19330b600f4b169879a04fe8aa35d2e32b Mon Sep 17 00:00:00 2001
+From: deepseek-harness-win7 patchset <patchset@deepseek-harness-win7.invalid>
+Date: Wed, 23 Dec 2026 01:54:39 +0800
+Subject: [PATCH 09/10] 20-build/0002: run Win7 PE passes before runtime
+ sealing and use VS2022
+
+Upstream hashes runtime descriptors and verifies ASAR-unpacked PE equality, so PE patches must precede sealing.
+Hook win7 apply into runtime, primary-runtime and dsh preparation before manifests/descriptors and smoke tests, and prefer VS 2022 MSVC.
+
+Upstream: not-required
+Topic: 20-build
+Verified: 2026-12-23 9e7a095561
+---
+ .../desktop/scripts/native-package-builds.mjs |  2 +-
+ apps/desktop/scripts/prepare-dsh.ts           | 15 +++++++++++-
+ .../scripts/prepare-primary-runtime.ts        |  4 ++++
+ apps/desktop/scripts/prepare-runtime.ts       | 23 +++++++++++++++----
+ .../scripts/prepare-windows-installer.ps1     | 14 +++++++++--
+ 5 files changed, 49 insertions(+), 9 deletions(-)
+
+diff --git a/apps/desktop/scripts/native-package-builds.mjs b/apps/desktop/scripts/native-package-builds.mjs
+index 3da96af2d6..6bf124d4a5 100644
+--- a/apps/desktop/scripts/native-package-builds.mjs
++++ b/apps/desktop/scripts/native-package-builds.mjs
+@@ -89,7 +89,7 @@ function toolchainEnvironment(arch, environment) {
+   // Windows names are case-insensitive, but a copied environment object no longer is.
+   const programFiles = Object.entries(environment).find(([name]) => name.toLowerCase() === 'programfiles(x86)')?.[1]
+   const located = programFiles === undefined ? undefined : spawnSync(join(programFiles, 'Microsoft Visual Studio', 'Installer', 'vswhere.exe'),
+-    ['-latest', '-products', '*', '-requires', component, '-property', 'installationPath'], { encoding: 'utf8', env: environment, windowsHide: true })
++    [...(environment.DSH_WIN7_COMPAT === '1' ? ['-version', '[17.0,18.0)'] : []), '-latest', '-products', '*', '-requires', component, '-property', 'installationPath'], { encoding: 'utf8', env: environment, windowsHide: true })
+   const installation = located?.status === 0 ? located.stdout.trim() : ''
+   if (installation === '') throw new Error(`desktop native build: win32-${arch} needs Visual Studio C++ build tools (${component})`)
+   const vcvarsall = join(installation, 'VC', 'Auxiliary', 'Build', 'vcvarsall.bat')
+diff --git a/apps/desktop/scripts/prepare-dsh.ts b/apps/desktop/scripts/prepare-dsh.ts
+index f1acddb8a8..30caf6a3a4 100644
+--- a/apps/desktop/scripts/prepare-dsh.ts
++++ b/apps/desktop/scripts/prepare-dsh.ts
+@@ -2,7 +2,7 @@
+ 
+ import { resolveMacOSSignatureCacheDirectory } from './macos-signature-cache-directory.mjs'
+ import { packagingStep } from './packaging-step.mjs'
+-import { spawn } from 'node:child_process'
++import { execFileSync, spawn } from 'node:child_process'
+ import { createHash } from 'node:crypto'
+ import { copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+ import { tmpdir } from 'node:os'
+@@ -188,6 +188,19 @@ async function main(): Promise<void> {
+       await packagingStep(process.env.DSH_DESKTOP_PACKAGING_RUN_DIR, 'sign:dsh-native', () => signMacOSRuntime(DSH_OUTPUT_ROOT, resolveDesktopAppId(process.env), resolveMacOSSigningEnvironment(process.env), target.arch, cacheDirectory))
+       await packagingStep(process.env.DSH_DESKTOP_PACKAGING_RUN_DIR, 'sign:primary-native', () => signMacOSRuntime(join(RUNTIME_ROOT, 'primary-runtime'), resolveDesktopAppId(process.env), resolveMacOSSigningEnvironment(process.env), target.arch, cacheDirectory, 'primary'))
+     }
++    if (process.env.DSH_WIN7_COMPAT === '1') {
++      await packagingStep(process.env.DSH_DESKTOP_PACKAGING_RUN_DIR, 'win7:pe-compat', async () => {
++        const cliTool = process.env.DSH_WIN7_CLI as string
++        // Patch sharedNative first (--stage none keeps lib/native clean), then run the DSH_OUTPUT_ROOT pass LAST so
++        // the final kit build includes every root's forwarder needs and --kit-dir/--stage exes sync that exact final kit
++        // into Electron's directory (used by smokePreparedRuntime before electron-builder packs) and every exe dir.
++        const sharedNative = join(APP_ROOT, 'lib', 'native', 'win32-x64')
++        if (existsSync(sharedNative)) {
++          execFileSync(process.execPath, [cliTool, 'win7', 'apply', '--dir', sharedNative, '--stage', 'none', '--shipped-dll', 'd3dcompiler_47.dll'], { stdio: 'inherit', env: process.env })
++        }
++        execFileSync(process.execPath, [cliTool, 'win7', 'apply', '--dir', DSH_OUTPUT_ROOT, '--stage', 'exes', '--shipped-dll', 'd3dcompiler_47.dll', '--kit-dir', BUILD_PATHS.electron], { stdio: 'inherit', env: process.env })
++      })
++    }
+     await packagingStep(process.env.DSH_DESKTOP_PACKAGING_RUN_DIR, 'runtime:manifests', () => prepareRuntimeManifests(DSH_OUTPUT_ROOT))
+     await packagingStep(process.env.DSH_DESKTOP_PACKAGING_RUN_DIR, 'runtime:primary-smoke', async () => smokePrimaryRuntime(join(RUNTIME_ROOT, 'primary-runtime')))
+     await packagingStep(process.env.DSH_DESKTOP_PACKAGING_RUN_DIR, 'runtime:write-descriptor', async () => {
+diff --git a/apps/desktop/scripts/prepare-primary-runtime.ts b/apps/desktop/scripts/prepare-primary-runtime.ts
+index 44484baefc..95b8e8b046 100644
+--- a/apps/desktop/scripts/prepare-primary-runtime.ts
++++ b/apps/desktop/scripts/prepare-primary-runtime.ts
+@@ -1,5 +1,6 @@
+ /** Desktop resource locations and signing-aware verification for the shared runtime builder. */
+ 
++import { execFileSync } from 'node:child_process'
+ import { readFileSync } from 'node:fs'
+ import { join } from 'node:path'
+ import { preparePrimaryRuntime as preparePayload, smokePrimaryRuntime as smokePayload } from '../../../scripts/primary-runtime/prepare.ts'
+@@ -16,6 +17,9 @@ export async function preparePrimaryRuntime(options: { deferSmoke?: boolean } =
+   const paths = resolveDesktopTargetBuildPaths()
+   const { version } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as { version: string }
+   await preparePayload({ target: resolveDesktopBuildTarget(), output: paths.runtime, cache: paths.downloads, version })
++  if (process.env.DSH_WIN7_COMPAT === '1' && paths.runtime) {
++    execFileSync(process.execPath, [process.env.DSH_WIN7_CLI as string, 'win7', 'apply', '--dir', join(paths.runtime, 'primary-runtime'), '--stage', 'exes'], { stdio: 'inherit', env: process.env })
++  }
+   if (!options.deferSmoke) smokePrimaryRuntime(join(paths.runtime, 'primary-runtime'))
+ }
+ 
+diff --git a/apps/desktop/scripts/prepare-runtime.ts b/apps/desktop/scripts/prepare-runtime.ts
+index 26a1d34b1c..b3b195cb9c 100644
+--- a/apps/desktop/scripts/prepare-runtime.ts
++++ b/apps/desktop/scripts/prepare-runtime.ts
+@@ -1,7 +1,7 @@
+ /** Prepare Desktop resources and publish their versions after every preparation stage succeeds. */
+ 
+ import { execFileSync } from 'node:child_process'
+-import { chmodSync, cpSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
++import { chmodSync, cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+ import { createRequire } from 'node:module'
+ import { join } from 'node:path'
+ import { parseArgs } from 'node:util'
+@@ -23,10 +23,18 @@ type DesktopTarget = ReturnType<typeof desktopTargetPlatform>
+ async function prepareElectron({ platform, arch }: DesktopTarget): Promise<string> {
+   const require = createRequire(import.meta.url)
+   const { version } = require('electron/package.json') as { version: string }
+-  const archive = await packagingStep(process.env.DSH_DESKTOP_PACKAGING_RUN_DIR, 'download:electron',
+-    () => downloadArtifact({ version, platform, arch, artifactName: 'electron', cacheRoot: BUILD_PATHS.downloads }))
+-  rmSync(BUILD_PATHS.electron, { recursive: true, force: true })
+-  await packagingStep(process.env.DSH_DESKTOP_PACKAGING_RUN_DIR, 'extract:electron', () => extractZip(archive, { dir: BUILD_PATHS.electron }))
++  if (process.env.DSH_WIN7_COMPAT === '1' && process.env.DSH_WIN7_ELECTRON_SOURCE) {
++    const source = process.env.DSH_WIN7_ELECTRON_SOURCE
++    const sourceVersion = (readFileSync(join(source, 'version'), 'utf8')).trim().replace(/^v/, '')
++    if (sourceVersion !== version.replace(/^v/, '')) throw new Error(`win7 electron source version ${sourceVersion} != ${version}`)
++    rmSync(BUILD_PATHS.electron, { recursive: true, force: true })
++    cpSync(source, BUILD_PATHS.electron, { recursive: true })
++  } else {
++    const archive = await packagingStep(process.env.DSH_DESKTOP_PACKAGING_RUN_DIR, 'download:electron',
++      () => downloadArtifact({ version, platform, arch, artifactName: 'electron', cacheRoot: BUILD_PATHS.downloads }))
++    rmSync(BUILD_PATHS.electron, { recursive: true, force: true })
++    await packagingStep(process.env.DSH_DESKTOP_PACKAGING_RUN_DIR, 'extract:electron', () => extractZip(archive, { dir: BUILD_PATHS.electron }))
++  }
+   const executable = preparedElectronExecutable(BUILD_PATHS.electron, platform)
+   return execFileSync(executable, ['-p', 'process.versions.node'], {
+     encoding: 'utf8', env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' },
+@@ -68,6 +76,11 @@ async function main(): Promise<void> {
+   const { pnpm } = await readPrimaryRuntime(join(RUNTIME_ROOT, 'primary-runtime'))
+   if (pnpm === undefined) throw new Error('desktop runtime: primary-runtime manifest has no pnpm version')
+   await packagingStep(process.env.DSH_DESKTOP_PACKAGING_RUN_DIR, 'prepare:cli', async () => { prepareCli(target) })
++  if (process.env.DSH_WIN7_COMPAT === '1' && target.platform === 'win32') {
++    const cliTool = process.env.DSH_WIN7_CLI as string
++    execFileSync(process.execPath, [cliTool, 'posix', '--into', join(RUNTIME_ROOT, 'posix')], { stdio: 'inherit', env: process.env })
++    execFileSync(process.execPath, [cliTool, 'pwsh', '--into', join(RUNTIME_ROOT, 'pwsh')], { stdio: 'inherit', env: process.env })
++  }
+   writeFileSync(join(RUNTIME_ROOT, 'versions.json'), `${JSON.stringify({
+     schemaVersion: 1,
+     node: nodeVersion,
+diff --git a/apps/desktop/scripts/prepare-windows-installer.ps1 b/apps/desktop/scripts/prepare-windows-installer.ps1
+index e073e16926..df4f175c8c 100644
+--- a/apps/desktop/scripts/prepare-windows-installer.ps1
++++ b/apps/desktop/scripts/prepare-windows-installer.ps1
+@@ -10,11 +10,21 @@ $source = Join-Path $installerRoot 'window-frame.cpp'
+ $library = Join-Path $output 'window-frame.dll'
+ $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio/Installer/vswhere.exe'
+ if (-not (Test-Path -LiteralPath $vswhere)) { throw 'Windows installer preparation requires Visual Studio C++ Build Tools and a Windows SDK.' }
+-$visualStudio = & $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
++$vsArgs = @('-latest', '-products', '*', '-requires', 'Microsoft.VisualStudio.Component.VC.Tools.x86.x64', '-property', 'installationPath')
++if ($env:DSH_WIN7_COMPAT -eq '1') { $vsArgs = @('-version', '[17.0,18.0)') + $vsArgs }
++$visualStudio = & $vswhere @vsArgs
+ if (-not $visualStudio) { throw 'Visual Studio C++ Build Tools are missing.' }
+ $vcvars = Join-Path $visualStudio 'VC/Auxiliary/Build/vcvars32.bat'
+ $compileScript = Join-Path $output 'compile-frame.cmd'
+-$compileLines = @('@echo off', ('call "{0}" >nul' -f $vcvars), 'if errorlevel 1 exit /b %errorlevel%', ('cl /nologo /LD /MT /O1 /W4 /WX /EHsc "{0}" /Fo"{1}" /link /OUT:"{2}" /IMPLIB:"{3}" user32.lib gdi32.lib comdlg32.lib comctl32.lib dwmapi.lib gdiplus.lib ole32.lib shell32.lib uuid.lib advapi32.lib' -f $source, (Join-Path $output 'window-frame.obj'), $library, (Join-Path $output 'window-frame.lib')))
++$compileLines = @('@echo off', ('call "{0}" >nul' -f $vcvars), 'if errorlevel 1 exit /b %errorlevel%', ('cl /nologo /LD /MT /O1 /W4 /EHsc YY_W7_DEFINES "{0}" /Fo"{1}" /link YY_W7_STUB_PLACEHOLDER /OUT:"{2}" /IMPLIB:"{3}" user32.lib gdi32.lib comdlg32.lib comctl32.lib dwmapi.lib gdiplus.lib ole32.lib shell32.lib uuid.lib advapi32.lib' -f $source, (Join-Path $output 'window-frame.obj'), $library, (Join-Path $output 'window-frame.lib')))
++$yyObj = $env:DSH_WIN7_YY_OBJ_X86
++# Compile with Win10 SDK declarations visible (upstream source uses GetDpiForWindow, SetThreadDpiAwarenessContext,
++# PROC_THREAD_ATTRIBUTE_JOB_LIST, RRF_SUBKEY_WOW6464KEY which are #if-gated behind _WIN32_WINNT >= 0x0602/0x0A00 in SDK
++# headers). YY-Thunks replaces those symbols at link time with Win7-safe implementations so imports stay Win7-clean.
++# Also set target subsystem version to 6.01 (x86 DLL loaded by Win7 NSIS installer).
++$defs = if ($env:DSH_WIN7_COMPAT -eq '1') { '/D_WIN32_WINNT=0x0A00 /DWINVER=0x0A00 /DNTDDI_VERSION=0x0A000000' } else { '' }
++$compileLines = $compileLines -replace 'YY_W7_DEFINES', $defs
++$compileLines = $compileLines -replace 'YY_W7_STUB_PLACEHOLDER', $(if ($env:DSH_WIN7_COMPAT -eq '1' -and $yyObj) { '"' + $yyObj + '" /SUBSYSTEM:WINDOWS,6.01' } else { '' })
+ [IO.File]::WriteAllLines($compileScript, $compileLines, [Text.Encoding]::Default)
+ & $env:ComSpec /d /c $compileScript
+ if ($LASTEXITCODE -ne 0) { throw 'Native installer helper compilation failed.' }

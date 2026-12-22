@@ -1,0 +1,259 @@
+{
+  "$comment": [
+    "Verified by tools/package/check.mjs against the real packed artifact (app.asar index + unpacked files + staged runtimes).",
+    "Path names below come from patch 20-build/0001 (productName, extraResources, extraFiles, afterPack),",
+    "upstream prepare-cli.ts / prepare-runtime.ts layout, libreoffice-kit-win32-x64 prebuilds.json (bin/dsoffice.exe),",
+    "and verified PeFile inspection of patched Electron main exe imports. Checked after every `make build-app` / `make build-dist`."
+  ],
+  "asar": "resources/app.asar",
+  "strictImportAudit": true,
+  "mustExist": [
+    {
+      "path": "DeepSeek Harness Win7.exe",
+      "minBytes": 1000000,
+      "why": "Main patched Electron 44 executable with Win7 productName"
+    },
+    {
+      "path": "win7fixups.dll",
+      "minBytes": 50000,
+      "why": "Compat kit beside main exe (via extraFiles from win7-kit)"
+    },
+    {
+      "path": "dsh.cmd",
+      "why": "Top-level CLI forwarding shim written by afterPack"
+    },
+    {
+      "path": "LICENSES.chromium.html",
+      "why": "Chromium third-party license text shipped by Electron dist"
+    },
+    {
+      "path": "resources/win7-kit/win7fixups.dll",
+      "minBytes": 50000,
+      "why": "Complete compatibility kit bundle resource"
+    },
+    {
+      "path": "resources/win7-kit/ucrtbase.dll",
+      "minBytes": 100000,
+      "why": "App-local Microsoft UCRT ucrtbase.dll for bare Win7 without KB2999226"
+    },
+    {
+      "path": "resources/win7-kit/msvcp140.dll",
+      "minBytes": 100000,
+      "why": "App-local VC++ 2022 runtime in kit bundle"
+    },
+    {
+      "path": "resources/win7-kit/api-ms-win-crt-stdio-l1-1-0.dll",
+      "minBytes": 5000,
+      "why": "App-local UCRT api-set stub in kit bundle"
+    },
+    {
+      "path": "resources/win7-kit/d3dcompiler_47.dll",
+      "minBytes": 1000000,
+      "why": "Patched D3D compiler from Electron staged into kit for external native helpers"
+    },
+    {
+      "path": "resources/runtime/pwsh/pwsh.exe",
+      "minBytes": 100000,
+      "why": "Single bundled portable PowerShell 7.2.24 inside install directory"
+    },
+    {
+      "path": "resources/runtime/pwsh/ucrtbase.dll",
+      "minBytes": 100000,
+      "why": "PowerShell's own app-local UCRT"
+    },
+    {
+      "path": "resources/runtime/pwsh/LICENSE.txt",
+      "why": "PowerShell MIT license shipped unmodified"
+    },
+    {
+      "path": "resources/runtime/pwsh/ThirdPartyNotices.txt",
+      "why": "PowerShell third-party notices shipped unmodified"
+    },
+    {
+      "path": "resources/runtime/posix/usr/bin/bash.exe",
+      "minBytes": 100000,
+      "why": "Bundled GNU bash 5.3 from MinGit 2.56.1.2 (created from sh.exe binary copy)"
+    },
+    {
+      "path": "resources/runtime/posix/usr/bin/win7fixups.dll",
+      "minBytes": 50000,
+      "why": "Kit staged beside bash so msys/bash imports of kit resolve"
+    },
+    {
+      "path": "resources/runtime/posix/usr/bin/msys-2.0.dll",
+      "minBytes": 1000000,
+      "why": "MinGit MSYS2 runtime 3.6.12"
+    },
+    {
+      "path": "resources/runtime/posix/cmd/git.exe",
+      "minBytes": 30000,
+      "why": "Bundled Git 2.56.1 cmd launcher (~43KB wrapper)"
+    },
+    {
+      "path": "resources/runtime/posix/ucrt64/bin/git.exe",
+      "minBytes": 1000000,
+      "why": "Bundled Git 2.56.1 real binary in ucrt64/bin (~5.4MB)"
+    },
+    {
+      "path": "resources/runtime/posix/LICENSE.txt",
+      "why": "MinGit root GPL-2.0 license text preserved unmodified"
+    },
+    {
+      "path": "resources/runtime/primary-runtime/dependencies/node/bin/node.exe",
+      "minBytes": 10000000,
+      "why": "Bundled Node 24.22.3 from upstream primary-runtime lock"
+    },
+    {
+      "path": "resources/runtime/primary-runtime/dependencies/python/python.exe",
+      "minBytes": 50000,
+      "why": "Bundled CPython 3.12.14 launcher"
+    },
+    {
+      "path": "resources/runtime/primary-runtime/dependencies/python/python312.dll",
+      "minBytes": 5000000,
+      "why": "Bundled CPython 3.12 DLL (receives PathCch/CopyFile2/Pss/LoadLibraryEx kit descriptors)"
+    },
+    {
+      "path": "resources/runtime/primary-runtime/dependencies/python/win7fixups.dll",
+      "minBytes": 50000,
+      "why": "Final kit staged beside python312.dll"
+    },
+    {
+      "path": "resources/runtime/primary-runtime/dependencies/python/ucrtbase.dll",
+      "minBytes": 100000,
+      "why": "App-local UCRT staged beside python.exe/python312.dll (non-clobbering)"
+    },
+    {
+      "path": "resources/runtime/primary-runtime/dependencies/python/LICENSE.txt",
+      "why": "CPython PSF license shipped in python directory"
+    },
+    {
+      "path": "resources/runtime/cli/bin/dsh.cmd",
+      "why": "Upstream CLI launcher inside prepared runtime"
+    },
+    {
+      "path": "resources/app.asar.unpacked/dsh/node_modules/@deepseek-ai/libreoffice-kit-win32-x64/bin/dsoffice.exe",
+      "minBytes": 50000000,
+      "why": "LibreOffice static dsoffice.exe engine (engine path from prebuilds.json engine.executable)"
+    },
+    {
+      "path": "LICENSE.electron.txt",
+      "minBytes": 500,
+      "why": "Electron MIT license text shipped by Electron dist"
+    },
+    {
+      "path": "UPSTREAM-THIRD_PARTY_NOTICES.txt",
+      "minBytes": 10000,
+      "why": "Upstream aggregated third-party notices for npm packages inside app.asar"
+    },
+    {
+      "path": "DSH-WIN7-THIRD_PARTY_NOTICES.txt",
+      "minBytes": 20000,
+      "why": "Patch project third-party notices incl. verbatim YY-Thunks MIT and GCC RLE for statically linked components"
+    },
+    {
+      "path": "resources/win7-kit/DSH-WIN7-THIRD_PARTY_NOTICES.txt",
+      "minBytes": 20000,
+      "why": "Duplicate notices copy inside resources/win7-kit via extraResources"
+    }
+  ],
+  "mustTargetKitProcessPrng": [
+    {
+      "path": "DeepSeek Harness Win7.exe",
+      "module": "win7fixups.dll",
+      "why": "Chromium checked ProcessPrng lookups must all target kit after packing and fuses"
+    }
+  ],
+  "mustRouteLookup": [
+    {
+      "path": "DeepSeek Harness Win7.exe",
+      "module": "win7fixups.dll",
+      "proc": "GetHostNameW",
+      "sourceModule": "ws2_32.dll",
+      "why": "libuv dynamic ws2_32!GetHostNameW lookup must route to kit GetHostNameW on Win7"
+    }
+  ],
+  "mustPatchUserAgentHint": [
+    {
+      "path": "DeepSeek Harness Win7.exe",
+      "why": "Pre-WIN10 Sec-CH-UA-Platform-Version NOTREACHED branch must stay patched after electron-builder pack/fuses"
+    }
+  ],
+  "mustImportFromKit": [
+    {
+      "path": "DeepSeek Harness Win7.exe",
+      "symbol": "GetProcessMitigationPolicy",
+      "module": "win7fixups.dll",
+      "host": "kernel32.dll",
+      "why": "Verified static import of kit C implementation in patched Electron main exe; no longer resolved from kernel32"
+    },
+    {
+      "path": "DeepSeek Harness Win7.exe",
+      "symbol": "DuplicateHandle",
+      "module": "win7fixups.dll",
+      "host": "kernel32.dll",
+      "why": "Kit DuplicateHandle section write-access guard bound from kit C export"
+    },
+    {
+      "path": "DeepSeek Harness Win7.exe",
+      "symbol": "LoadLibraryExW",
+      "module": "win7fixups.dll",
+      "host": "kernel32.dll",
+      "why": "LoadLibraryExW semantic override C export bound from kit for Win8 search flags handling"
+    }
+  ],
+  "mustBeInArchive": [
+    {
+      "path": "lib/main.js",
+      "minBytes": 1000,
+      "why": "Desktop main entry bundle is present inside app.asar"
+    },
+    {
+      "path": "package.json",
+      "minBytes": 100,
+      "why": "Desktop package.json inside app.asar"
+    }
+  ],
+  "mustContain": [
+    {
+      "where": "archive:lib/",
+      "extensions": [
+        ".js"
+      ],
+      "strings": [
+        "disable-gpu-compositing",
+        "DSH_WIN7_COMPAT",
+        ".dsh-win7"
+      ],
+      "why": "Desktop main bundle includes Win7 environment bootstrap and software compositing switch"
+    },
+    {
+      "where": "dir:resources/runtime/cli/bin",
+      "extensions": [
+        ".cmd"
+      ],
+      "strings": [
+        "DeepSeek Harness Win7.exe"
+      ],
+      "why": "CLI dsh.cmd invokes the Win7 product executable name, not stock DeepSeek Harness.exe"
+    },
+    {
+      "where": "dir:resources/runtime/cli/bin",
+      "extensions": [
+        ".cmd"
+      ],
+      "strings": [
+        "app.asar"
+      ],
+      "why": "CLI dsh.cmd points at packaged app.asar cli entry"
+    }
+  ],
+  "mustResolveGraph": [
+    "DeepSeek Harness Win7.exe",
+    "resources/runtime/primary-runtime/dependencies/node/bin/node.exe",
+    "resources/runtime/primary-runtime/dependencies/python/python.exe",
+    "resources/runtime/posix/usr/bin/bash.exe",
+    "resources/runtime/posix/cmd/git.exe",
+    "resources/app.asar.unpacked/dsh/node_modules/@deepseek-ai/libreoffice-kit-win32-x64/bin/dsoffice.exe"
+  ]
+}

@@ -1,0 +1,33 @@
+# Generated trees and downloads — reproducible from upstream.json + overlay/ + patches/ + config/.
+/.cache/
+/work/
+/dist/
+/vendor/downloads/
+/vendor/yy-thunks/
+/vendor/posix/
+/vendor/win7-redist/
+/compat/out/
+/compat/out.staging-*/
+
+# regenerated reports; only reports/baseline/ and reports/manual/ are committed
+/reports/*.json
+!/reports/baseline/*.json
+/reports/analyzer/
+
+# Node / pnpm (maintainer tooling has zero runtime dependencies)
+/node_modules/
+*.tsbuildinfo
+
+# Local scratch
+.env
+.env.local
+*.log
+!/reports/manual/*.log
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Patch editor scratch
+*.orig
+*.rej

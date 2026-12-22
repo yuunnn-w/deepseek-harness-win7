@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "upstream pin",
+  "description": "The one input every tool in this repo reads: which upstream commit the series applies to.",
+  "type": "object",
+  "required": ["repository", "tracking"],
+  "additionalProperties": true,
+  "properties": {
+    "repository": { "type": "string", "format": "uri" },
+    "license": { "type": "string" },
+    "tracking": {
+      "type": "object",
+      "required": ["pin", "commit"],
+      "additionalProperties": false,
+      "properties": {
+        "channel": { "type": "string", "description": "which upstream release line we follow" },
+        "refPattern": { "type": "string", "description": "git refspec used to list candidate tags" },
+        "pin": { "type": "string", "description": "the ref we fetch" },
+        "commit": { "type": "string", "pattern": "^[0-9a-f]{40}$", "description": "what that ref resolved to when the series was last verified" }
+      }
+    },
+    "checkout": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "cache": { "type": "string" },
+        "worktree": { "type": "string" }
+      }
+    }
+  }
+}

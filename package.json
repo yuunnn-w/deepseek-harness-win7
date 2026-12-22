@@ -1,0 +1,29 @@
+{
+  "name": "deepseek-harness-win7",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Patch project for DeepSeek Harness (dsh): Windows 7 SP1 x64 support with an in-install-directory compatibility layer and bundled runtimes.",
+  "license": "SEE LICENSE IN LICENSE",
+  "type": "module",
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "doctor": "node tools/cli.mjs doctor",
+    "toolchain": "node tools/cli.mjs toolchain prepare",
+    "sync": "node tools/cli.mjs upstream sync",
+    "work": "node tools/cli.mjs work prepare",
+    "check": "node tools/cli.mjs check",
+    "lint:patches": "node tools/cli.mjs patch lint",
+    "verify:patches": "node tools/cli.mjs patch verify",
+    "reroll": "node tools/cli.mjs patch reroll",
+    "audit": "node tools/cli.mjs audit --win7",
+    "bump": "node tools/cli.mjs upstream bump",
+    "kit": "node tools/cli.mjs kit build",
+    "kit:smoke": "node tools/cli.mjs kit smoke",
+    "vendor": "node tools/cli.mjs vendor fetch --no-clean",
+    "build": "node tools/cli.mjs build dist",
+    "dist": "node tools/cli.mjs build dist",
+    "test": "node --test \"tests/**/*.test.mjs\""
+  }
+}

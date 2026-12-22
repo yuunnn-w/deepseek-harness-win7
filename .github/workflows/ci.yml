@@ -1,0 +1,156 @@
+name: ci
+
+# Fast patch-series, compat-kit and tool gates. Full installer builds live in release.yml (manual or tag).
+# No job talks to DeepSeek's hosted service or needs a model API key.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: ${{ github.event_name == 'push' }}
+
+permissions:
+  contents: read
+
+jobs:
+  series:
+    runs-on: windows-2022
+    timeout-minutes: 40
+    env:
+      https_proxy: ${{ vars.DSH_WIN7_PROXY }}
+      http_proxy: ${{ vars.DSH_WIN7_PROXY }}
+      HTTPS_PROXY: ${{ vars.DSH_WIN7_PROXY }}
+      HTTP_PROXY: ${{ vars.DSH_WIN7_PROXY }}
+      DSH_WIN7_PROXY: ${{ vars.DSH_WIN7_PROXY }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+
+      - name: git identity and long paths
+        run: |
+          git config --global user.name "ci"
+          git config --global user.email "ci@invalid"
+          git config --global core.longpaths true
+          git config --global core.autocrlf false
+
+      - name: fetch the pinned upstream commit
+        run: node tools/cli.mjs upstream sync
+
+      - name: fetch sha256-pinned vendor export dumps and tool archives
+        run: node tools/cli.mjs vendor fetch --no-clean
+
+      - name: prepare isolated Node 24.22.3 + pnpm 11.28.5 + pwsh 7.2.24 toolchain
+        run: node tools/cli.mjs toolchain prepare
+
+      - name: rebuild patched work tree (pin + overlay + series)
+        run: node tools/cli.mjs work prepare
+
+      - name: patch contract + overlay rules + sequential series + surface baseline + Win7 symbol table
+        run: node tools/cli.mjs check
+
+      - name: compat kit build and self-verification
+        shell: bash
+        env:
+          DSH_WIN7_KIT_CC: C:/msys64/mingw64/bin/gcc.exe
+        run: |
+          export PATH="/c/msys64/mingw64/bin:$PATH"
+          node tools/cli.mjs kit build
+
+      - name: kit self-imports and transitive load chain must be Win7-clean
+        run: |
+          node tools/cli.mjs win7 imports --dir compat/out --report-only
+          node tools/cli.mjs win7 graph --root compat/out --entry win7fixups.dll
+
+      - name: kit semantic smoke in both emulation and delegation modes
+        shell: bash
+        env:
+          DSH_WIN7_KIT_CC: C:/msys64/mingw64/bin/gcc.exe
+        run: |
+          export PATH="/c/msys64/mingw64/bin:$PATH"
+          node tools/cli.mjs kit smoke
+
+      - name: maintainer tool unit tests
+        run: node --test "tests/**/*.test.mjs"
+
+      - name: PowerShell probe script syntax check (AST parser)
+        shell: powershell
+        run: |
+          $files = @('tests/smoke/win7/ps-common.ps1','tests/smoke/win7/probe.ps1','tests/smoke/win7/gui_launch.ps1','tests/smoke/win7/pwsh_probe.ps1')
+          foreach ($f in $files) {
+            $tok = $null; $err = $null
+            [System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path $f).Path, [ref]$tok, [ref]$err) | Out-Null
+            if ($err.Count -gt 0) { $err | ForEach-Object { Write-Error $_.Message }; exit 1 }
+          }
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: reports
+          path: reports/*.json
+
+  # Full upstream compile + runtime packaging on CI. Opt-in on push via '[build-app]' commit message,
+  # on bump/* pull requests, or manual workflow_dispatch.
+  app:
+    if: >-
+      contains(github.event.head_commit.message, '[build-app]') ||
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'pull_request' && startsWith(github.head_ref, 'bump/'))
+    runs-on: windows-2022
+    needs: series
+    timeout-minutes: 120
+    env:
+      https_proxy: ${{ vars.DSH_WIN7_PROXY }}
+      http_proxy: ${{ vars.DSH_WIN7_PROXY }}
+      HTTPS_PROXY: ${{ vars.DSH_WIN7_PROXY }}
+      HTTP_PROXY: ${{ vars.DSH_WIN7_PROXY }}
+      DSH_WIN7_PROXY: ${{ vars.DSH_WIN7_PROXY }}
+      DSH_WIN7_KIT_CC: C:/msys64/mingw64/bin/gcc.exe
+      DSH_WIN7_ARTIFACTS_DIR: D:/dsh-win7-out
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - name: git identity
+        run: |
+          git config --global user.name "ci"
+          git config --global user.email "ci@invalid"
+          git config --global core.longpaths true
+          git config --global core.autocrlf false
+      - name: sync pin, vendor archives, toolchain and work tree
+        run: |
+          node tools/cli.mjs upstream sync
+          node tools/cli.mjs vendor fetch --no-clean
+          node tools/cli.mjs toolchain prepare
+          node tools/cli.mjs work prepare
+      - name: build full unsigned NSIS installer + win-unpacked (recipe runs package check, multi-entry graph and silent install-check)
+        shell: bash
+        run: |
+          export PATH="/c/msys64/mingw64/bin:$PATH"
+          node tools/cli.mjs build dist 2>&1 | tee ci-build-dist.log
+          exit "${PIPESTATUS[0]}"
+      - name: explicit package assertions and non-GUI runtime probes on unpacked tree
+        shell: bash
+        run: |
+          export PATH="/c/msys64/mingw64/bin:$PATH"
+          U="D:/dsh-win7-out/win-unpacked"
+          node tools/cli.mjs package check --dir "$U"
+          node tools/cli.mjs win7 runcheck --dir "$U"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: app-build-logs
+          path: |
+            ci-build-dist.log
+            reports/*.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: deepseek-harness-win7-installer
+          path: D:/dsh-win7-out/deepseek-harness-win7-*.exe
+          if-no-files-found: error

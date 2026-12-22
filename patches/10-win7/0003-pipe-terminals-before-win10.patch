@@ -1,0 +1,63 @@
+From f300ae50761338af62dffb9b8874721a524d839e Mon Sep 17 00:00:00 2001
+From: deepseek-harness-win7 patchset <patchset@deepseek-harness-win7.invalid>
+Date: Wed, 23 Dec 2026 01:54:37 +0800
+Subject: [PATCH 03/10] 10-win7/0003: use pipe-backed interactive terminals on
+ pre-Windows 10 kernels
+
+Windows 7 has no ConPTY kernel driver, so node-pty ConPTY allocation cannot create pseudo consoles there.
+Route spawnTerminal through the pipe-backed handle on pre-Windows 10 kernels while Windows 10+ keeps upstream ConPTY.
+
+Upstream: not-required
+Topic: 10-win7
+Verified: 2026-12-23 9e7a095561
+---
+ packages/subprocess/subprocess-local/src/index.ts | 15 ++++++++++++---
+ 1 file changed, 12 insertions(+), 3 deletions(-)
+
+diff --git a/packages/subprocess/subprocess-local/src/index.ts b/packages/subprocess/subprocess-local/src/index.ts
+index 0074e9db8c..9e2dad453d 100644
+--- a/packages/subprocess/subprocess-local/src/index.ts
++++ b/packages/subprocess/subprocess-local/src/index.ts
+@@ -51,6 +51,8 @@ import { createProcessInspector } from './process-inspector.ts'
+ import type { ProcessInspector } from './process-inspector.ts'
+ import { LocalTerminalHandle } from './terminal.ts'
+ import { prepareShellActivity } from './shell-activity.ts'
++import { spawnPipeTerminal, type PipeTerminalHandle } from './win7/pipe-terminal.ts'
++import { shouldUsePipeTerminal } from './win7/runtime-env.ts'
+ 
+ const requireNodePty = createLazyRequire<typeof NodePty>('node-pty', import.meta.url)
+ 
+@@ -78,7 +80,7 @@ export class LocalSubprocessRuntime extends SubprocessRuntime {
+   /** Live handles retained for normal disposal and synchronous host-exit finalization. */
+   private live = new Set<LocalSubprocessHandle>()
+   /** Live terminals retained through normal quiescence or host-exit finalization. */
+-  private terminals = new Set<LocalTerminalHandle>()
++  private terminals = new Set<LocalTerminalHandle | PipeTerminalHandle>()
+   /** Caller endpoints retained until close, independently of managed process lifetime. */
+   private controlChannels = new Set<Duplex>()
+   /** Test hook: process, spill, and platform operations forwarded to spawnSubprocess. */
+@@ -298,8 +300,7 @@ export class LocalSubprocessRuntime extends SubprocessRuntime {
+     return { platform, ...defaultShell === undefined ? {} : { defaultShell } }
+   }
+ 
+-  // Local PTY allocation is synchronous, but the provider contract permits remote asynchronous allocation.
+-  // oxlint-disable-next-line typescript/require-await -- Preserve promise rejection semantics at the async provider contract.
++  // ConPTY allocation is synchronous; pipe-backed (pre-Win10) and remote terminals may allocate asynchronously.
+   async spawnTerminal(spec: SubprocessTerminalSpawnSpec): Promise<SubprocessTerminalHandle> {
+     const file = spec.argv[0]
+     if (file === undefined || file.length === 0) {
+@@ -312,6 +313,14 @@ export class LocalSubprocessRuntime extends SubprocessRuntime {
+     const platform = this.internals.platform ?? process.platform
+     const activity = prepareShellActivity(spec, env, platform)
+     const launch = activity === undefined ? spec : { ...spec, argv: activity.argv, env: activity.env }
++    if (shouldUsePipeTerminal(platform)) {
++      const pipeEnv = targetEnvironment(launch)
++      const pipeHandle = await spawnPipeTerminal({ ...spec, argv: launch.argv }, pipeEnv)
++      this.terminals.add(pipeHandle)
++      const releasePipe = (): void => { this.terminals.delete(pipeHandle) }
++      void pipeHandle.done.then(releasePipe, releasePipe).catch(() => {})
++      return pipeHandle
++    }
+     const options: IPtyForkOptions | IWindowsPtyForkOptions = {
+       name: spec.terminalType,
+       rows: spec.rows,

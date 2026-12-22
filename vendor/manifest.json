@@ -1,0 +1,50 @@
+{
+  "$comment": [
+    "Third-party build artifacts fetched on the build host and verified by sha256.",
+    "Nothing here is a runtime prerequisite installed onto the target machine: all runtimes and",
+    "compat libraries ship inside the application installation directory.",
+    "All artifacts are NOT committed to git (see .gitignore); `make vendor` downloads and verifies them."
+  ],
+  "artifacts": [
+    {
+      "name": "yy-thunks-objs",
+      "purpose": "Windows 6.1/6.2/10.0 export dumps (tools/win7/symbols.mjs, graph.mjs, kit build) and YY.Depends.Analyzer.exe",
+      "url": "https://github.com/Chuyu-Team/YY-Thunks/releases/download/v1.2.1/YY-Thunks-Objs.zip",
+      "into": "vendor/yy-thunks",
+      "license": "MIT",
+      "extract": {
+        "targets": [
+          "objs/x64/",
+          "objs/x86/",
+          "Config/x64/",
+          "YY.Depends.Analyzer.exe"
+        ]
+      },
+      "sha256": "36b6cf1f8f9ac0d05863140d20d8ca70a796775e520fed2842667b517a867f52"
+    },
+    {
+      "name": "mingit-2.56.1.2-win-x64",
+      "purpose": "Latest Git for Windows minimal bundle (Git 2.56.1.2, GNU bash 5.3 + GNU coreutils + msys runtime) staged app-locally as the bundled bash/git POSIX environment on bare Windows 7",
+      "url": "https://github.com/git-for-windows/git/releases/download/v2.56.1.windows.2/MinGit-2.56.1.2-64-bit.zip",
+      "into": "vendor/downloads",
+      "license": "GPL-2.0-only / GPL-3.0-or-later / MIT (mixed; see NOTICE and bundled license files)",
+      "sha256": "e9a9cad9be796c049d2bf709aadb728d85615011675b8e0c67548bda66f30d28"
+    },
+    {
+      "name": "powershell-7.2.24-win-x64-zip",
+      "purpose": "Official portable PowerShell 7.2.24 LTS payload staged inside <install>/resources/runtime/pwsh/ (no MSI, no admin, no system PowerShell modification); 7.2 is the highest PowerShell line running on Win7",
+      "url": "https://github.com/PowerShell/PowerShell/releases/download/v7.2.24/PowerShell-7.2.24-win-x64.zip",
+      "into": "vendor/downloads",
+      "license": "MIT",
+      "sha256": "a1ccb6d8ad52f917470a136c3752af4465f261bcbe570cf44f52aa69ae6e867e"
+    },
+    {
+      "name": "electron-44.11.5-win32-x64",
+      "purpose": "Upstream pinned Electron 44.11.5 win32-x64 distribution zip (version verified against electron/package.json), unpacked and PE-patched before packaging; avoids electron-builder/@electron/get release-asset stalls",
+      "url": "https://github.com/electron/electron/releases/download/v44.11.5/electron-v44.11.5-win32-x64.zip",
+      "into": "vendor/downloads",
+      "license": "MIT",
+      "sha256": "2938040ee81382bb8a99954425a316fee17f23d55f5be0ef413275f7e793c8af"
+    }
+  ]
+}

@@ -1,0 +1,57 @@
+From 5b87c90e3b46742d9ae95490adcf2bfd93171ab3 Mon Sep 17 00:00:00 2001
+From: deepseek-harness-win7 patchset <patchset@deepseek-harness-win7.invalid>
+Date: Wed, 23 Dec 2026 01:54:37 +0800
+Subject: [PATCH 04/10] 10-win7/0004: disable native computer use on Windows 7
+
+dsh-cua-windows helper explicitly requires Windows 10 build 19041 and exits UNSUPPORTED on Win7.
+Disable the CUA group and native provider on Win7 so profiles never attempt to launch it or advertise it as enabled.
+
+Upstream: not-required
+Topic: 10-win7
+Verified: 2026-12-23 9e7a095561
+---
+ packages/bundle/web-app/cua.patch.yml          | 5 +++--
+ packages/computer-use/cua-windows/src/index.ts | 4 ++++
+ 2 files changed, 7 insertions(+), 2 deletions(-)
+
+diff --git a/packages/bundle/web-app/cua.patch.yml b/packages/bundle/web-app/cua.patch.yml
+index c8b6cd911d..fe3ef3a17f 100644
+--- a/packages/bundle/web-app/cua.patch.yml
++++ b/packages/bundle/web-app/cua.patch.yml
+@@ -1,10 +1,11 @@
+ - insert:
+     - id: ui-cua
+       name: '@deepseek-ai/dsh-cua'
+-      disabled: !!js "process.platform !== 'darwin' && process.platform !== 'win32'"
++      disabled: !!js "process.platform !== 'darwin' && process.platform !== 'win32' || process.env.DSH_WIN7_COMPAT === '1'"
+     - id: cua-runtime
+       name: '@deepseek-ai/dsh-cua/runtime-group'
+       group: true
++      disabled: !!js process.env.DSH_WIN7_COMPAT === '1'
+       config:
+         - id: cua-provider-registry
+           name: '@deepseek-ai/dsh-computer-use'
+@@ -18,7 +19,7 @@
+         - id: cua-windows
+           name: '@deepseek-ai/dsh-cua-windows'
+           inject: [cuaEnabled]
+-          disabled: !!js process.platform !== 'win32'
++          disabled: !!js process.platform !== 'win32' || process.env.DSH_WIN7_COMPAT === '1'
+           config:
+             agentPreset: ptc
+         - id: frame-forwarding
+diff --git a/packages/computer-use/cua-windows/src/index.ts b/packages/computer-use/cua-windows/src/index.ts
+index 245202af73..d17abac1c0 100644
+--- a/packages/computer-use/cua-windows/src/index.ts
++++ b/packages/computer-use/cua-windows/src/index.ts
+@@ -73,6 +73,10 @@ export const Config = Schema.object({
+  * @returns Completion after preparation and reversible registrations.
+  */
+ export async function apply(ctx: Context, config: Config): Promise<void> {
++  if (process.env.DSH_WIN7_COMPAT === '1') {
++    ctx.logger.info('cua-windows: disabled on Windows 7 compatibility build (native provider requires Windows 10 build 19041+)')
++    return
++  }
+   const host = windowsHost()
+   if (config.helperPath !== undefined && !isAbsolute(config.helperPath)) throw new Error('Windows CUA helperPath must be absolute')
+   const controller = new AbortController()

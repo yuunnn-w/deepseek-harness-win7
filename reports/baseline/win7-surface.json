@@ -1,0 +1,5518 @@
+{
+  "kind": "win7",
+  "upstreamCommit": "9e7a0955611d0ce6ad198b8b750cbb90ee1d120b",
+  "signals": [
+    {
+      "id": "koffi-native-ffi-surface",
+      "title": "Dynamic koffi FFI bindings in TypeScript packages (not visible in PE import tables)",
+      "decision": "audit-and-test-koffi-bindings-on-real-win7",
+      "policyNote": "Full-repo literal audit found only user32!SetThreadDpiAwarenessContext missing on Win7, which upstream wraps in try/catch; hostprobe also exercises koffi GetCurrentProcessId FFI through real libkoffi on target Win7.",
+      "files": [
+        {
+          "file": "packages/host/directory-picker-native/src/win32-dialog-bindings.ts",
+          "count": 43,
+          "samples": [
+            {
+              "file": "packages/host/directory-picker-native/src/win32-dialog-bindings.ts",
+              "line": 2,
+              "match": "koffi"
+            },
+            {
+              "file": "packages/host/directory-picker-native/src/win32-dialog-bindings.ts",
+              "line": 24,
+              "match": "koffi"
+            }
+          ]
+        },
+        {
+          "file": "packages/subprocess/subprocess-local/src/windows-inspector.ts",
+          "count": 38,
+          "samples": [
+            {
+              "file": "packages/subprocess/subprocess-local/src/windows-inspector.ts",
+              "line": 6,
+              "match": "koffi"
+            },
+            {
+              "file": "packages/subprocess/subprocess-local/src/windows-inspector.ts",
+              "line": 17,
+              "match": "koffi"
+            }
+          ]
+        },
+        {
+          "file": "packages/client/ui-chat/src/client/chat/register-node-renderers.ts",
+          "count": 32,
+          "samples": [
+            {
+              "file": "packages/client/ui-chat/src/client/chat/register-node-renderers.ts",
+              "line": 38,
+              "match": ".node"
+            },
+            {
+              "file": "packages/client/ui-chat/src/client/chat/register-node-renderers.ts",
+              "line": 39,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "packages/experimental/client-ui-exec-host/src/client/locales.ts",
+          "count": 32,
+          "samples": [
+            {
+              "file": "packages/experimental/client-ui-exec-host/src/client/locales.ts",
+              "line": 38,
+              "match": ".node"
+            },
+            {
+              "file": "packages/experimental/client-ui-exec-host/src/client/locales.ts",
+              "line": 45,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "packages/experimental/inspector/src/worker/cdp/domains/dom/session.ts",
+          "count": 30,
+          "samples": [
+            {
+              "file": "packages/experimental/inspector/src/worker/cdp/domains/dom/session.ts",
+              "line": 98,
+              "match": ".node"
+            },
+            {
+              "file": "packages/experimental/inspector/src/worker/cdp/domains/dom/session.ts",
+              "line": 134,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "packages/subprocess/win32-process/src/ffi.ts",
+          "count": 26,
+          "samples": [
+            {
+              "file": "packages/subprocess/win32-process/src/ffi.ts",
+              "line": 5,
+              "match": "koffi"
+            },
+            {
+              "file": "packages/subprocess/win32-process/src/ffi.ts",
+              "line": 143,
+              "match": "koffi"
+            }
+          ]
+        },
+        {
+          "file": "packages/experimental/forge-github/src/graphql.ts",
+          "count": 25,
+          "samples": [
+            {
+              "file": "packages/experimental/forge-github/src/graphql.ts",
+              "line": 433,
+              "match": ".node"
+            },
+            {
+              "file": "packages/experimental/forge-github/src/graphql.ts",
+              "line": 440,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "packages/core/tools/src/json-schema.ts",
+          "count": 21,
+          "samples": [
+            {
+              "file": "packages/core/tools/src/json-schema.ts",
+              "line": 225,
+              "match": ".node"
+            },
+            {
+              "file": "packages/core/tools/src/json-schema.ts",
+              "line": 230,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "packages/experimental/exec-host-ssh/src/index.ts",
+          "count": 16,
+          "samples": [
+            {
+              "file": "packages/experimental/exec-host-ssh/src/index.ts",
+              "line": 150,
+              "match": ".node"
+            },
+            {
+              "file": "packages/experimental/exec-host-ssh/src/index.ts",
+              "line": 151,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "packages/experimental/session-inspector/src/client/locales.ts",
+          "count": 16,
+          "samples": [
+            {
+              "file": "packages/experimental/session-inspector/src/client/locales.ts",
+              "line": 46,
+              "match": ".node"
+            },
+            {
+              "file": "packages/experimental/session-inspector/src/client/locales.ts",
+              "line": 47,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "packages/experimental/inspector/src/worker/cdp/domains/dom/model.ts",
+          "count": 15,
+          "samples": [
+            {
+              "file": "packages/experimental/inspector/src/worker/cdp/domains/dom/model.ts",
+              "line": 137,
+              "match": ".node"
+            },
+            {
+              "file": "packages/experimental/inspector/src/worker/cdp/domains/dom/model.ts",
+              "line": 149,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "packages/experimental/exec-host-ssh/src/bootstrap/node-runtime.ts",
+          "count": 14,
+          "samples": [
+            {
+              "file": "packages/experimental/exec-host-ssh/src/bootstrap/node-runtime.ts",
+              "line": 133,
+              "match": ".node"
+            },
+            {
+              "file": "packages/experimental/exec-host-ssh/src/bootstrap/node-runtime.ts",
+              "line": 135,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "packages/extensions/cordis-client-runner/src/client/slot-catalog.ts",
+          "count": 14,
+          "samples": [
+            {
+              "file": "packages/extensions/cordis-client-runner/src/client/slot-catalog.ts",
+              "line": 431,
+              "match": ".node"
+            },
+            {
+              "file": "packages/extensions/cordis-client-runner/src/client/slot-catalog.ts",
+              "line": 491,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "packages/client/ui-chat/src/client/chat/ChatView.module.css",
+          "count": 13,
+          "samples": [
+            {
+              "file": "packages/client/ui-chat/src/client/chat/ChatView.module.css",
+              "line": 102,
+              "match": ".node"
+            },
+            {
+              "file": "packages/client/ui-chat/src/client/chat/ChatView.module.css",
+              "line": 103,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "packages/experimental/client-ui-slot-inspector/src/client/SlotInspector.tsx",
+          "count": 13,
+          "samples": [
+            {
+              "file": "packages/experimental/client-ui-slot-inspector/src/client/SlotInspector.tsx",
+              "line": 79,
+              "match": ".node"
+            },
+            {
+              "file": "packages/experimental/client-ui-slot-inspector/src/client/SlotInspector.tsx",
+              "line": 80,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "packages/experimental/session-inspector/src/client/views/chat-node/model.ts",
+          "count": 13,
+          "samples": [
+            {
+              "file": "packages/experimental/session-inspector/src/client/views/chat-node/model.ts",
+              "line": 53,
+              "match": ".node"
+            },
+            {
+              "file": "packages/experimental/session-inspector/src/client/views/chat-node/model.ts",
+              "line": 54,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "packages/client/ui-trajectory/src/client/trajectory-snapshot-builder.ts",
+          "count": 11,
+          "samples": [
+            {
+              "file": "packages/client/ui-trajectory/src/client/trajectory-snapshot-builder.ts",
+              "line": 77,
+              "match": ".node"
+            },
+            {
+              "file": "packages/client/ui-trajectory/src/client/trajectory-snapshot-builder.ts",
+              "line": 163,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "packages/core/session-store/src/surface.ts",
+          "count": 11,
+          "samples": [
+            {
+              "file": "packages/core/session-store/src/surface.ts",
+              "line": 96,
+              "match": ".node"
+            },
+            {
+              "file": "packages/core/session-store/src/surface.ts",
+              "line": 100,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "packages/subprocess/subprocess-local/src/linux-execve.ts",
+          "count": 11,
+          "samples": [
+            {
+              "file": "packages/subprocess/subprocess-local/src/linux-execve.ts",
+              "line": 7,
+              "match": "koffi"
+            },
+            {
+              "file": "packages/subprocess/subprocess-local/src/linux-execve.ts",
+              "line": 7,
+              "match": "koffi"
+            }
+          ]
+        },
+        {
+          "file": "packages/typert/generator/src/analyzer.ts",
+          "count": 11,
+          "samples": [
+            {
+              "file": "packages/typert/generator/src/analyzer.ts",
+              "line": 728,
+              "match": ".node"
+            },
+            {
+              "file": "packages/typert/generator/src/analyzer.ts",
+              "line": 1713,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "packages/experimental/exec-host-ssh/src/bootstrap/daemon.ts",
+          "count": 10,
+          "samples": [
+            {
+              "file": "packages/experimental/exec-host-ssh/src/bootstrap/daemon.ts",
+              "line": 115,
+              "match": ".node"
+            },
+            {
+              "file": "packages/experimental/exec-host-ssh/src/bootstrap/daemon.ts",
+              "line": 186,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "packages/experimental/forge-github/src/threads.ts",
+          "count": 10,
+          "samples": [
+            {
+              "file": "packages/experimental/forge-github/src/threads.ts",
+              "line": 179,
+              "match": ".node"
+            },
+            {
+              "file": "packages/experimental/forge-github/src/threads.ts",
+              "line": 189,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "packages/experimental/webworker-runtime/src/node/external_packages/koffi.ts",
+          "count": 10,
+          "samples": [
+            {
+              "file": "packages/experimental/webworker-runtime/src/node/external_packages/koffi.ts",
+              "line": 2,
+              "match": "koffi"
+            },
+            {
+              "file": "packages/experimental/webworker-runtime/src/node/external_packages/koffi.ts",
+              "line": 10,
+              "match": "koffi"
+            }
+          ]
+        },
+        {
+          "file": "packages/typert/generator/src/emitter.ts",
+          "count": 10,
+          "samples": [
+            {
+              "file": "packages/typert/generator/src/emitter.ts",
+              "line": 143,
+              "match": ".node"
+            },
+            {
+              "file": "packages/typert/generator/src/emitter.ts",
+              "line": 604,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "packages/session/session-persistence-jsonl/src/win32.ts",
+          "count": 9,
+          "samples": [
+            {
+              "file": "packages/session/session-persistence-jsonl/src/win32.ts",
+              "line": 56,
+              "match": "koffi"
+            },
+            {
+              "file": "packages/session/session-persistence-jsonl/src/win32.ts",
+              "line": 56,
+              "match": "koffi"
+            }
+          ]
+        },
+        {
+          "file": "packages/session/session-persistence-sqlite/src/win32.ts",
+          "count": 9,
+          "samples": [
+            {
+              "file": "packages/session/session-persistence-sqlite/src/win32.ts",
+              "line": 58,
+              "match": "koffi"
+            },
+            {
+              "file": "packages/session/session-persistence-sqlite/src/win32.ts",
+              "line": 58,
+              "match": "koffi"
+            }
+          ]
+        },
+        {
+          "file": "packages/client/ui-conversation/src/client/contract/system-prompt.ts",
+          "count": 8,
+          "samples": [
+            {
+              "file": "packages/client/ui-conversation/src/client/contract/system-prompt.ts",
+              "line": 145,
+              "match": ".node"
+            },
+            {
+              "file": "packages/client/ui-conversation/src/client/contract/system-prompt.ts",
+              "line": 162,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "packages/compaction/compaction-basic/src/region.ts",
+          "count": 8,
+          "samples": [
+            {
+              "file": "packages/compaction/compaction-basic/src/region.ts",
+              "line": 123,
+              "match": ".node"
+            },
+            {
+              "file": "packages/compaction/compaction-basic/src/region.ts",
+              "line": 126,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "packages/fs/fs-local/src/win32.ts",
+          "count": 8,
+          "samples": [
+            {
+              "file": "packages/fs/fs-local/src/win32.ts",
+              "line": 48,
+              "match": "koffi"
+            },
+            {
+              "file": "packages/fs/fs-local/src/win32.ts",
+              "line": 48,
+              "match": "koffi"
+            }
+          ]
+        },
+        {
+          "file": "packages/sandbox/sandbox-windows-acl/src/ffi.ts",
+          "count": 8,
+          "samples": [
+            {
+              "file": "packages/sandbox/sandbox-windows-acl/src/ffi.ts",
+              "line": 25,
+              "match": "koffi"
+            },
+            {
+              "file": "packages/sandbox/sandbox-windows-acl/src/ffi.ts",
+              "line": 28,
+              "match": "koffi"
+            }
+          ]
+        },
+        {
+          "file": "packages/client/ui-chat/src/client/contract/slots.ts",
+          "count": 7,
+          "samples": [
+            {
+              "file": "packages/client/ui-chat/src/client/contract/slots.ts",
+              "line": 224,
+              "match": ".node"
+            },
+            {
+              "file": "packages/client/ui-chat/src/client/contract/slots.ts",
+              "line": 225,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "packages/client/ui-subagent/src/client/SubagentCatalog.module.css",
+          "count": 7,
+          "samples": [
+            {
+              "file": "packages/client/ui-subagent/src/client/SubagentCatalog.module.css",
+              "line": 123,
+              "match": ".node"
+            },
+            {
+              "file": "packages/client/ui-subagent/src/client/SubagentCatalog.module.css",
+              "line": 127,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "packages/experimental/session-inspector/src/client/views/chat-node/pick-match.ts",
+          "count": 7,
+          "samples": [
+            {
+              "file": "packages/experimental/session-inspector/src/client/views/chat-node/pick-match.ts",
+              "line": 39,
+              "match": ".node"
+            },
+            {
+              "file": "packages/experimental/session-inspector/src/client/views/chat-node/pick-match.ts",
+              "line": 40,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "packages/experimental/session-inspector/src/client/views/chat-node/reveal-target.ts",
+          "count": 7,
+          "samples": [
+            {
+              "file": "packages/experimental/session-inspector/src/client/views/chat-node/reveal-target.ts",
+              "line": 15,
+              "match": ".node"
+            },
+            {
+              "file": "packages/experimental/session-inspector/src/client/views/chat-node/reveal-target.ts",
+              "line": 24,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "packages/experimental/tool-session-query/src/workspace-access.ts",
+          "count": 7,
+          "samples": [
+            {
+              "file": "packages/experimental/tool-session-query/src/workspace-access.ts",
+              "line": 180,
+              "match": ".node"
+            },
+            {
+              "file": "packages/experimental/tool-session-query/src/workspace-access.ts",
+              "line": 186,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "packages/client/ui-chat/src/client/apply.ts",
+          "count": 6,
+          "samples": [
+            {
+              "file": "packages/client/ui-chat/src/client/apply.ts",
+              "line": 236,
+              "match": ".node"
+            },
+            {
+              "file": "packages/client/ui-chat/src/client/apply.ts",
+              "line": 237,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "packages/client/ui-chat/src/client/chat/text-selection.ts",
+          "count": 6,
+          "samples": [
+            {
+              "file": "packages/client/ui-chat/src/client/chat/text-selection.ts",
+              "line": 85,
+              "match": ".node"
+            },
+            {
+              "file": "packages/client/ui-chat/src/client/chat/text-selection.ts",
+              "line": 96,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "packages/client/ui-chat/src/client/conversation-nodes/chat-snapshot-builder.ts",
+          "count": 6,
+          "samples": [
+            {
+              "file": "packages/client/ui-chat/src/client/conversation-nodes/chat-snapshot-builder.ts",
+              "line": 82,
+              "match": ".node"
+            },
+            {
+              "file": "packages/client/ui-chat/src/client/conversation-nodes/chat-snapshot-builder.ts",
+              "line": 83,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "packages/client/ui-conversation/src/client/input/editor/projection.ts",
+          "count": 6,
+          "samples": [
+            {
+              "file": "packages/client/ui-conversation/src/client/input/editor/projection.ts",
+              "line": 209,
+              "match": ".node"
+            },
+            {
+              "file": "packages/client/ui-conversation/src/client/input/editor/projection.ts",
+              "line": 210,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "packages/client/ui-conversation/src/client/input/editor/span-map.ts",
+          "count": 6,
+          "samples": [
+            {
+              "file": "packages/client/ui-conversation/src/client/input/editor/span-map.ts",
+              "line": 41,
+              "match": ".node"
+            },
+            {
+              "file": "packages/client/ui-conversation/src/client/input/editor/span-map.ts",
+              "line": 42,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "packages/experimental/client-ui-stats/src/client/stats-snapshot-builder.ts",
+          "count": 6,
+          "samples": [
+            {
+              "file": "packages/experimental/client-ui-stats/src/client/stats-snapshot-builder.ts",
+              "line": 23,
+              "match": ".node"
+            },
+            {
+              "file": "packages/experimental/client-ui-stats/src/client/stats-snapshot-builder.ts",
+              "line": 24,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "packages/typert/generator/src/renderer.ts",
+          "count": 6,
+          "samples": [
+            {
+              "file": "packages/typert/generator/src/renderer.ts",
+              "line": 37,
+              "match": ".node"
+            },
+            {
+              "file": "packages/typert/generator/src/renderer.ts",
+              "line": 37,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "packages/client/ui-conversation/src/client/conversation/user-text-document.ts",
+          "count": 5,
+          "samples": [
+            {
+              "file": "packages/client/ui-conversation/src/client/conversation/user-text-document.ts",
+              "line": 143,
+              "match": ".node"
+            },
+            {
+              "file": "packages/client/ui-conversation/src/client/conversation/user-text-document.ts",
+              "line": 143,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "packages/client/ui-sidebar-right/src/client/persistence.ts",
+          "count": 5,
+          "samples": [
+            {
+              "file": "packages/client/ui-sidebar-right/src/client/persistence.ts",
+              "line": 34,
+              "match": ".node"
+            },
+            {
+              "file": "packages/client/ui-sidebar-right/src/client/persistence.ts",
+              "line": 38,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "packages/client/ui-sidebar-right/src/client/service.ts",
+          "count": 5,
+          "samples": [
+            {
+              "file": "packages/client/ui-sidebar-right/src/client/service.ts",
+              "line": 365,
+              "match": ".node"
+            },
+            {
+              "file": "packages/client/ui-sidebar-right/src/client/service.ts",
+              "line": 514,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "packages/session/session-persistence-sqlite/src/sqlite.ts",
+          "count": 5,
+          "samples": [
+            {
+              "file": "packages/session/session-persistence-sqlite/src/sqlite.ts",
+              "line": 1147,
+              "match": ".node"
+            },
+            {
+              "file": "packages/session/session-persistence-sqlite/src/sqlite.ts",
+              "line": 1156,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "native/system/AGENTS.md",
+          "count": 4,
+          "samples": [
+            {
+              "file": "native/system/AGENTS.md",
+              "line": 3,
+              "match": ".node"
+            },
+            {
+              "file": "native/system/AGENTS.md",
+              "line": 24,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "native/system/docs/naming.md",
+          "count": 4,
+          "samples": [
+            {
+              "file": "native/system/docs/naming.md",
+              "line": 16,
+              "match": ".node"
+            },
+            {
+              "file": "native/system/docs/naming.md",
+              "line": 16,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "native/system/docs/support-matrix.md",
+          "count": 4,
+          "samples": [
+            {
+              "file": "native/system/docs/support-matrix.md",
+              "line": 5,
+              "match": ".node"
+            },
+            {
+              "file": "native/system/docs/support-matrix.md",
+              "line": 6,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "native/system/packages/entry/README.md",
+          "count": 4,
+          "samples": [
+            {
+              "file": "native/system/packages/entry/README.md",
+              "line": 9,
+              "match": ".node"
+            },
+            {
+              "file": "native/system/packages/entry/README.md",
+              "line": 13,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "native/system/packages/entry/README.zh.md",
+          "count": 4,
+          "samples": [
+            {
+              "file": "native/system/packages/entry/README.zh.md",
+              "line": 9,
+              "match": ".node"
+            },
+            {
+              "file": "native/system/packages/entry/README.zh.md",
+              "line": 13,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "packages/client/ui-chat/src/client/model/tool-call-tree.ts",
+          "count": 4,
+          "samples": [
+            {
+              "file": "packages/client/ui-chat/src/client/model/tool-call-tree.ts",
+              "line": 115,
+              "match": ".node"
+            },
+            {
+              "file": "packages/client/ui-chat/src/client/model/tool-call-tree.ts",
+              "line": 115,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "packages/client/ui-conversation/src/client/apply.ts",
+          "count": 4,
+          "samples": [
+            {
+              "file": "packages/client/ui-conversation/src/client/apply.ts",
+              "line": 171,
+              "match": ".node"
+            },
+            {
+              "file": "packages/client/ui-conversation/src/client/apply.ts",
+              "line": 184,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "packages/client/ui-dockkit/src/client/engine/tree.ts",
+          "count": 4,
+          "samples": [
+            {
+              "file": "packages/client/ui-dockkit/src/client/engine/tree.ts",
+              "line": 28,
+              "match": ".node"
+            },
+            {
+              "file": "packages/client/ui-dockkit/src/client/engine/tree.ts",
+              "line": 115,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "packages/client/ui-goal/src/client/index.ts",
+          "count": 4,
+          "samples": [
+            {
+              "file": "packages/client/ui-goal/src/client/index.ts",
+              "line": 70,
+              "match": ".node"
+            },
+            {
+              "file": "packages/client/ui-goal/src/client/index.ts",
+              "line": 71,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "packages/client/ui-settings-models/src/client/ProviderEditor.tsx",
+          "count": 4,
+          "samples": [
+            {
+              "file": "packages/client/ui-settings-models/src/client/ProviderEditor.tsx",
+              "line": 196,
+              "match": ".node"
+            },
+            {
+              "file": "packages/client/ui-settings-models/src/client/ProviderEditor.tsx",
+              "line": 223,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "packages/core/tool-registry-ptc/src/ts-types.ts",
+          "count": 4,
+          "samples": [
+            {
+              "file": "packages/core/tool-registry-ptc/src/ts-types.ts",
+              "line": 133,
+              "match": ".node"
+            },
+            {
+              "file": "packages/core/tool-registry-ptc/src/ts-types.ts",
+              "line": 157,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "packages/experimental/exec-host-ssh-config/src/index.ts",
+          "count": 4,
+          "samples": [
+            {
+              "file": "packages/experimental/exec-host-ssh-config/src/index.ts",
+              "line": 82,
+              "match": ".node"
+            },
+            {
+              "file": "packages/experimental/exec-host-ssh-config/src/index.ts",
+              "line": 82,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "packages/experimental/exec-host-ssh/src/bootstrap/runtime-platform.ts",
+          "count": 4,
+          "samples": [
+            {
+              "file": "packages/experimental/exec-host-ssh/src/bootstrap/runtime-platform.ts",
+              "line": 50,
+              "match": ".node"
+            },
+            {
+              "file": "packages/experimental/exec-host-ssh/src/bootstrap/runtime-platform.ts",
+              "line": 60,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "packages/experimental/forge-gitlab/src/status.ts",
+          "count": 4,
+          "samples": [
+            {
+              "file": "packages/experimental/forge-gitlab/src/status.ts",
+              "line": 255,
+              "match": ".node"
+            },
+            {
+              "file": "packages/experimental/forge-gitlab/src/status.ts",
+              "line": 335,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "packages/experimental/forge-gitlab/src/viewer.ts",
+          "count": 4,
+          "samples": [
+            {
+              "file": "packages/experimental/forge-gitlab/src/viewer.ts",
+              "line": 185,
+              "match": ".node"
+            },
+            {
+              "file": "packages/experimental/forge-gitlab/src/viewer.ts",
+              "line": 216,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "packages/experimental/inspector/src/worker/inspection/cordis-store.ts",
+          "count": 4,
+          "samples": [
+            {
+              "file": "packages/experimental/inspector/src/worker/inspection/cordis-store.ts",
+              "line": 129,
+              "match": ".node"
+            },
+            {
+              "file": "packages/experimental/inspector/src/worker/inspection/cordis-store.ts",
+              "line": 149,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "packages/experimental/session-inspector/src/client/views/chat-node/objects.ts",
+          "count": 4,
+          "samples": [
+            {
+              "file": "packages/experimental/session-inspector/src/client/views/chat-node/objects.ts",
+              "line": 51,
+              "match": ".node"
+            },
+            {
+              "file": "packages/experimental/session-inspector/src/client/views/chat-node/objects.ts",
+              "line": 58,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "packages/experimental/session-inspector/src/client/views/index.ts",
+          "count": 4,
+          "samples": [
+            {
+              "file": "packages/experimental/session-inspector/src/client/views/index.ts",
+              "line": 55,
+              "match": ".node"
+            },
+            {
+              "file": "packages/experimental/session-inspector/src/client/views/index.ts",
+              "line": 68,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "packages/experimental/webworker-runtime/src/node/builtins.ts",
+          "count": 4,
+          "samples": [
+            {
+              "file": "packages/experimental/webworker-runtime/src/node/builtins.ts",
+              "line": 38,
+              "match": "koffi"
+            },
+            {
+              "file": "packages/experimental/webworker-runtime/src/node/builtins.ts",
+              "line": 38,
+              "match": "koffi"
+            }
+          ]
+        },
+        {
+          "file": "packages/skill/tool-workspace-dependencies/src/index.ts",
+          "count": 4,
+          "samples": [
+            {
+              "file": "packages/skill/tool-workspace-dependencies/src/index.ts",
+              "line": 210,
+              "match": ".node"
+            },
+            {
+              "file": "packages/skill/tool-workspace-dependencies/src/index.ts",
+              "line": 217,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "packages/subprocess/win32-process/src/koffi.ts",
+          "count": 4,
+          "samples": [
+            {
+              "file": "packages/subprocess/win32-process/src/koffi.ts",
+              "line": 3,
+              "match": "koffi"
+            },
+            {
+              "file": "packages/subprocess/win32-process/src/koffi.ts",
+              "line": 3,
+              "match": "koffi"
+            }
+          ]
+        },
+        {
+          "file": "packages/subprocess/win32-process/src/process.ts",
+          "count": 4,
+          "samples": [
+            {
+              "file": "packages/subprocess/win32-process/src/process.ts",
+              "line": 19,
+              "match": "koffi"
+            },
+            {
+              "file": "packages/subprocess/win32-process/src/process.ts",
+              "line": 447,
+              "match": "koffi"
+            }
+          ]
+        },
+        {
+          "file": "packages/web/tool-web/src/fetch.ts",
+          "count": 4,
+          "samples": [
+            {
+              "file": "packages/web/tool-web/src/fetch.ts",
+              "line": 35,
+              "match": ".node"
+            },
+            {
+              "file": "packages/web/tool-web/src/fetch.ts",
+              "line": 37,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "native/system/docs/architecture.md",
+          "count": 3,
+          "samples": [
+            {
+              "file": "native/system/docs/architecture.md",
+              "line": 19,
+              "match": "koffi"
+            },
+            {
+              "file": "native/system/docs/architecture.md",
+              "line": 9,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "native/system/docs/packaging.md",
+          "count": 3,
+          "samples": [
+            {
+              "file": "native/system/docs/packaging.md",
+              "line": 9,
+              "match": ".node"
+            },
+            {
+              "file": "native/system/docs/packaging.md",
+              "line": 9,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "native/system/test/package-matrix.test.js",
+          "count": 3,
+          "samples": [
+            {
+              "file": "native/system/test/package-matrix.test.js",
+              "line": 66,
+              "match": ".node"
+            },
+            {
+              "file": "native/system/test/package-matrix.test.js",
+              "line": 108,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "packages/boot/app-boot/src/config-schema/projector.ts",
+          "count": 3,
+          "samples": [
+            {
+              "file": "packages/boot/app-boot/src/config-schema/projector.ts",
+              "line": 173,
+              "match": ".node"
+            },
+            {
+              "file": "packages/boot/app-boot/src/config-schema/projector.ts",
+              "line": 193,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "packages/boot/app-boot/src/profile-resolution/resolver.ts",
+          "count": 3,
+          "samples": [
+            {
+              "file": "packages/boot/app-boot/src/profile-resolution/resolver.ts",
+              "line": 291,
+              "match": ".node"
+            },
+            {
+              "file": "packages/boot/app-boot/src/profile-resolution/resolver.ts",
+              "line": 371,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "packages/client/ui-chat/src/client/conversation-nodes/process-groups.ts",
+          "count": 3,
+          "samples": [
+            {
+              "file": "packages/client/ui-chat/src/client/conversation-nodes/process-groups.ts",
+              "line": 68,
+              "match": ".node"
+            },
+            {
+              "file": "packages/client/ui-chat/src/client/conversation-nodes/process-groups.ts",
+              "line": 68,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "packages/client/ui-conversation/src/client/contract/slots.ts",
+          "count": 3,
+          "samples": [
+            {
+              "file": "packages/client/ui-conversation/src/client/contract/slots.ts",
+              "line": 192,
+              "match": ".node"
+            },
+            {
+              "file": "packages/client/ui-conversation/src/client/contract/slots.ts",
+              "line": 207,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "packages/client/ui-dockkit/src/client/contract/types.ts",
+          "count": 3,
+          "samples": [
+            {
+              "file": "packages/client/ui-dockkit/src/client/contract/types.ts",
+              "line": 8,
+              "match": ".node"
+            },
+            {
+              "file": "packages/client/ui-dockkit/src/client/contract/types.ts",
+              "line": 11,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "packages/client/ui-primitives/src/client/markdown/incremental.ts",
+          "count": 3,
+          "samples": [
+            {
+              "file": "packages/client/ui-primitives/src/client/markdown/incremental.ts",
+              "line": 181,
+              "match": ".node"
+            },
+            {
+              "file": "packages/client/ui-primitives/src/client/markdown/incremental.ts",
+              "line": 182,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "packages/client/ui-reference/src/client/index.ts",
+          "count": 3,
+          "samples": [
+            {
+              "file": "packages/client/ui-reference/src/client/index.ts",
+              "line": 69,
+              "match": ".node"
+            },
+            {
+              "file": "packages/client/ui-reference/src/client/index.ts",
+              "line": 71,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "packages/client/ui-settings-models/src/client/store.ts",
+          "count": 3,
+          "samples": [
+            {
+              "file": "packages/client/ui-settings-models/src/client/store.ts",
+              "line": 52,
+              "match": ".node"
+            },
+            {
+              "file": "packages/client/ui-settings-models/src/client/store.ts",
+              "line": 178,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "packages/client/ui-trajectory/src/client/layout.ts",
+          "count": 3,
+          "samples": [
+            {
+              "file": "packages/client/ui-trajectory/src/client/layout.ts",
+              "line": 133,
+              "match": ".node"
+            },
+            {
+              "file": "packages/client/ui-trajectory/src/client/layout.ts",
+              "line": 133,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "packages/experimental/forge-gitlab/src/provider.ts",
+          "count": 3,
+          "samples": [
+            {
+              "file": "packages/experimental/forge-gitlab/src/provider.ts",
+              "line": 489,
+              "match": ".node"
+            },
+            {
+              "file": "packages/experimental/forge-gitlab/src/provider.ts",
+              "line": 489,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "packages/experimental/forge-gitlab/src/review.ts",
+          "count": 3,
+          "samples": [
+            {
+              "file": "packages/experimental/forge-gitlab/src/review.ts",
+              "line": 371,
+              "match": ".node"
+            },
+            {
+              "file": "packages/experimental/forge-gitlab/src/review.ts",
+              "line": 373,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "packages/typert/generator/src/model.ts",
+          "count": 3,
+          "samples": [
+            {
+              "file": "packages/typert/generator/src/model.ts",
+              "line": 408,
+              "match": ".node"
+            },
+            {
+              "file": "packages/typert/generator/src/model.ts",
+              "line": 410,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "native/system/packages/darwin-arm64/README.md",
+          "count": 2,
+          "samples": [
+            {
+              "file": "native/system/packages/darwin-arm64/README.md",
+              "line": 2,
+              "match": ".node"
+            },
+            {
+              "file": "native/system/packages/darwin-arm64/README.md",
+              "line": 9,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "native/system/packages/darwin-arm64/README.zh.md",
+          "count": 2,
+          "samples": [
+            {
+              "file": "native/system/packages/darwin-arm64/README.zh.md",
+              "line": 2,
+              "match": ".node"
+            },
+            {
+              "file": "native/system/packages/darwin-arm64/README.zh.md",
+              "line": 9,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "native/system/packages/darwin-x64/README.md",
+          "count": 2,
+          "samples": [
+            {
+              "file": "native/system/packages/darwin-x64/README.md",
+              "line": 2,
+              "match": ".node"
+            },
+            {
+              "file": "native/system/packages/darwin-x64/README.md",
+              "line": 9,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "native/system/packages/darwin-x64/README.zh.md",
+          "count": 2,
+          "samples": [
+            {
+              "file": "native/system/packages/darwin-x64/README.zh.md",
+              "line": 2,
+              "match": ".node"
+            },
+            {
+              "file": "native/system/packages/darwin-x64/README.zh.md",
+              "line": 9,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "native/system/packages/linux-arm64/prebuilds.json",
+          "count": 2,
+          "samples": [
+            {
+              "file": "native/system/packages/linux-arm64/prebuilds.json",
+              "line": 14,
+              "match": ".node"
+            },
+            {
+              "file": "native/system/packages/linux-arm64/prebuilds.json",
+              "line": 21,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "native/system/packages/linux-arm64/README.md",
+          "count": 2,
+          "samples": [
+            {
+              "file": "native/system/packages/linux-arm64/README.md",
+              "line": 9,
+              "match": ".node"
+            },
+            {
+              "file": "native/system/packages/linux-arm64/README.md",
+              "line": 9,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "native/system/packages/linux-arm64/README.zh.md",
+          "count": 2,
+          "samples": [
+            {
+              "file": "native/system/packages/linux-arm64/README.zh.md",
+              "line": 9,
+              "match": ".node"
+            },
+            {
+              "file": "native/system/packages/linux-arm64/README.zh.md",
+              "line": 9,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "native/system/packages/linux-x64/prebuilds.json",
+          "count": 2,
+          "samples": [
+            {
+              "file": "native/system/packages/linux-x64/prebuilds.json",
+              "line": 14,
+              "match": ".node"
+            },
+            {
+              "file": "native/system/packages/linux-x64/prebuilds.json",
+              "line": 21,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "native/system/packages/linux-x64/README.md",
+          "count": 2,
+          "samples": [
+            {
+              "file": "native/system/packages/linux-x64/README.md",
+              "line": 9,
+              "match": ".node"
+            },
+            {
+              "file": "native/system/packages/linux-x64/README.md",
+              "line": 9,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "native/system/packages/linux-x64/README.zh.md",
+          "count": 2,
+          "samples": [
+            {
+              "file": "native/system/packages/linux-x64/README.zh.md",
+              "line": 9,
+              "match": ".node"
+            },
+            {
+              "file": "native/system/packages/linux-x64/README.zh.md",
+              "line": 9,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "native/system/README.md",
+          "count": 2,
+          "samples": [
+            {
+              "file": "native/system/README.md",
+              "line": 31,
+              "match": ".node"
+            },
+            {
+              "file": "native/system/README.md",
+              "line": 31,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "native/system/README.zh.md",
+          "count": 2,
+          "samples": [
+            {
+              "file": "native/system/README.zh.md",
+              "line": 31,
+              "match": ".node"
+            },
+            {
+              "file": "native/system/README.zh.md",
+              "line": 31,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "packages/client/modules/src/index.ts",
+          "count": 2,
+          "samples": [
+            {
+              "file": "packages/client/modules/src/index.ts",
+              "line": 1206,
+              "match": ".node"
+            },
+            {
+              "file": "packages/client/modules/src/index.ts",
+              "line": 1206,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "packages/client/ui-layout/src/client/theme-presenter.ts",
+          "count": 2,
+          "samples": [
+            {
+              "file": "packages/client/ui-layout/src/client/theme-presenter.ts",
+              "line": 57,
+              "match": ".node"
+            },
+            {
+              "file": "packages/client/ui-layout/src/client/theme-presenter.ts",
+              "line": 58,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "packages/client/ui-plugin-manager/src/client/plugin-reference.ts",
+          "count": 2,
+          "samples": [
+            {
+              "file": "packages/client/ui-plugin-manager/src/client/plugin-reference.ts",
+              "line": 140,
+              "match": ".node"
+            },
+            {
+              "file": "packages/client/ui-plugin-manager/src/client/plugin-reference.ts",
+              "line": 141,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "packages/client/ui-primitives/src/client/markdown/katex.tsx",
+          "count": 2,
+          "samples": [
+            {
+              "file": "packages/client/ui-primitives/src/client/markdown/katex.tsx",
+              "line": 41,
+              "match": ".node"
+            },
+            {
+              "file": "packages/client/ui-primitives/src/client/markdown/katex.tsx",
+              "line": 44,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "packages/client/ui-primitives/src/client/markdown/MarkdownText.tsx",
+          "count": 2,
+          "samples": [
+            {
+              "file": "packages/client/ui-primitives/src/client/markdown/MarkdownText.tsx",
+              "line": 97,
+              "match": ".node"
+            },
+            {
+              "file": "packages/client/ui-primitives/src/client/markdown/MarkdownText.tsx",
+              "line": 105,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "packages/client/ui-primitives/src/client/markdown/render.tsx",
+          "count": 2,
+          "samples": [
+            {
+              "file": "packages/client/ui-primitives/src/client/markdown/render.tsx",
+              "line": 249,
+              "match": ".node"
+            },
+            {
+              "file": "packages/client/ui-primitives/src/client/markdown/render.tsx",
+              "line": 475,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "packages/client/ui-secret-mask/src/client/index.ts",
+          "count": 2,
+          "samples": [
+            {
+              "file": "packages/client/ui-secret-mask/src/client/index.ts",
+              "line": 30,
+              "match": ".node"
+            },
+            {
+              "file": "packages/client/ui-secret-mask/src/client/index.ts",
+              "line": 31,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "packages/client/ui-skill/src/client/index.ts",
+          "count": 2,
+          "samples": [
+            {
+              "file": "packages/client/ui-skill/src/client/index.ts",
+              "line": 207,
+              "match": ".node"
+            },
+            {
+              "file": "packages/client/ui-skill/src/client/index.ts",
+              "line": 208,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "packages/client/ui-tool/src/client/apply.ts",
+          "count": 2,
+          "samples": [
+            {
+              "file": "packages/client/ui-tool/src/client/apply.ts",
+              "line": 47,
+              "match": ".node"
+            },
+            {
+              "file": "packages/client/ui-tool/src/client/apply.ts",
+              "line": 48,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "packages/client/ui-trajectory/src/client/TrajectoryView.tsx",
+          "count": 2,
+          "samples": [
+            {
+              "file": "packages/client/ui-trajectory/src/client/TrajectoryView.tsx",
+              "line": 265,
+              "match": ".node"
+            },
+            {
+              "file": "packages/client/ui-trajectory/src/client/TrajectoryView.tsx",
+              "line": 269,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "packages/client/ui-user-questions/src/client/index.ts",
+          "count": 2,
+          "samples": [
+            {
+              "file": "packages/client/ui-user-questions/src/client/index.ts",
+              "line": 456,
+              "match": ".node"
+            },
+            {
+              "file": "packages/client/ui-user-questions/src/client/index.ts",
+              "line": 457,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "packages/client/ui-workspace/src/client/rows/Rows.tsx",
+          "count": 2,
+          "samples": [
+            {
+              "file": "packages/client/ui-workspace/src/client/rows/Rows.tsx",
+              "line": 390,
+              "match": ".node"
+            },
+            {
+              "file": "packages/client/ui-workspace/src/client/rows/Rows.tsx",
+              "line": 495,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "packages/context/agent-instructions/src/index.ts",
+          "count": 2,
+          "samples": [
+            {
+              "file": "packages/context/agent-instructions/src/index.ts",
+              "line": 74,
+              "match": ".node"
+            },
+            {
+              "file": "packages/context/agent-instructions/src/index.ts",
+              "line": 412,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "packages/experimental/exec-host-ssh/src/openssh.ts",
+          "count": 2,
+          "samples": [
+            {
+              "file": "packages/experimental/exec-host-ssh/src/openssh.ts",
+              "line": 343,
+              "match": ".node"
+            },
+            {
+              "file": "packages/experimental/exec-host-ssh/src/openssh.ts",
+              "line": 344,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "packages/experimental/forge-github/src/commits.ts",
+          "count": 2,
+          "samples": [
+            {
+              "file": "packages/experimental/forge-github/src/commits.ts",
+              "line": 88,
+              "match": ".node"
+            },
+            {
+              "file": "packages/experimental/forge-github/src/commits.ts",
+              "line": 91,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "packages/experimental/forge-github/src/description.ts",
+          "count": 2,
+          "samples": [
+            {
+              "file": "packages/experimental/forge-github/src/description.ts",
+              "line": 70,
+              "match": ".node"
+            },
+            {
+              "file": "packages/experimental/forge-github/src/description.ts",
+              "line": 71,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "packages/experimental/forge-github/src/viewer.ts",
+          "count": 2,
+          "samples": [
+            {
+              "file": "packages/experimental/forge-github/src/viewer.ts",
+              "line": 133,
+              "match": ".node"
+            },
+            {
+              "file": "packages/experimental/forge-github/src/viewer.ts",
+              "line": 184,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "packages/experimental/forge-gitlab/src/description.ts",
+          "count": 2,
+          "samples": [
+            {
+              "file": "packages/experimental/forge-gitlab/src/description.ts",
+              "line": 77,
+              "match": ".node"
+            },
+            {
+              "file": "packages/experimental/forge-gitlab/src/description.ts",
+              "line": 78,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "packages/experimental/liveshare/src/client/viewer-images.ts",
+          "count": 2,
+          "samples": [
+            {
+              "file": "packages/experimental/liveshare/src/client/viewer-images.ts",
+              "line": 172,
+              "match": ".node"
+            },
+            {
+              "file": "packages/experimental/liveshare/src/client/viewer-images.ts",
+              "line": 174,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "packages/experimental/session-inspector/src/client/views/chat-node/dom.ts",
+          "count": 2,
+          "samples": [
+            {
+              "file": "packages/experimental/session-inspector/src/client/views/chat-node/dom.ts",
+              "line": 77,
+              "match": ".node"
+            },
+            {
+              "file": "packages/experimental/session-inspector/src/client/views/chat-node/dom.ts",
+              "line": 78,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "packages/experimental/webworker-runtime/src/module-proxies.ts",
+          "count": 2,
+          "samples": [
+            {
+              "file": "packages/experimental/webworker-runtime/src/module-proxies.ts",
+              "line": 69,
+              "match": "koffi"
+            },
+            {
+              "file": "packages/experimental/webworker-runtime/src/module-proxies.ts",
+              "line": 69,
+              "match": "koffi"
+            }
+          ]
+        },
+        {
+          "file": "packages/experimental/webworker-runtime/src/node/globals/process.ts",
+          "count": 2,
+          "samples": [
+            {
+              "file": "packages/experimental/webworker-runtime/src/node/globals/process.ts",
+              "line": 3,
+              "match": ".node"
+            },
+            {
+              "file": "packages/experimental/webworker-runtime/src/node/globals/process.ts",
+              "line": 84,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "packages/extensions/cordis-client-runner/src/client/providers.ts",
+          "count": 2,
+          "samples": [
+            {
+              "file": "packages/extensions/cordis-client-runner/src/client/providers.ts",
+              "line": 229,
+              "match": ".node"
+            },
+            {
+              "file": "packages/extensions/cordis-client-runner/src/client/providers.ts",
+              "line": 238,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "packages/host/directory-picker-native/src/native-picker.ts",
+          "count": 2,
+          "samples": [
+            {
+              "file": "packages/host/directory-picker-native/src/native-picker.ts",
+              "line": 106,
+              "match": "koffi"
+            },
+            {
+              "file": "packages/host/directory-picker-native/src/native-picker.ts",
+              "line": 107,
+              "match": "koffi"
+            }
+          ]
+        },
+        {
+          "file": "packages/host/directory-picker-native/src/win32-dialog-logic.ts",
+          "count": 2,
+          "samples": [
+            {
+              "file": "packages/host/directory-picker-native/src/win32-dialog-logic.ts",
+              "line": 5,
+              "match": "koffi"
+            },
+            {
+              "file": "packages/host/directory-picker-native/src/win32-dialog-logic.ts",
+              "line": 113,
+              "match": "koffi"
+            }
+          ]
+        },
+        {
+          "file": "packages/llm/token-meter/src/index.ts",
+          "count": 2,
+          "samples": [
+            {
+              "file": "packages/llm/token-meter/src/index.ts",
+              "line": 193,
+              "match": ".node"
+            },
+            {
+              "file": "packages/llm/token-meter/src/index.ts",
+              "line": 281,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "packages/llm/token-meter/src/surface-fold.ts",
+          "count": 2,
+          "samples": [
+            {
+              "file": "packages/llm/token-meter/src/surface-fold.ts",
+              "line": 129,
+              "match": ".node"
+            },
+            {
+              "file": "packages/llm/token-meter/src/surface-fold.ts",
+              "line": 132,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "packages/session-query/session-query/src/tracing.ts",
+          "count": 2,
+          "samples": [
+            {
+              "file": "packages/session-query/session-query/src/tracing.ts",
+              "line": 197,
+              "match": ".node"
+            },
+            {
+              "file": "packages/session-query/session-query/src/tracing.ts",
+              "line": 219,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "packages/session/message-quotes/src/client/index.ts",
+          "count": 2,
+          "samples": [
+            {
+              "file": "packages/session/message-quotes/src/client/index.ts",
+              "line": 56,
+              "match": ".node"
+            },
+            {
+              "file": "packages/session/message-quotes/src/client/index.ts",
+              "line": 57,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "packages/typert/generator/src/cordis-catalog.ts",
+          "count": 2,
+          "samples": [
+            {
+              "file": "packages/typert/generator/src/cordis-catalog.ts",
+              "line": 207,
+              "match": ".node"
+            },
+            {
+              "file": "packages/typert/generator/src/cordis-catalog.ts",
+              "line": 704,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "packages/typert/generator/src/tool-schema.ts",
+          "count": 2,
+          "samples": [
+            {
+              "file": "packages/typert/generator/src/tool-schema.ts",
+              "line": 40,
+              "match": ".node"
+            },
+            {
+              "file": "packages/typert/generator/src/tool-schema.ts",
+              "line": 70,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "native/system/docs/flock-contract.md",
+          "count": 1,
+          "samples": [
+            {
+              "file": "native/system/docs/flock-contract.md",
+              "line": 7,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "native/system/packages/darwin-arm64/prebuilds.json",
+          "count": 1,
+          "samples": [
+            {
+              "file": "native/system/packages/darwin-arm64/prebuilds.json",
+              "line": 4,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "native/system/packages/darwin-x64/prebuilds.json",
+          "count": 1,
+          "samples": [
+            {
+              "file": "native/system/packages/darwin-x64/prebuilds.json",
+              "line": 4,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "native/system/packages/entry/src/flock.ts",
+          "count": 1,
+          "samples": [
+            {
+              "file": "native/system/packages/entry/src/flock.ts",
+              "line": 22,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "native/system/test/fixtures/flock-binding.js",
+          "count": 1,
+          "samples": [
+            {
+              "file": "native/system/test/fixtures/flock-binding.js",
+              "line": 10,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "packages/boot/plugin-manager/src/operations.ts",
+          "count": 1,
+          "samples": [
+            {
+              "file": "packages/boot/plugin-manager/src/operations.ts",
+              "line": 395,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "packages/client/ui-chat/src/client/chat/ApprovalCommand.tsx",
+          "count": 1,
+          "samples": [
+            {
+              "file": "packages/client/ui-chat/src/client/chat/ApprovalCommand.tsx",
+              "line": 35,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "packages/client/ui-chat/src/client/chat/ChatFlow.tsx",
+          "count": 1,
+          "samples": [
+            {
+              "file": "packages/client/ui-chat/src/client/chat/ChatFlow.tsx",
+              "line": 32,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "packages/client/ui-chat/src/client/chat/ChatNodeSeat.tsx",
+          "count": 1,
+          "samples": [
+            {
+              "file": "packages/client/ui-chat/src/client/chat/ChatNodeSeat.tsx",
+              "line": 176,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "packages/client/ui-chat/src/client/chat/ChatView.tsx",
+          "count": 1,
+          "samples": [
+            {
+              "file": "packages/client/ui-chat/src/client/chat/ChatView.tsx",
+              "line": 87,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "packages/client/ui-chat/src/client/chat/TurnTailNodeView.tsx",
+          "count": 1,
+          "samples": [
+            {
+              "file": "packages/client/ui-chat/src/client/chat/TurnTailNodeView.tsx",
+              "line": 19,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "packages/client/ui-conversation/src/client/input/editor/keymap.ts",
+          "count": 1,
+          "samples": [
+            {
+              "file": "packages/client/ui-conversation/src/client/input/editor/keymap.ts",
+              "line": 67,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "packages/client/ui-conversation/src/client/user-text/UserText.tsx",
+          "count": 1,
+          "samples": [
+            {
+              "file": "packages/client/ui-conversation/src/client/user-text/UserText.tsx",
+              "line": 39,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "packages/client/ui-dockkit/src/client/engine/operations.ts",
+          "count": 1,
+          "samples": [
+            {
+              "file": "packages/client/ui-dockkit/src/client/engine/operations.ts",
+              "line": 48,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "packages/client/ui-goal/src/client/GoalCommandInputView.tsx",
+          "count": 1,
+          "samples": [
+            {
+              "file": "packages/client/ui-goal/src/client/GoalCommandInputView.tsx",
+              "line": 9,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "packages/client/ui-plan/src/client/index.ts",
+          "count": 1,
+          "samples": [
+            {
+              "file": "packages/client/ui-plan/src/client/index.ts",
+              "line": 91,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "packages/client/ui-settings-models/src/client/RetryPolicyEditor.tsx",
+          "count": 1,
+          "samples": [
+            {
+              "file": "packages/client/ui-settings-models/src/client/RetryPolicyEditor.tsx",
+              "line": 123,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "packages/client/ui-settings-models/src/client/schema-operations.ts",
+          "count": 1,
+          "samples": [
+            {
+              "file": "packages/client/ui-settings-models/src/client/schema-operations.ts",
+              "line": 20,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "packages/client/ui-sidebar-right/src/client/focus.ts",
+          "count": 1,
+          "samples": [
+            {
+              "file": "packages/client/ui-sidebar-right/src/client/focus.ts",
+              "line": 36,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "packages/client/ui-subagent/src/client/SubagentCatalog.tsx",
+          "count": 1,
+          "samples": [
+            {
+              "file": "packages/client/ui-subagent/src/client/SubagentCatalog.tsx",
+              "line": 417,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "packages/client/ui-tool/src/client/contract/slots.ts",
+          "count": 1,
+          "samples": [
+            {
+              "file": "packages/client/ui-tool/src/client/contract/slots.ts",
+              "line": 149,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "packages/client/ui-user-questions/src/client/QuestionReplyView.tsx",
+          "count": 1,
+          "samples": [
+            {
+              "file": "packages/client/ui-user-questions/src/client/QuestionReplyView.tsx",
+              "line": 13,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "packages/compaction/compaction-image-offload/src/index.ts",
+          "count": 1,
+          "samples": [
+            {
+              "file": "packages/compaction/compaction-image-offload/src/index.ts",
+              "line": 30,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "packages/compaction/compaction-image-offload/src/projection.ts",
+          "count": 1,
+          "samples": [
+            {
+              "file": "packages/compaction/compaction-image-offload/src/projection.ts",
+              "line": 48,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "packages/compaction/compaction-tool-result-pruner/src/index.ts",
+          "count": 1,
+          "samples": [
+            {
+              "file": "packages/compaction/compaction-tool-result-pruner/src/index.ts",
+              "line": 138,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "packages/compaction/compaction/src/tool-pairing.ts",
+          "count": 1,
+          "samples": [
+            {
+              "file": "packages/compaction/compaction/src/tool-pairing.ts",
+              "line": 74,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "packages/context/agent-instructions/src/state.ts",
+          "count": 1,
+          "samples": [
+            {
+              "file": "packages/context/agent-instructions/src/state.ts",
+              "line": 157,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "packages/core/agent-loop/src/runtime-context.ts",
+          "count": 1,
+          "samples": [
+            {
+              "file": "packages/core/agent-loop/src/runtime-context.ts",
+              "line": 47,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "packages/core/session-store/src/index.ts",
+          "count": 1,
+          "samples": [
+            {
+              "file": "packages/core/session-store/src/index.ts",
+              "line": 575,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "packages/core/system-prompt/src/index.ts",
+          "count": 1,
+          "samples": [
+            {
+              "file": "packages/core/system-prompt/src/index.ts",
+              "line": 844,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "packages/experimental/auto-review/src/index.ts",
+          "count": 1,
+          "samples": [
+            {
+              "file": "packages/experimental/auto-review/src/index.ts",
+              "line": 418,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "packages/experimental/browser-use-stagehand-native/src/launch.ts",
+          "count": 1,
+          "samples": [
+            {
+              "file": "packages/experimental/browser-use-stagehand-native/src/launch.ts",
+              "line": 51,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "packages/experimental/client-ui-forge/src/client/file-tree.ts",
+          "count": 1,
+          "samples": [
+            {
+              "file": "packages/experimental/client-ui-forge/src/client/file-tree.ts",
+              "line": 113,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "packages/experimental/client-ui-sidechat/src/client/views.tsx",
+          "count": 1,
+          "samples": [
+            {
+              "file": "packages/experimental/client-ui-sidechat/src/client/views.tsx",
+              "line": 81,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "packages/experimental/client-ui-slot-inspector/src/client/inspect-value.ts",
+          "count": 1,
+          "samples": [
+            {
+              "file": "packages/experimental/client-ui-slot-inspector/src/client/inspect-value.ts",
+              "line": 16,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "packages/experimental/exec-host-local/src/index.ts",
+          "count": 1,
+          "samples": [
+            {
+              "file": "packages/experimental/exec-host-local/src/index.ts",
+              "line": 64,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "packages/experimental/exec-host/src/daemon.ts",
+          "count": 1,
+          "samples": [
+            {
+              "file": "packages/experimental/exec-host/src/daemon.ts",
+              "line": 109,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "packages/experimental/forge-github/src/overview.ts",
+          "count": 1,
+          "samples": [
+            {
+              "file": "packages/experimental/forge-github/src/overview.ts",
+              "line": 243,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "packages/experimental/forge-github/src/review-writes.ts",
+          "count": 1,
+          "samples": [
+            {
+              "file": "packages/experimental/forge-github/src/review-writes.ts",
+              "line": 117,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "packages/experimental/forge-gitlab/src/activity.ts",
+          "count": 1,
+          "samples": [
+            {
+              "file": "packages/experimental/forge-gitlab/src/activity.ts",
+              "line": 150,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "packages/experimental/forge-gitlab/src/overview.ts",
+          "count": 1,
+          "samples": [
+            {
+              "file": "packages/experimental/forge-gitlab/src/overview.ts",
+              "line": 135,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "packages/experimental/im/src/fit.ts",
+          "count": 1,
+          "samples": [
+            {
+              "file": "packages/experimental/im/src/fit.ts",
+              "line": 188,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "packages/experimental/im/src/format.ts",
+          "count": 1,
+          "samples": [
+            {
+              "file": "packages/experimental/im/src/format.ts",
+              "line": 93,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "packages/experimental/im/src/markdown.ts",
+          "count": 1,
+          "samples": [
+            {
+              "file": "packages/experimental/im/src/markdown.ts",
+              "line": 110,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "packages/experimental/session-inspector/src/client/views/session-log/model.ts",
+          "count": 1,
+          "samples": [
+            {
+              "file": "packages/experimental/session-inspector/src/client/views/session-log/model.ts",
+              "line": 78,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "packages/experimental/webworker-runtime/src/compile/transform.ts",
+          "count": 1,
+          "samples": [
+            {
+              "file": "packages/experimental/webworker-runtime/src/compile/transform.ts",
+              "line": 655,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "packages/experimental/webworker-runtime/src/node/external_packages/replaced-externals.ts",
+          "count": 1,
+          "samples": [
+            {
+              "file": "packages/experimental/webworker-runtime/src/node/external_packages/replaced-externals.ts",
+              "line": 16,
+              "match": "koffi"
+            }
+          ]
+        },
+        {
+          "file": "packages/experimental/worktree/src/index.ts",
+          "count": 1,
+          "samples": [
+            {
+              "file": "packages/experimental/worktree/src/index.ts",
+              "line": 546,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "packages/extensions/cordis-host-runner/src/sandbox.ts",
+          "count": 1,
+          "samples": [
+            {
+              "file": "packages/extensions/cordis-host-runner/src/sandbox.ts",
+              "line": 97,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "packages/host/directory-picker-native/src/win32-dialog-host.ts",
+          "count": 1,
+          "samples": [
+            {
+              "file": "packages/host/directory-picker-native/src/win32-dialog-host.ts",
+              "line": 5,
+              "match": "koffi"
+            }
+          ]
+        },
+        {
+          "file": "packages/host/directory-picker-native/src/win32-dialog.ts",
+          "count": 1,
+          "samples": [
+            {
+              "file": "packages/host/directory-picker-native/src/win32-dialog.ts",
+              "line": 104,
+              "match": "koffi"
+            }
+          ]
+        },
+        {
+          "file": "packages/sandbox/sandbox-windows-acl/src/acl.ts",
+          "count": 1,
+          "samples": [
+            {
+              "file": "packages/sandbox/sandbox-windows-acl/src/acl.ts",
+              "line": 256,
+              "match": "koffi"
+            }
+          ]
+        },
+        {
+          "file": "packages/sandbox/sandbox-windows-acl/src/runner.ts",
+          "count": 1,
+          "samples": [
+            {
+              "file": "packages/sandbox/sandbox-windows-acl/src/runner.ts",
+              "line": 4,
+              "match": "koffi"
+            }
+          ]
+        },
+        {
+          "file": "packages/sandbox/sandbox-windows-acl/src/token.ts",
+          "count": 1,
+          "samples": [
+            {
+              "file": "packages/sandbox/sandbox-windows-acl/src/token.ts",
+              "line": 19,
+              "match": "koffi"
+            }
+          ]
+        },
+        {
+          "file": "packages/sdk/client/src/launch.ts",
+          "count": 1,
+          "samples": [
+            {
+              "file": "packages/sdk/client/src/launch.ts",
+              "line": 143,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "packages/session-query/session-query/src/documents.ts",
+          "count": 1,
+          "samples": [
+            {
+              "file": "packages/session-query/session-query/src/documents.ts",
+              "line": 70,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "packages/skill/tool-skill/src/index.ts",
+          "count": 1,
+          "samples": [
+            {
+              "file": "packages/skill/tool-skill/src/index.ts",
+              "line": 424,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "packages/ssh/ssh/src/index.ts",
+          "count": 1,
+          "samples": [
+            {
+              "file": "packages/ssh/ssh/src/index.ts",
+              "line": 289,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "packages/util/values/src/index.ts",
+          "count": 1,
+          "samples": [
+            {
+              "file": "packages/util/values/src/index.ts",
+              "line": 225,
+              "match": ".node"
+            }
+          ]
+        }
+      ],
+      "hits": 874,
+      "fileCount": 186
+    },
+    {
+      "id": "posix-bash-git-version-policy",
+      "title": "POSIX shell / coreutils / Git version policy",
+      "decision": "latest-mingit-2.56.1.2-bash-5.3-not-old-mingit-2.46",
+      "policyNote": "Explicitly rejected MinGit 2.46 (bash 5.2/coreutils 8.32) downgrade. MinGit 2.56.1.2 (bash 5.3.20, coreutils 9.0, git 2.56.1) is used, with its msys/native PE imports adapted by win7 apply.",
+      "files": [
+        {
+          "file": "packages/shell/bash-local/tests/executor.spec.ts",
+          "count": 117,
+          "samples": [
+            {
+              "file": "packages/shell/bash-local/tests/executor.spec.ts",
+              "line": 6,
+              "match": "bash"
+            },
+            {
+              "file": "packages/shell/bash-local/tests/executor.spec.ts",
+              "line": 24,
+              "match": "bash"
+            }
+          ]
+        },
+        {
+          "file": "packages/shell/bash-local/README.md",
+          "count": 21,
+          "samples": [
+            {
+              "file": "packages/shell/bash-local/README.md",
+              "line": 6,
+              "match": "bash"
+            },
+            {
+              "file": "packages/shell/bash-local/README.md",
+              "line": 12,
+              "match": "bash"
+            }
+          ]
+        },
+        {
+          "file": "packages/shell/bash-local/README.zh.md",
+          "count": 21,
+          "samples": [
+            {
+              "file": "packages/shell/bash-local/README.zh.md",
+              "line": 6,
+              "match": "bash"
+            },
+            {
+              "file": "packages/shell/bash-local/README.zh.md",
+              "line": 12,
+              "match": "bash"
+            }
+          ]
+        },
+        {
+          "file": "packages/shell/bash-local/README.i18n.yaml",
+          "count": 19,
+          "samples": [
+            {
+              "file": "packages/shell/bash-local/README.i18n.yaml",
+              "line": 4,
+              "match": "bash"
+            },
+            {
+              "file": "packages/shell/bash-local/README.i18n.yaml",
+              "line": 8,
+              "match": "bash"
+            }
+          ]
+        },
+        {
+          "file": "packages/shell/bash-local/src/index.ts",
+          "count": 16,
+          "samples": [
+            {
+              "file": "packages/shell/bash-local/src/index.ts",
+              "line": 2,
+              "match": "bash"
+            },
+            {
+              "file": "packages/shell/bash-local/src/index.ts",
+              "line": 3,
+              "match": "bash"
+            }
+          ]
+        },
+        {
+          "file": "packages/subprocess/subprocess-local/tests/spawn-runner.spec.ts",
+          "count": 16,
+          "samples": [
+            {
+              "file": "packages/subprocess/subprocess-local/tests/spawn-runner.spec.ts",
+              "line": 400,
+              "match": "bash"
+            },
+            {
+              "file": "packages/subprocess/subprocess-local/tests/spawn-runner.spec.ts",
+              "line": 402,
+              "match": "bash"
+            }
+          ]
+        },
+        {
+          "file": "packages/subprocess/subprocess-local/tests/spawn.spec.ts",
+          "count": 9,
+          "samples": [
+            {
+              "file": "packages/subprocess/subprocess-local/tests/spawn.spec.ts",
+              "line": 26,
+              "match": "bash"
+            },
+            {
+              "file": "packages/subprocess/subprocess-local/tests/spawn.spec.ts",
+              "line": 27,
+              "match": "bash"
+            }
+          ]
+        },
+        {
+          "file": "packages/shell/bash-local/package.json",
+          "count": 7,
+          "samples": [
+            {
+              "file": "packages/shell/bash-local/package.json",
+              "line": 2,
+              "match": "bash"
+            },
+            {
+              "file": "packages/shell/bash-local/package.json",
+              "line": 3,
+              "match": "bash"
+            }
+          ]
+        },
+        {
+          "file": "packages/shell/bash-local/tests/program.spec.ts",
+          "count": 5,
+          "samples": [
+            {
+              "file": "packages/shell/bash-local/tests/program.spec.ts",
+              "line": 6,
+              "match": "bash"
+            },
+            {
+              "file": "packages/shell/bash-local/tests/program.spec.ts",
+              "line": 11,
+              "match": "bash"
+            }
+          ]
+        },
+        {
+          "file": "packages/subprocess/subprocess-local/README.md",
+          "count": 5,
+          "samples": [
+            {
+              "file": "packages/subprocess/subprocess-local/README.md",
+              "line": 36,
+              "match": "bash"
+            },
+            {
+              "file": "packages/subprocess/subprocess-local/README.md",
+              "line": 60,
+              "match": "bash"
+            }
+          ]
+        },
+        {
+          "file": "packages/subprocess/subprocess-local/README.zh.md",
+          "count": 5,
+          "samples": [
+            {
+              "file": "packages/subprocess/subprocess-local/README.zh.md",
+              "line": 36,
+              "match": "bash"
+            },
+            {
+              "file": "packages/subprocess/subprocess-local/README.zh.md",
+              "line": 60,
+              "match": "bash"
+            }
+          ]
+        },
+        {
+          "file": "packages/subprocess/subprocess-local/src/shell-activity.ts",
+          "count": 5,
+          "samples": [
+            {
+              "file": "packages/subprocess/subprocess-local/src/shell-activity.ts",
+              "line": 65,
+              "match": "bash"
+            },
+            {
+              "file": "packages/subprocess/subprocess-local/src/shell-activity.ts",
+              "line": 70,
+              "match": "bash"
+            }
+          ]
+        },
+        {
+          "file": "packages/subprocess/subprocess-local/package.json",
+          "count": 4,
+          "samples": [
+            {
+              "file": "packages/subprocess/subprocess-local/package.json",
+              "line": 9,
+              "match": "git"
+            },
+            {
+              "file": "packages/subprocess/subprocess-local/package.json",
+              "line": 10,
+              "match": "git"
+            }
+          ]
+        },
+        {
+          "file": "packages/subprocess/subprocess-local/src/win7/runtime-env.ts",
+          "count": 3,
+          "samples": [
+            {
+              "file": "packages/subprocess/subprocess-local/src/win7/runtime-env.ts",
+              "line": 40,
+              "match": "bash"
+            },
+            {
+              "file": "packages/subprocess/subprocess-local/src/win7/runtime-env.ts",
+              "line": 40,
+              "match": "git"
+            }
+          ]
+        },
+        {
+          "file": "packages/subprocess/subprocess-local/tests/linux-scope.spec.ts",
+          "count": 3,
+          "samples": [
+            {
+              "file": "packages/subprocess/subprocess-local/tests/linux-scope.spec.ts",
+              "line": 1087,
+              "match": "bash"
+            },
+            {
+              "file": "packages/subprocess/subprocess-local/tests/linux-scope.spec.ts",
+              "line": 1129,
+              "match": "bash"
+            }
+          ]
+        },
+        {
+          "file": "packages/subprocess/subprocess-local/tests/local.spec.ts",
+          "count": 3,
+          "samples": [
+            {
+              "file": "packages/subprocess/subprocess-local/tests/local.spec.ts",
+              "line": 40,
+              "match": "bash"
+            },
+            {
+              "file": "packages/subprocess/subprocess-local/tests/local.spec.ts",
+              "line": 47,
+              "match": "bash"
+            }
+          ]
+        },
+        {
+          "file": "packages/subprocess/subprocess-local/tests/native-containment.spec.ts",
+          "count": 3,
+          "samples": [
+            {
+              "file": "packages/subprocess/subprocess-local/tests/native-containment.spec.ts",
+              "line": 153,
+              "match": "bash"
+            },
+            {
+              "file": "packages/subprocess/subprocess-local/tests/native-containment.spec.ts",
+              "line": 178,
+              "match": "bash"
+            }
+          ]
+        },
+        {
+          "file": "packages/subprocess/subprocess-local/tests/shell-activity.spec.ts",
+          "count": 3,
+          "samples": [
+            {
+              "file": "packages/subprocess/subprocess-local/tests/shell-activity.spec.ts",
+              "line": 22,
+              "match": "bash"
+            },
+            {
+              "file": "packages/subprocess/subprocess-local/tests/shell-activity.spec.ts",
+              "line": 137,
+              "match": "bash"
+            }
+          ]
+        },
+        {
+          "file": "packages/subprocess/subprocess-local/src/index.ts",
+          "count": 1,
+          "samples": [
+            {
+              "file": "packages/subprocess/subprocess-local/src/index.ts",
+              "line": 7,
+              "match": "bash"
+            }
+          ]
+        }
+      ],
+      "hits": 266,
+      "fileCount": 19
+    },
+    {
+      "id": "bash-shell-executable",
+      "title": "bash-local shell program resolution",
+      "decision": "prefer-bundled-bash-5-3-from-mingit-2-56-1-2",
+      "policyNote": null,
+      "files": [
+        {
+          "file": "packages/shell/bash-local/tests/executor.spec.ts",
+          "count": 117,
+          "samples": [
+            {
+              "file": "packages/shell/bash-local/tests/executor.spec.ts",
+              "line": 6,
+              "match": "bash"
+            },
+            {
+              "file": "packages/shell/bash-local/tests/executor.spec.ts",
+              "line": 24,
+              "match": "bash"
+            }
+          ]
+        },
+        {
+          "file": "packages/shell/bash-local/README.md",
+          "count": 21,
+          "samples": [
+            {
+              "file": "packages/shell/bash-local/README.md",
+              "line": 6,
+              "match": "bash"
+            },
+            {
+              "file": "packages/shell/bash-local/README.md",
+              "line": 12,
+              "match": "bash"
+            }
+          ]
+        },
+        {
+          "file": "packages/shell/bash-local/README.zh.md",
+          "count": 21,
+          "samples": [
+            {
+              "file": "packages/shell/bash-local/README.zh.md",
+              "line": 6,
+              "match": "bash"
+            },
+            {
+              "file": "packages/shell/bash-local/README.zh.md",
+              "line": 12,
+              "match": "bash"
+            }
+          ]
+        },
+        {
+          "file": "packages/shell/bash-local/README.i18n.yaml",
+          "count": 19,
+          "samples": [
+            {
+              "file": "packages/shell/bash-local/README.i18n.yaml",
+              "line": 4,
+              "match": "bash"
+            },
+            {
+              "file": "packages/shell/bash-local/README.i18n.yaml",
+              "line": 8,
+              "match": "bash"
+            }
+          ]
+        },
+        {
+          "file": "packages/shell/bash-local/src/index.ts",
+          "count": 16,
+          "samples": [
+            {
+              "file": "packages/shell/bash-local/src/index.ts",
+              "line": 2,
+              "match": "bash"
+            },
+            {
+              "file": "packages/shell/bash-local/src/index.ts",
+              "line": 3,
+              "match": "bash"
+            }
+          ]
+        },
+        {
+          "file": "packages/shell/bash-local/tests/program.spec.ts",
+          "count": 5,
+          "samples": [
+            {
+              "file": "packages/shell/bash-local/tests/program.spec.ts",
+              "line": 6,
+              "match": "bash"
+            },
+            {
+              "file": "packages/shell/bash-local/tests/program.spec.ts",
+              "line": 11,
+              "match": "bash"
+            }
+          ]
+        },
+        {
+          "file": "packages/shell/bash-local/package.json",
+          "count": 3,
+          "samples": [
+            {
+              "file": "packages/shell/bash-local/package.json",
+              "line": 2,
+              "match": "bash"
+            },
+            {
+              "file": "packages/shell/bash-local/package.json",
+              "line": 3,
+              "match": "bash"
+            }
+          ]
+        }
+      ],
+      "hits": 202,
+      "fileCount": 7
+    },
+    {
+      "id": "python-primary-runtime-version",
+      "title": "Bundled CPython and scientific wheel versions from upstream primary-runtime lock",
+      "decision": "keep-upstream-cpython-3-12-14-and-locked-wheels",
+      "policyNote": "CPython 3.12.14 (python-build-standalone) and numpy 2.3.5 / pandas 3.0.1 / Pillow 12.3.0 / lxml 6.1.3 are NOT downgraded. CPython Win8 API imports (Pss*, CopyFile2, PathCch*, LoadLibraryExW flags, AddDllDirectory) are absorbed by kit C shims + app-local UCRT; OS-level unhandled imports across all four wheels are 0.",
+      "files": [
+        {
+          "file": "scripts/primary-runtime/lock.json",
+          "count": 61,
+          "samples": [
+            {
+              "file": "scripts/primary-runtime/lock.json",
+              "line": 3,
+              "match": "python"
+            },
+            {
+              "file": "scripts/primary-runtime/lock.json",
+              "line": 4,
+              "match": "python"
+            }
+          ]
+        },
+        {
+          "file": "scripts/primary-runtime/prune-python-tests.spec.ts",
+          "count": 49,
+          "samples": [
+            {
+              "file": "scripts/primary-runtime/prune-python-tests.spec.ts",
+              "line": 9,
+              "match": "python"
+            },
+            {
+              "file": "scripts/primary-runtime/prune-python-tests.spec.ts",
+              "line": 12,
+              "match": "python"
+            }
+          ]
+        },
+        {
+          "file": "scripts/primary-runtime/prepare.ts",
+          "count": 45,
+          "samples": [
+            {
+              "file": "scripts/primary-runtime/prepare.ts",
+              "line": 16,
+              "match": "python"
+            },
+            {
+              "file": "scripts/primary-runtime/prepare.ts",
+              "line": 109,
+              "match": "python"
+            }
+          ]
+        },
+        {
+          "file": "scripts/primary-runtime/smoke.py",
+          "count": 22,
+          "samples": [
+            {
+              "file": "scripts/primary-runtime/smoke.py",
+              "line": 31,
+              "match": "python"
+            },
+            {
+              "file": "scripts/primary-runtime/smoke.py",
+              "line": 31,
+              "match": "python"
+            }
+          ]
+        },
+        {
+          "file": "scripts/primary-runtime/prepare.spec.ts",
+          "count": 16,
+          "samples": [
+            {
+              "file": "scripts/primary-runtime/prepare.spec.ts",
+              "line": 12,
+              "match": "python"
+            },
+            {
+              "file": "scripts/primary-runtime/prepare.spec.ts",
+              "line": 26,
+              "match": "python"
+            }
+          ]
+        },
+        {
+          "file": "scripts/primary-runtime/prune-python-tests.ts",
+          "count": 4,
+          "samples": [
+            {
+              "file": "scripts/primary-runtime/prune-python-tests.ts",
+              "line": 30,
+              "match": "python"
+            },
+            {
+              "file": "scripts/primary-runtime/prune-python-tests.ts",
+              "line": 29,
+              "match": "numpy"
+            }
+          ]
+        }
+      ],
+      "hits": 197,
+      "fileCount": 6
+    },
+    {
+      "id": "libreoffice-office-engine",
+      "title": "Bundled LibreOffice engine (@deepseek-ai/libreoffice-kit dsoffice.exe) Office conversions",
+      "decision": "pe-patch-dsoffice-before-runtime-sealing",
+      "policyNote": null,
+      "files": [
+        {
+          "file": "packages/document/office-kit/tests/poppler.spec.ts",
+          "count": 19,
+          "samples": [
+            {
+              "file": "packages/document/office-kit/tests/poppler.spec.ts",
+              "line": 7,
+              "match": "libreoffice"
+            },
+            {
+              "file": "packages/document/office-kit/tests/poppler.spec.ts",
+              "line": 22,
+              "match": "libreoffice"
+            }
+          ]
+        },
+        {
+          "file": "packages/experimental/webworker-runtime/tests/node/node-stubs.spec.ts",
+          "count": 16,
+          "samples": [
+            {
+              "file": "packages/experimental/webworker-runtime/tests/node/node-stubs.spec.ts",
+              "line": 27,
+              "match": "libreoffice"
+            },
+            {
+              "file": "packages/experimental/webworker-runtime/tests/node/node-stubs.spec.ts",
+              "line": 27,
+              "match": "libreoffice"
+            }
+          ]
+        },
+        {
+          "file": "packages/document/tool-document/tests/tool-document.spec.ts",
+          "count": 13,
+          "samples": [
+            {
+              "file": "packages/document/tool-document/tests/tool-document.spec.ts",
+              "line": 110,
+              "match": "libreoffice"
+            },
+            {
+              "file": "packages/document/tool-document/tests/tool-document.spec.ts",
+              "line": 231,
+              "match": "libreoffice"
+            }
+          ]
+        },
+        {
+          "file": "packages/document/office-kit/src/index.ts",
+          "count": 12,
+          "samples": [
+            {
+              "file": "packages/document/office-kit/src/index.ts",
+              "line": 10,
+              "match": "libreoffice"
+            },
+            {
+              "file": "packages/document/office-kit/src/index.ts",
+              "line": 11,
+              "match": "libreoffice"
+            }
+          ]
+        },
+        {
+          "file": "packages/document/office-kit/tests/engine-package.spec.ts",
+          "count": 12,
+          "samples": [
+            {
+              "file": "packages/document/office-kit/tests/engine-package.spec.ts",
+              "line": 25,
+              "match": "libreoffice"
+            },
+            {
+              "file": "packages/document/office-kit/tests/engine-package.spec.ts",
+              "line": 31,
+              "match": "libreoffice"
+            }
+          ]
+        },
+        {
+          "file": "apps/desktop/scripts/prepare-dsh.ts",
+          "count": 8,
+          "samples": [
+            {
+              "file": "apps/desktop/scripts/prepare-dsh.ts",
+              "line": 41,
+              "match": "libreoffice"
+            },
+            {
+              "file": "apps/desktop/scripts/prepare-dsh.ts",
+              "line": 149,
+              "match": "libreoffice"
+            }
+          ]
+        },
+        {
+          "file": "packages/experimental/webworker-runtime/src/node/builtins.ts",
+          "count": 8,
+          "samples": [
+            {
+              "file": "packages/experimental/webworker-runtime/src/node/builtins.ts",
+              "line": 39,
+              "match": "libreoffice"
+            },
+            {
+              "file": "packages/experimental/webworker-runtime/src/node/builtins.ts",
+              "line": 39,
+              "match": "libreoffice"
+            }
+          ]
+        },
+        {
+          "file": "packages/document/office-kit/README.md",
+          "count": 7,
+          "samples": [
+            {
+              "file": "packages/document/office-kit/README.md",
+              "line": 47,
+              "match": "libreoffice"
+            },
+            {
+              "file": "packages/document/office-kit/README.md",
+              "line": 47,
+              "match": "libreoffice"
+            }
+          ]
+        },
+        {
+          "file": "packages/document/office-kit/README.zh.md",
+          "count": 7,
+          "samples": [
+            {
+              "file": "packages/document/office-kit/README.zh.md",
+              "line": 47,
+              "match": "libreoffice"
+            },
+            {
+              "file": "packages/document/office-kit/README.zh.md",
+              "line": 47,
+              "match": "libreoffice"
+            }
+          ]
+        },
+        {
+          "file": "packages/document/office-kit/tests/editor.spec.ts",
+          "count": 7,
+          "samples": [
+            {
+              "file": "packages/document/office-kit/tests/editor.spec.ts",
+              "line": 6,
+              "match": "libreoffice"
+            },
+            {
+              "file": "packages/document/office-kit/tests/editor.spec.ts",
+              "line": 7,
+              "match": "libreoffice"
+            }
+          ]
+        },
+        {
+          "file": "apps/desktop/scripts/runtime-file-policy.ts",
+          "count": 5,
+          "samples": [
+            {
+              "file": "apps/desktop/scripts/runtime-file-policy.ts",
+              "line": 30,
+              "match": "libreoffice"
+            },
+            {
+              "file": "apps/desktop/scripts/runtime-file-policy.ts",
+              "line": 31,
+              "match": "libreoffice"
+            }
+          ]
+        },
+        {
+          "file": "packages/document/office-kit/tests/kit-lookup.spec.ts",
+          "count": 5,
+          "samples": [
+            {
+              "file": "packages/document/office-kit/tests/kit-lookup.spec.ts",
+              "line": 12,
+              "match": "libreoffice"
+            },
+            {
+              "file": "packages/document/office-kit/tests/kit-lookup.spec.ts",
+              "line": 14,
+              "match": "libreoffice"
+            }
+          ]
+        },
+        {
+          "file": "packages/shared-texture/frame-forwarding/tests/kit-frames-native.e2e.ts",
+          "count": 5,
+          "samples": [
+            {
+              "file": "packages/shared-texture/frame-forwarding/tests/kit-frames-native.e2e.ts",
+              "line": 18,
+              "match": "libreoffice"
+            },
+            {
+              "file": "packages/shared-texture/frame-forwarding/tests/kit-frames-native.e2e.ts",
+              "line": 37,
+              "match": "libreoffice"
+            }
+          ]
+        },
+        {
+          "file": "packages/document/office-kit/tests/engine-resolver.spec.ts",
+          "count": 4,
+          "samples": [
+            {
+              "file": "packages/document/office-kit/tests/engine-resolver.spec.ts",
+              "line": 7,
+              "match": "libreoffice"
+            },
+            {
+              "file": "packages/document/office-kit/tests/engine-resolver.spec.ts",
+              "line": 9,
+              "match": "libreoffice"
+            }
+          ]
+        },
+        {
+          "file": "packages/document/office-kit/tests/operations.spec.ts",
+          "count": 4,
+          "samples": [
+            {
+              "file": "packages/document/office-kit/tests/operations.spec.ts",
+              "line": 6,
+              "match": "libreoffice"
+            },
+            {
+              "file": "packages/document/office-kit/tests/operations.spec.ts",
+              "line": 12,
+              "match": "libreoffice"
+            }
+          ]
+        },
+        {
+          "file": "packages/document/office-kit/tests/provider.spec.ts",
+          "count": 4,
+          "samples": [
+            {
+              "file": "packages/document/office-kit/tests/provider.spec.ts",
+              "line": 6,
+              "match": "libreoffice"
+            },
+            {
+              "file": "packages/document/office-kit/tests/provider.spec.ts",
+              "line": 30,
+              "match": "libreoffice"
+            }
+          ]
+        },
+        {
+          "file": "packages/experimental/webworker-runtime/src/module-proxies.ts",
+          "count": 4,
+          "samples": [
+            {
+              "file": "packages/experimental/webworker-runtime/src/module-proxies.ts",
+              "line": 66,
+              "match": "libreoffice"
+            },
+            {
+              "file": "packages/experimental/webworker-runtime/src/module-proxies.ts",
+              "line": 66,
+              "match": "libreoffice"
+            }
+          ]
+        },
+        {
+          "file": "packages/document/office-kit/src/locate.ts",
+          "count": 3,
+          "samples": [
+            {
+              "file": "packages/document/office-kit/src/locate.ts",
+              "line": 16,
+              "match": "libreoffice"
+            },
+            {
+              "file": "packages/document/office-kit/src/locate.ts",
+              "line": 47,
+              "match": "libreoffice"
+            }
+          ]
+        },
+        {
+          "file": "packages/document/office-kit/tests/anchors.spec.ts",
+          "count": 3,
+          "samples": [
+            {
+              "file": "packages/document/office-kit/tests/anchors.spec.ts",
+              "line": 13,
+              "match": "libreoffice"
+            },
+            {
+              "file": "packages/document/office-kit/tests/anchors.spec.ts",
+              "line": 16,
+              "match": "libreoffice"
+            }
+          ]
+        },
+        {
+          "file": "packages/document/tool-document/README.md",
+          "count": 3,
+          "samples": [
+            {
+              "file": "packages/document/tool-document/README.md",
+              "line": 32,
+              "match": "libreoffice"
+            },
+            {
+              "file": "packages/document/tool-document/README.md",
+              "line": 51,
+              "match": "libreoffice"
+            }
+          ]
+        },
+        {
+          "file": "packages/document/tool-document/README.zh.md",
+          "count": 3,
+          "samples": [
+            {
+              "file": "packages/document/tool-document/README.zh.md",
+              "line": 32,
+              "match": "libreoffice"
+            },
+            {
+              "file": "packages/document/tool-document/README.zh.md",
+              "line": 51,
+              "match": "libreoffice"
+            }
+          ]
+        },
+        {
+          "file": "packages/skill/skill-office/tests/progressive-loading.spec.ts",
+          "count": 3,
+          "samples": [
+            {
+              "file": "packages/skill/skill-office/tests/progressive-loading.spec.ts",
+              "line": 90,
+              "match": "dsoffice"
+            },
+            {
+              "file": "packages/skill/skill-office/tests/progressive-loading.spec.ts",
+              "line": 100,
+              "match": "dsoffice"
+            }
+          ]
+        },
+        {
+          "file": "apps/desktop/scripts/electron-builder-config.mjs",
+          "count": 2,
+          "samples": [
+            {
+              "file": "apps/desktop/scripts/electron-builder-config.mjs",
+              "line": 2,
+              "match": "libreoffice"
+            },
+            {
+              "file": "apps/desktop/scripts/electron-builder-config.mjs",
+              "line": 82,
+              "match": "libreoffice"
+            }
+          ]
+        },
+        {
+          "file": "packages/bundle/web-app/tests/document-preview.spec.ts",
+          "count": 2,
+          "samples": [
+            {
+              "file": "packages/bundle/web-app/tests/document-preview.spec.ts",
+              "line": 21,
+              "match": "libreoffice"
+            },
+            {
+              "file": "packages/bundle/web-app/tests/document-preview.spec.ts",
+              "line": 26,
+              "match": "libreoffice"
+            }
+          ]
+        },
+        {
+          "file": "packages/document/office-kit/src/types.ts",
+          "count": 2,
+          "samples": [
+            {
+              "file": "packages/document/office-kit/src/types.ts",
+              "line": 51,
+              "match": "libreoffice"
+            },
+            {
+              "file": "packages/document/office-kit/src/types.ts",
+              "line": 54,
+              "match": "libreoffice"
+            }
+          ]
+        },
+        {
+          "file": "packages/document/tool-document/src/index.ts",
+          "count": 2,
+          "samples": [
+            {
+              "file": "packages/document/tool-document/src/index.ts",
+              "line": 90,
+              "match": "libreoffice"
+            },
+            {
+              "file": "packages/document/tool-document/src/index.ts",
+              "line": 323,
+              "match": "libreoffice"
+            }
+          ]
+        },
+        {
+          "file": "packages/experimental/webworker-runtime/src/node/external_packages/libreoffice-kit.ts",
+          "count": 2,
+          "samples": [
+            {
+              "file": "packages/experimental/webworker-runtime/src/node/external_packages/libreoffice-kit.ts",
+              "line": 21,
+              "match": "libreoffice"
+            },
+            {
+              "file": "packages/experimental/webworker-runtime/src/node/external_packages/libreoffice-kit.ts",
+              "line": 31,
+              "match": "libreoffice"
+            }
+          ]
+        },
+        {
+          "file": "packages/experimental/webworker-runtime/src/node/external_packages/replaced-externals.ts",
+          "count": 2,
+          "samples": [
+            {
+              "file": "packages/experimental/webworker-runtime/src/node/external_packages/replaced-externals.ts",
+              "line": 13,
+              "match": "libreoffice"
+            },
+            {
+              "file": "packages/experimental/webworker-runtime/src/node/external_packages/replaced-externals.ts",
+              "line": 14,
+              "match": "libreoffice"
+            }
+          ]
+        },
+        {
+          "file": "apps/desktop/scripts/macos-runtime.ts",
+          "count": 1,
+          "samples": [
+            {
+              "file": "apps/desktop/scripts/macos-runtime.ts",
+              "line": 79,
+              "match": "libreoffice"
+            }
+          ]
+        },
+        {
+          "file": "packages/bundle/web-app/package.json",
+          "count": 1,
+          "samples": [
+            {
+              "file": "packages/bundle/web-app/package.json",
+              "line": 270,
+              "match": "libreoffice"
+            }
+          ]
+        },
+        {
+          "file": "packages/computer-use/app-cast/native/build.mjs",
+          "count": 1,
+          "samples": [
+            {
+              "file": "packages/computer-use/app-cast/native/build.mjs",
+              "line": 21,
+              "match": "libreoffice"
+            }
+          ]
+        },
+        {
+          "file": "packages/computer-use/app-cast/package.json",
+          "count": 1,
+          "samples": [
+            {
+              "file": "packages/computer-use/app-cast/package.json",
+              "line": 103,
+              "match": "libreoffice"
+            }
+          ]
+        },
+        {
+          "file": "packages/document/office-kit/package.json",
+          "count": 1,
+          "samples": [
+            {
+              "file": "packages/document/office-kit/package.json",
+              "line": 65,
+              "match": "libreoffice"
+            }
+          ]
+        },
+        {
+          "file": "packages/document/tool-document/src/formats.ts",
+          "count": 1,
+          "samples": [
+            {
+              "file": "packages/document/tool-document/src/formats.ts",
+              "line": 132,
+              "match": "libreoffice"
+            }
+          ]
+        },
+        {
+          "file": "packages/experimental/webworker-runtime/src/node/external_packages/libreoffice-kit-editor.ts",
+          "count": 1,
+          "samples": [
+            {
+              "file": "packages/experimental/webworker-runtime/src/node/external_packages/libreoffice-kit-editor.ts",
+              "line": 8,
+              "match": "libreoffice"
+            }
+          ]
+        },
+        {
+          "file": "packages/extensions/cordis-host-runner/src/api-catalog.ts",
+          "count": 1,
+          "samples": [
+            {
+              "file": "packages/extensions/cordis-host-runner/src/api-catalog.ts",
+              "line": 8825,
+              "match": "libreoffice"
+            }
+          ]
+        },
+        {
+          "file": "packages/shared-texture/frame-forwarding/package.json",
+          "count": 1,
+          "samples": [
+            {
+              "file": "packages/shared-texture/frame-forwarding/package.json",
+              "line": 81,
+              "match": "libreoffice"
+            }
+          ]
+        }
+      ],
+      "hits": 176,
+      "fileCount": 37
+    },
+    {
+      "id": "powershell-spawn-and-resolution",
+      "title": "PowerShell 7 resolution and bundled pwsh precedence",
+      "decision": "bundle-pwsh-7.2.24-in-install-dir",
+      "policyNote": "7.2.24 LTS is the highest PowerShell line whose .NET runtime supports Windows 7; never downgrade bash/Git/Python by analogy, and do not install MSI system-wide pwsh (single install directory).",
+      "files": [
+        {
+          "file": "packages/shell/pwsh-local/tests/executor.spec.ts",
+          "count": 40,
+          "samples": [
+            {
+              "file": "packages/shell/pwsh-local/tests/executor.spec.ts",
+              "line": 2,
+              "match": "pwsh"
+            },
+            {
+              "file": "packages/shell/pwsh-local/tests/executor.spec.ts",
+              "line": 3,
+              "match": "pwsh"
+            }
+          ]
+        },
+        {
+          "file": "packages/shell/pwsh-local/README.md",
+          "count": 28,
+          "samples": [
+            {
+              "file": "packages/shell/pwsh-local/README.md",
+              "line": 6,
+              "match": "pwsh"
+            },
+            {
+              "file": "packages/shell/pwsh-local/README.md",
+              "line": 12,
+              "match": "pwsh"
+            }
+          ]
+        },
+        {
+          "file": "packages/shell/pwsh-local/README.zh.md",
+          "count": 28,
+          "samples": [
+            {
+              "file": "packages/shell/pwsh-local/README.zh.md",
+              "line": 6,
+              "match": "pwsh"
+            },
+            {
+              "file": "packages/shell/pwsh-local/README.zh.md",
+              "line": 12,
+              "match": "pwsh"
+            }
+          ]
+        },
+        {
+          "file": "packages/shell/pwsh-local/src/index.ts",
+          "count": 25,
+          "samples": [
+            {
+              "file": "packages/shell/pwsh-local/src/index.ts",
+              "line": 5,
+              "match": "pwsh"
+            },
+            {
+              "file": "packages/shell/pwsh-local/src/index.ts",
+              "line": 20,
+              "match": "pwsh"
+            }
+          ]
+        },
+        {
+          "file": "packages/shell/pwsh-local/README.i18n.yaml",
+          "count": 20,
+          "samples": [
+            {
+              "file": "packages/shell/pwsh-local/README.i18n.yaml",
+              "line": 4,
+              "match": "pwsh"
+            },
+            {
+              "file": "packages/shell/pwsh-local/README.i18n.yaml",
+              "line": 8,
+              "match": "pwsh"
+            }
+          ]
+        },
+        {
+          "file": "packages/shell/pwsh-local/src/resolve.ts",
+          "count": 11,
+          "samples": [
+            {
+              "file": "packages/shell/pwsh-local/src/resolve.ts",
+              "line": 8,
+              "match": "pwsh"
+            },
+            {
+              "file": "packages/shell/pwsh-local/src/resolve.ts",
+              "line": 19,
+              "match": "pwsh"
+            }
+          ]
+        },
+        {
+          "file": "packages/shell/pwsh-local/tests/settings.spec.ts",
+          "count": 9,
+          "samples": [
+            {
+              "file": "packages/shell/pwsh-local/tests/settings.spec.ts",
+              "line": 28,
+              "match": "pwsh"
+            },
+            {
+              "file": "packages/shell/pwsh-local/tests/settings.spec.ts",
+              "line": 35,
+              "match": "pwsh"
+            }
+          ]
+        },
+        {
+          "file": "packages/shell/pwsh-local/tests/program.spec.ts",
+          "count": 5,
+          "samples": [
+            {
+              "file": "packages/shell/pwsh-local/tests/program.spec.ts",
+              "line": 3,
+              "match": "pwsh"
+            },
+            {
+              "file": "packages/shell/pwsh-local/tests/program.spec.ts",
+              "line": 10,
+              "match": "pwsh"
+            }
+          ]
+        },
+        {
+          "file": "packages/shell/pwsh-local/package.json",
+          "count": 2,
+          "samples": [
+            {
+              "file": "packages/shell/pwsh-local/package.json",
+              "line": 2,
+              "match": "pwsh"
+            },
+            {
+              "file": "packages/shell/pwsh-local/package.json",
+              "line": 11,
+              "match": "pwsh"
+            }
+          ]
+        }
+      ],
+      "hits": 168,
+      "fileCount": 9
+    },
+    {
+      "id": "cua-windows-win10-floor",
+      "title": "Computer Use Windows native helper hard Win10 build 19041 requirement",
+      "decision": "disable-cua-cleanly-on-win7-build",
+      "policyNote": "Measured upstream dsh-cua-windows binary on Win7: prints 'UNSUPPORTED: Windows CUA requires Windows 10 build 19041 or later' and exits -1. Hard upstream floor, not a PE import gap.",
+      "files": [
+        {
+          "file": "packages/computer-use/cua-windows/README.i18n.yaml",
+          "count": 37,
+          "samples": [
+            {
+              "file": "packages/computer-use/cua-windows/README.i18n.yaml",
+              "line": 4,
+              "match": "cua-windows"
+            },
+            {
+              "file": "packages/computer-use/cua-windows/README.i18n.yaml",
+              "line": 8,
+              "match": "cua-windows"
+            }
+          ]
+        },
+        {
+          "file": "packages/bundle/web-app/cua.patch.yml",
+          "count": 10,
+          "samples": [
+            {
+              "file": "packages/bundle/web-app/cua.patch.yml",
+              "line": 19,
+              "match": "cua-windows"
+            },
+            {
+              "file": "packages/bundle/web-app/cua.patch.yml",
+              "line": 20,
+              "match": "cua-windows"
+            }
+          ]
+        },
+        {
+          "file": "packages/computer-use/cua/src/index.ts",
+          "count": 10,
+          "samples": [
+            {
+              "file": "packages/computer-use/cua/src/index.ts",
+              "line": 592,
+              "match": "cuaEnabled"
+            },
+            {
+              "file": "packages/computer-use/cua/src/index.ts",
+              "line": 653,
+              "match": "cuaEnabled"
+            }
+          ]
+        },
+        {
+          "file": "packages/computer-use/cua-windows/src/native-runtime.ts",
+          "count": 6,
+          "samples": [
+            {
+              "file": "packages/computer-use/cua-windows/src/native-runtime.ts",
+              "line": 111,
+              "match": "cua-windows"
+            },
+            {
+              "file": "packages/computer-use/cua-windows/src/native-runtime.ts",
+              "line": 136,
+              "match": "cua-windows"
+            }
+          ]
+        },
+        {
+          "file": "packages/computer-use/cua-windows/src/native-build.ts",
+          "count": 5,
+          "samples": [
+            {
+              "file": "packages/computer-use/cua-windows/src/native-build.ts",
+              "line": 42,
+              "match": "cua-windows"
+            },
+            {
+              "file": "packages/computer-use/cua-windows/src/native-build.ts",
+              "line": 68,
+              "match": "cua-windows"
+            }
+          ]
+        },
+        {
+          "file": "packages/computer-use/cua-windows/tests/native-build.spec.ts",
+          "count": 5,
+          "samples": [
+            {
+              "file": "packages/computer-use/cua-windows/tests/native-build.spec.ts",
+              "line": 12,
+              "match": "cua-windows"
+            },
+            {
+              "file": "packages/computer-use/cua-windows/tests/native-build.spec.ts",
+              "line": 13,
+              "match": "cua-windows"
+            }
+          ]
+        },
+        {
+          "file": "packages/computer-use/cua-windows/README.md",
+          "count": 4,
+          "samples": [
+            {
+              "file": "packages/computer-use/cua-windows/README.md",
+              "line": 6,
+              "match": "cua-windows"
+            },
+            {
+              "file": "packages/computer-use/cua-windows/README.md",
+              "line": 106,
+              "match": "cua-windows"
+            }
+          ]
+        },
+        {
+          "file": "packages/computer-use/cua-windows/README.zh.md",
+          "count": 4,
+          "samples": [
+            {
+              "file": "packages/computer-use/cua-windows/README.zh.md",
+              "line": 6,
+              "match": "cua-windows"
+            },
+            {
+              "file": "packages/computer-use/cua-windows/README.zh.md",
+              "line": 106,
+              "match": "cua-windows"
+            }
+          ]
+        },
+        {
+          "file": "packages/computer-use/cua/src/client/mount.ts",
+          "count": 4,
+          "samples": [
+            {
+              "file": "packages/computer-use/cua/src/client/mount.ts",
+              "line": 61,
+              "match": "ui-cua"
+            },
+            {
+              "file": "packages/computer-use/cua/src/client/mount.ts",
+              "line": 84,
+              "match": "ui-cua"
+            }
+          ]
+        },
+        {
+          "file": "packages/computer-use/cua-windows/package.json",
+          "count": 3,
+          "samples": [
+            {
+              "file": "packages/computer-use/cua-windows/package.json",
+              "line": 2,
+              "match": "cua-windows"
+            },
+            {
+              "file": "packages/computer-use/cua-windows/package.json",
+              "line": 11,
+              "match": "cua-windows"
+            }
+          ]
+        },
+        {
+          "file": "packages/computer-use/cua-windows/src/index.ts",
+          "count": 3,
+          "samples": [
+            {
+              "file": "packages/computer-use/cua-windows/src/index.ts",
+              "line": 30,
+              "match": "cua-windows"
+            },
+            {
+              "file": "packages/computer-use/cua-windows/src/index.ts",
+              "line": 77,
+              "match": "cua-windows"
+            }
+          ]
+        },
+        {
+          "file": "packages/computer-use/cua-windows/tests/loader-composition.spec.ts",
+          "count": 3,
+          "samples": [
+            {
+              "file": "packages/computer-use/cua-windows/tests/loader-composition.spec.ts",
+              "line": 65,
+              "match": "cua-windows"
+            },
+            {
+              "file": "packages/computer-use/cua-windows/tests/loader-composition.spec.ts",
+              "line": 85,
+              "match": "cua-windows"
+            }
+          ]
+        },
+        {
+          "file": "packages/computer-use/cua/src/runtime-group.ts",
+          "count": 3,
+          "samples": [
+            {
+              "file": "packages/computer-use/cua/src/runtime-group.ts",
+              "line": 6,
+              "match": "cuaEnabled"
+            },
+            {
+              "file": "packages/computer-use/cua/src/runtime-group.ts",
+              "line": 13,
+              "match": "cuaEnabled"
+            }
+          ]
+        },
+        {
+          "file": "packages/computer-use/cua-windows/native/capture-probe/README.md",
+          "count": 2,
+          "samples": [
+            {
+              "file": "packages/computer-use/cua-windows/native/capture-probe/README.md",
+              "line": 28,
+              "match": "cua-windows"
+            },
+            {
+              "file": "packages/computer-use/cua-windows/native/capture-probe/README.md",
+              "line": 36,
+              "match": "cua-windows"
+            }
+          ]
+        },
+        {
+          "file": "packages/computer-use/cua-windows/native/capture-probe/README.zh.md",
+          "count": 2,
+          "samples": [
+            {
+              "file": "packages/computer-use/cua-windows/native/capture-probe/README.zh.md",
+              "line": 28,
+              "match": "cua-windows"
+            },
+            {
+              "file": "packages/computer-use/cua-windows/native/capture-probe/README.zh.md",
+              "line": 36,
+              "match": "cua-windows"
+            }
+          ]
+        },
+        {
+          "file": "packages/computer-use/cua-windows/native/entry/CuaWindows.csproj",
+          "count": 2,
+          "samples": [
+            {
+              "file": "packages/computer-use/cua-windows/native/entry/CuaWindows.csproj",
+              "line": 12,
+              "match": "cua-windows"
+            },
+            {
+              "file": "packages/computer-use/cua-windows/native/entry/CuaWindows.csproj",
+              "line": 12,
+              "match": "dsh-cua-windows"
+            }
+          ]
+        },
+        {
+          "file": "packages/computer-use/cua-windows/native/entry/DesktopSession.cs",
+          "count": 2,
+          "samples": [
+            {
+              "file": "packages/computer-use/cua-windows/native/entry/DesktopSession.cs",
+              "line": 42,
+              "match": "cua-windows"
+            },
+            {
+              "file": "packages/computer-use/cua-windows/native/entry/DesktopSession.cs",
+              "line": 42,
+              "match": "dsh-cua-windows"
+            }
+          ]
+        },
+        {
+          "file": "packages/computer-use/cua-windows/native/entry/NativeExceptionLog.cs",
+          "count": 2,
+          "samples": [
+            {
+              "file": "packages/computer-use/cua-windows/native/entry/NativeExceptionLog.cs",
+              "line": 9,
+              "match": "cua-windows"
+            },
+            {
+              "file": "packages/computer-use/cua-windows/native/entry/NativeExceptionLog.cs",
+              "line": 9,
+              "match": "dsh-cua-windows"
+            }
+          ]
+        },
+        {
+          "file": "packages/computer-use/cua-windows/src/windows-host.ts",
+          "count": 2,
+          "samples": [
+            {
+              "file": "packages/computer-use/cua-windows/src/windows-host.ts",
+              "line": 82,
+              "match": "cua-windows"
+            },
+            {
+              "file": "packages/computer-use/cua-windows/src/windows-host.ts",
+              "line": 82,
+              "match": "dsh-cua-windows"
+            }
+          ]
+        },
+        {
+          "file": "packages/computer-use/cua/src/client/native-provider.ts",
+          "count": 2,
+          "samples": [
+            {
+              "file": "packages/computer-use/cua/src/client/native-provider.ts",
+              "line": 11,
+              "match": "cua-windows"
+            },
+            {
+              "file": "packages/computer-use/cua/src/client/native-provider.ts",
+              "line": 11,
+              "match": "dsh-cua-windows"
+            }
+          ]
+        },
+        {
+          "file": "packages/computer-use/cua-windows/native/capture-probe/README.i18n.yaml",
+          "count": 1,
+          "samples": [
+            {
+              "file": "packages/computer-use/cua-windows/native/capture-probe/README.i18n.yaml",
+              "line": 4,
+              "match": "cua-windows"
+            }
+          ]
+        },
+        {
+          "file": "packages/computer-use/cua-windows/tests/native-runtime.spec.ts",
+          "count": 1,
+          "samples": [
+            {
+              "file": "packages/computer-use/cua-windows/tests/native-runtime.spec.ts",
+              "line": 33,
+              "match": "cua-windows"
+            }
+          ]
+        },
+        {
+          "file": "packages/computer-use/cua/src/application-access.ts",
+          "count": 1,
+          "samples": [
+            {
+              "file": "packages/computer-use/cua/src/application-access.ts",
+              "line": 215,
+              "match": "ui-cua"
+            }
+          ]
+        },
+        {
+          "file": "packages/computer-use/cua/src/client/PermissionPanel.tsx",
+          "count": 1,
+          "samples": [
+            {
+              "file": "packages/computer-use/cua/src/client/PermissionPanel.tsx",
+              "line": 19,
+              "match": "ui-cua"
+            }
+          ]
+        }
+      ],
+      "hits": 115,
+      "fileCount": 24
+    },
+    {
+      "id": "interactive-terminal-conpty",
+      "title": "Interactive terminal allocation and node-pty ConPTY dependency",
+      "decision": "pipe-terminal-on-pre-win10-kernels",
+      "policyNote": "ConPTY needs Win10 kernel condrv.sys driver (cannot be emulated in user mode). Pre-Win10 kernels use PipeTerminalHandle; Windows 10+ keeps upstream node-pty ConPTY unchanged.",
+      "files": [
+        {
+          "file": "packages/subprocess/subprocess-local/tests/local.spec.ts",
+          "count": 21,
+          "samples": [
+            {
+              "file": "packages/subprocess/subprocess-local/tests/local.spec.ts",
+              "line": 298,
+              "match": "spawnTerminal"
+            },
+            {
+              "file": "packages/subprocess/subprocess-local/tests/local.spec.ts",
+              "line": 299,
+              "match": "spawnTerminal"
+            }
+          ]
+        },
+        {
+          "file": "packages/subprocess/subprocess-local/README.md",
+          "count": 13,
+          "samples": [
+            {
+              "file": "packages/subprocess/subprocess-local/README.md",
+              "line": 58,
+              "match": "spawnTerminal"
+            },
+            {
+              "file": "packages/subprocess/subprocess-local/README.md",
+              "line": 151,
+              "match": "spawnTerminal"
+            }
+          ]
+        },
+        {
+          "file": "packages/subprocess/subprocess-local/README.zh.md",
+          "count": 13,
+          "samples": [
+            {
+              "file": "packages/subprocess/subprocess-local/README.zh.md",
+              "line": 58,
+              "match": "spawnTerminal"
+            },
+            {
+              "file": "packages/subprocess/subprocess-local/README.zh.md",
+              "line": 151,
+              "match": "spawnTerminal"
+            }
+          ]
+        },
+        {
+          "file": "packages/subprocess/subprocess-local/src/terminal.ts",
+          "count": 11,
+          "samples": [
+            {
+              "file": "packages/subprocess/subprocess-local/src/terminal.ts",
+              "line": 1,
+              "match": "node-pty"
+            },
+            {
+              "file": "packages/subprocess/subprocess-local/src/terminal.ts",
+              "line": 6,
+              "match": "node-pty"
+            }
+          ]
+        },
+        {
+          "file": "packages/terminal/terminal-bash/tests/index.spec.ts",
+          "count": 11,
+          "samples": [
+            {
+              "file": "packages/terminal/terminal-bash/tests/index.spec.ts",
+              "line": 92,
+              "match": "spawnTerminal"
+            },
+            {
+              "file": "packages/terminal/terminal-bash/tests/index.spec.ts",
+              "line": 150,
+              "match": "spawnTerminal"
+            }
+          ]
+        },
+        {
+          "file": "packages/subprocess/subprocess-local/src/index.ts",
+          "count": 9,
+          "samples": [
+            {
+              "file": "packages/subprocess/subprocess-local/src/index.ts",
+              "line": 305,
+              "match": "spawnTerminal"
+            },
+            {
+              "file": "packages/subprocess/subprocess-local/src/index.ts",
+              "line": 17,
+              "match": "node-pty"
+            }
+          ]
+        },
+        {
+          "file": "packages/subprocess/subprocess-local/tests/terminal.spec.ts",
+          "count": 6,
+          "samples": [
+            {
+              "file": "packages/subprocess/subprocess-local/tests/terminal.spec.ts",
+              "line": 2,
+              "match": "node-pty"
+            },
+            {
+              "file": "packages/subprocess/subprocess-local/tests/terminal.spec.ts",
+              "line": 355,
+              "match": "node-pty"
+            }
+          ]
+        },
+        {
+          "file": "packages/terminal/terminal-bash/src/index.ts",
+          "count": 3,
+          "samples": [
+            {
+              "file": "packages/terminal/terminal-bash/src/index.ts",
+              "line": 193,
+              "match": "spawnTerminal"
+            },
+            {
+              "file": "packages/terminal/terminal-bash/src/index.ts",
+              "line": 195,
+              "match": "spawnTerminal"
+            }
+          ]
+        },
+        {
+          "file": "packages/subprocess/subprocess-local/scripts/ensure-spawn-helper.mjs",
+          "count": 2,
+          "samples": [
+            {
+              "file": "packages/subprocess/subprocess-local/scripts/ensure-spawn-helper.mjs",
+              "line": 1,
+              "match": "node-pty"
+            },
+            {
+              "file": "packages/subprocess/subprocess-local/scripts/ensure-spawn-helper.mjs",
+              "line": 7,
+              "match": "node-pty"
+            }
+          ]
+        },
+        {
+          "file": "packages/subprocess/subprocess-local/package.json",
+          "count": 1,
+          "samples": [
+            {
+              "file": "packages/subprocess/subprocess-local/package.json",
+              "line": 58,
+              "match": "node-pty"
+            }
+          ]
+        },
+        {
+          "file": "packages/subprocess/subprocess-local/src/win7/pipe-terminal.ts",
+          "count": 1,
+          "samples": [
+            {
+              "file": "packages/subprocess/subprocess-local/src/win7/pipe-terminal.ts",
+              "line": 5,
+              "match": "node-pty"
+            }
+          ]
+        },
+        {
+          "file": "packages/subprocess/subprocess-local/tests/fixtures/process-exit-host.ts",
+          "count": 1,
+          "samples": [
+            {
+              "file": "packages/subprocess/subprocess-local/tests/fixtures/process-exit-host.ts",
+              "line": 49,
+              "match": "spawnTerminal"
+            }
+          ]
+        },
+        {
+          "file": "packages/subprocess/subprocess-local/tests/native-containment.spec.ts",
+          "count": 1,
+          "samples": [
+            {
+              "file": "packages/subprocess/subprocess-local/tests/native-containment.spec.ts",
+              "line": 254,
+              "match": "spawnTerminal"
+            }
+          ]
+        },
+        {
+          "file": "packages/subprocess/subprocess-local/tests/shell-activity.spec.ts",
+          "count": 1,
+          "samples": [
+            {
+              "file": "packages/subprocess/subprocess-local/tests/shell-activity.spec.ts",
+              "line": 26,
+              "match": "spawnTerminal"
+            }
+          ]
+        },
+        {
+          "file": "packages/terminal/terminal-bash/src/sanitize.ts",
+          "count": 1,
+          "samples": [
+            {
+              "file": "packages/terminal/terminal-bash/src/sanitize.ts",
+              "line": 34,
+              "match": "node-pty"
+            }
+          ]
+        },
+        {
+          "file": "packages/terminal/terminal-bash/tests/local.spec.ts",
+          "count": 1,
+          "samples": [
+            {
+              "file": "packages/terminal/terminal-bash/tests/local.spec.ts",
+              "line": 141,
+              "match": "node-pty"
+            }
+          ]
+        }
+      ],
+      "hits": 96,
+      "fileCount": 16
+    },
+    {
+      "id": "nsis-protocol-and-uninstall-cleanup",
+      "title": "NSIS protocol key and uninstall cleanup script interpreter",
+      "decision": "protocol-dsh-win7-and-bundled-pwsh-uninstall-with-fallback",
+      "policyNote": null,
+      "files": [
+        {
+          "file": "apps/desktop/installer/uninstall-report.h",
+          "count": 51,
+          "samples": [
+            {
+              "file": "apps/desktop/installer/uninstall-report.h",
+              "line": 1,
+              "match": "uninstall"
+            },
+            {
+              "file": "apps/desktop/installer/uninstall-report.h",
+              "line": 4,
+              "match": "uninstall"
+            }
+          ]
+        },
+        {
+          "file": "apps/desktop/scripts/windows-directory-installer.mjs",
+          "count": 18,
+          "samples": [
+            {
+              "file": "apps/desktop/scripts/windows-directory-installer.mjs",
+              "line": 95,
+              "match": "DSH_WIN7_COMPAT"
+            },
+            {
+              "file": "apps/desktop/scripts/windows-directory-installer.mjs",
+              "line": 95,
+              "match": "DSH_WIN7_COMPAT"
+            }
+          ]
+        },
+        {
+          "file": "apps/desktop/installer/uninstall.nsh",
+          "count": 12,
+          "samples": [
+            {
+              "file": "apps/desktop/installer/uninstall.nsh",
+              "line": 148,
+              "match": "DSH_PROTOCOL_KEY"
+            },
+            {
+              "file": "apps/desktop/installer/uninstall.nsh",
+              "line": 150,
+              "match": "DSH_PROTOCOL_KEY"
+            }
+          ]
+        },
+        {
+          "file": "apps/desktop/installer/window-frame.cpp",
+          "count": 4,
+          "samples": [
+            {
+              "file": "apps/desktop/installer/window-frame.cpp",
+              "line": 43,
+              "match": "uninstall"
+            },
+            {
+              "file": "apps/desktop/installer/window-frame.cpp",
+              "line": 44,
+              "match": "uninstall"
+            }
+          ]
+        },
+        {
+          "file": "apps/desktop/installer/locales/en_US.json",
+          "count": 3,
+          "samples": [
+            {
+              "file": "apps/desktop/installer/locales/en_US.json",
+              "line": 40,
+              "match": "uninstall"
+            },
+            {
+              "file": "apps/desktop/installer/locales/en_US.json",
+              "line": 49,
+              "match": "uninstall"
+            }
+          ]
+        },
+        {
+          "file": "apps/desktop/installer/locales/de_DE.json",
+          "count": 1,
+          "samples": [
+            {
+              "file": "apps/desktop/installer/locales/de_DE.json",
+              "line": 49,
+              "match": "uninstall"
+            }
+          ]
+        },
+        {
+          "file": "apps/desktop/installer/locales/es_ES.json",
+          "count": 1,
+          "samples": [
+            {
+              "file": "apps/desktop/installer/locales/es_ES.json",
+              "line": 49,
+              "match": "uninstall"
+            }
+          ]
+        },
+        {
+          "file": "apps/desktop/installer/locales/fr_FR.json",
+          "count": 1,
+          "samples": [
+            {
+              "file": "apps/desktop/installer/locales/fr_FR.json",
+              "line": 49,
+              "match": "uninstall"
+            }
+          ]
+        },
+        {
+          "file": "apps/desktop/installer/locales/ja_JP.json",
+          "count": 1,
+          "samples": [
+            {
+              "file": "apps/desktop/installer/locales/ja_JP.json",
+              "line": 49,
+              "match": "uninstall"
+            }
+          ]
+        },
+        {
+          "file": "apps/desktop/installer/locales/pt_BR.json",
+          "count": 1,
+          "samples": [
+            {
+              "file": "apps/desktop/installer/locales/pt_BR.json",
+              "line": 49,
+              "match": "uninstall"
+            }
+          ]
+        },
+        {
+          "file": "apps/desktop/installer/locales/ru_RU.json",
+          "count": 1,
+          "samples": [
+            {
+              "file": "apps/desktop/installer/locales/ru_RU.json",
+              "line": 49,
+              "match": "uninstall"
+            }
+          ]
+        },
+        {
+          "file": "apps/desktop/installer/locales/zh_CN.json",
+          "count": 1,
+          "samples": [
+            {
+              "file": "apps/desktop/installer/locales/zh_CN.json",
+              "line": 49,
+              "match": "uninstall"
+            }
+          ]
+        },
+        {
+          "file": "apps/desktop/installer/uninstall-data.h",
+          "count": 1,
+          "samples": [
+            {
+              "file": "apps/desktop/installer/uninstall-data.h",
+              "line": 7,
+              "match": "uninstall"
+            }
+          ]
+        }
+      ],
+      "hits": 96,
+      "fileCount": 13
+    },
+    {
+      "id": "desktop-auto-update-feed",
+      "title": "Official desktop auto-update coordinator",
+      "decision": "disable-official-auto-update-for-win7-build",
+      "policyNote": "An upstream update would overwrite Win7-patched binaries with stock Win10-only Electron/DSH. Updates to Win7 build are delivered only as new patch-project releases.",
+      "files": [
+        {
+          "file": "apps/desktop/src/update-coordinator.ts",
+          "count": 84,
+          "samples": [
+            {
+              "file": "apps/desktop/src/update-coordinator.ts",
+              "line": 56,
+              "match": "enabled"
+            },
+            {
+              "file": "apps/desktop/src/update-coordinator.ts",
+              "line": 67,
+              "match": "enabled"
+            }
+          ]
+        }
+      ],
+      "hits": 84,
+      "fileCount": 1
+    },
+    {
+      "id": "win32-api-import-gaps-in-native-code",
+      "title": "Win32 C/C++ and native addon API usage relying on kit/PE rewriting rather than downgrades",
+      "decision": "absorb-api-gaps-in-win7fixups-and-pe-pass",
+      "policyNote": null,
+      "files": [
+        {
+          "file": "packages/subprocess/win32-process/src/process.ts",
+          "count": 9,
+          "samples": [
+            {
+              "file": "packages/subprocess/win32-process/src/process.ts",
+              "line": 48,
+              "match": "CreateProcess"
+            },
+            {
+              "file": "packages/subprocess/win32-process/src/process.ts",
+              "line": 73,
+              "match": "CreateProcess"
+            }
+          ]
+        },
+        {
+          "file": "packages/subprocess/win32-process/README.md",
+          "count": 5,
+          "samples": [
+            {
+              "file": "packages/subprocess/win32-process/README.md",
+              "line": 28,
+              "match": "CreateProcess"
+            },
+            {
+              "file": "packages/subprocess/win32-process/README.md",
+              "line": 31,
+              "match": "CreateProcess"
+            }
+          ]
+        },
+        {
+          "file": "packages/subprocess/win32-process/README.zh.md",
+          "count": 5,
+          "samples": [
+            {
+              "file": "packages/subprocess/win32-process/README.zh.md",
+              "line": 28,
+              "match": "CreateProcess"
+            },
+            {
+              "file": "packages/subprocess/win32-process/README.zh.md",
+              "line": 31,
+              "match": "CreateProcess"
+            }
+          ]
+        },
+        {
+          "file": "packages/subprocess/win32-process/tests/process-failure-paths.spec.ts",
+          "count": 5,
+          "samples": [
+            {
+              "file": "packages/subprocess/win32-process/tests/process-failure-paths.spec.ts",
+              "line": 24,
+              "match": "CreateProcess"
+            },
+            {
+              "file": "packages/subprocess/win32-process/tests/process-failure-paths.spec.ts",
+              "line": 51,
+              "match": "CreateProcess"
+            }
+          ]
+        },
+        {
+          "file": "packages/subprocess/win32-process/tests/process.spec.ts",
+          "count": 4,
+          "samples": [
+            {
+              "file": "packages/subprocess/win32-process/tests/process.spec.ts",
+              "line": 153,
+              "match": "CreateProcess"
+            },
+            {
+              "file": "packages/subprocess/win32-process/tests/process.spec.ts",
+              "line": 170,
+              "match": "CreateProcess"
+            }
+          ]
+        },
+        {
+          "file": "packages/subprocess/win32-process/src/ffi.ts",
+          "count": 3,
+          "samples": [
+            {
+              "file": "packages/subprocess/win32-process/src/ffi.ts",
+              "line": 246,
+              "match": "CreateProcess"
+            },
+            {
+              "file": "packages/subprocess/win32-process/src/ffi.ts",
+              "line": 287,
+              "match": "CreateProcess"
+            }
+          ]
+        },
+        {
+          "file": "packages/subprocess/subprocess-local/tests/spawn-runner.spec.ts",
+          "count": 2,
+          "samples": [
+            {
+              "file": "packages/subprocess/subprocess-local/tests/spawn-runner.spec.ts",
+              "line": 665,
+              "match": "CreateProcess"
+            },
+            {
+              "file": "packages/subprocess/subprocess-local/tests/spawn-runner.spec.ts",
+              "line": 765,
+              "match": "CreateProcess"
+            }
+          ]
+        },
+        {
+          "file": "packages/subprocess/win32-process/src/abi.ts",
+          "count": 2,
+          "samples": [
+            {
+              "file": "packages/subprocess/win32-process/src/abi.ts",
+              "line": 15,
+              "match": "CreateProcess"
+            },
+            {
+              "file": "packages/subprocess/win32-process/src/abi.ts",
+              "line": 17,
+              "match": "CreateProcess"
+            }
+          ]
+        },
+        {
+          "file": "packages/subprocess/win32-process/tests/ordinary-process.spec.ts",
+          "count": 2,
+          "samples": [
+            {
+              "file": "packages/subprocess/win32-process/tests/ordinary-process.spec.ts",
+              "line": 172,
+              "match": "CreateProcess"
+            },
+            {
+              "file": "packages/subprocess/win32-process/tests/ordinary-process.spec.ts",
+              "line": 180,
+              "match": "CreateProcess"
+            }
+          ]
+        },
+        {
+          "file": "packages/util/native-command/tests/file-applications.spec.ts",
+          "count": 2,
+          "samples": [
+            {
+              "file": "packages/util/native-command/tests/file-applications.spec.ts",
+              "line": 140,
+              "match": "CreateProcess"
+            },
+            {
+              "file": "packages/util/native-command/tests/file-applications.spec.ts",
+              "line": 152,
+              "match": "CreateProcess"
+            }
+          ]
+        },
+        {
+          "file": "packages/subprocess/subprocess-local/src/runner-launch.ts",
+          "count": 1,
+          "samples": [
+            {
+              "file": "packages/subprocess/subprocess-local/src/runner-launch.ts",
+              "line": 250,
+              "match": "CreateProcess"
+            }
+          ]
+        },
+        {
+          "file": "packages/subprocess/subprocess-local/src/spawn-runner.ts",
+          "count": 1,
+          "samples": [
+            {
+              "file": "packages/subprocess/subprocess-local/src/spawn-runner.ts",
+              "line": 322,
+              "match": "CreateProcess"
+            }
+          ]
+        },
+        {
+          "file": "packages/subprocess/win32-process/src/control-stdio.ts",
+          "count": 1,
+          "samples": [
+            {
+              "file": "packages/subprocess/win32-process/src/control-stdio.ts",
+              "line": 24,
+              "match": "CreateProcess"
+            }
+          ]
+        },
+        {
+          "file": "packages/subprocess/win32-process/tests/quote.spec.ts",
+          "count": 1,
+          "samples": [
+            {
+              "file": "packages/subprocess/win32-process/tests/quote.spec.ts",
+              "line": 22,
+              "match": "CreateProcess"
+            }
+          ]
+        },
+        {
+          "file": "packages/util/native-command/src/file-applications-windows.ts",
+          "count": 1,
+          "samples": [
+            {
+              "file": "packages/util/native-command/src/file-applications-windows.ts",
+              "line": 274,
+              "match": "CreateProcess"
+            }
+          ]
+        }
+      ],
+      "hits": 44,
+      "fileCount": 15
+    },
+    {
+      "id": "native-helper-msvc-toolchain",
+      "title": "MSVC toolchain selection for native helpers and x86 NSIS window-frame DLL",
+      "decision": "pin-vs2022-msvc-with-yy-thunks-x86-link",
+      "policyNote": null,
+      "files": [
+        {
+          "file": "apps/desktop/scripts/native-package-builds.mjs",
+          "count": 14,
+          "samples": [
+            {
+              "file": "apps/desktop/scripts/native-package-builds.mjs",
+              "line": 91,
+              "match": "vswhere"
+            },
+            {
+              "file": "apps/desktop/scripts/native-package-builds.mjs",
+              "line": 3,
+              "match": "vcvars"
+            }
+          ]
+        },
+        {
+          "file": "apps/desktop/scripts/prepare-windows-installer.ps1",
+          "count": 14,
+          "samples": [
+            {
+              "file": "apps/desktop/scripts/prepare-windows-installer.ps1",
+              "line": 11,
+              "match": "vswhere"
+            },
+            {
+              "file": "apps/desktop/scripts/prepare-windows-installer.ps1",
+              "line": 11,
+              "match": "vswhere"
+            }
+          ]
+        }
+      ],
+      "hits": 28,
+      "fileCount": 2
+    },
+    {
+      "id": "entry-process-bootstrap",
+      "title": "Process-level bundled environment bootstrap at application entry points",
+      "decision": "bootstrap-at-main-cli-and-desktop-host-entry",
+      "policyNote": null,
+      "files": [
+        {
+          "file": "apps/cli/src/win7-cli-env.ts",
+          "count": 3,
+          "samples": [
+            {
+              "file": "apps/cli/src/win7-cli-env.ts",
+              "line": 6,
+              "match": "bootstrapWin7ProcessEnv"
+            },
+            {
+              "file": "apps/cli/src/win7-cli-env.ts",
+              "line": 13,
+              "match": "bootstrapWin7ProcessEnv"
+            }
+          ]
+        },
+        {
+          "file": "apps/cli/src/win7-process-env.ts",
+          "count": 3,
+          "samples": [
+            {
+              "file": "apps/cli/src/win7-process-env.ts",
+              "line": 36,
+              "match": "bootstrapWin7ProcessEnv"
+            },
+            {
+              "file": "apps/cli/src/win7-process-env.ts",
+              "line": 55,
+              "match": "process.env.PATH"
+            }
+          ]
+        },
+        {
+          "file": "apps/desktop-host/src/cli.ts",
+          "count": 3,
+          "samples": [
+            {
+              "file": "apps/desktop-host/src/cli.ts",
+              "line": 4,
+              "match": "bootstrapWin7ProcessEnv"
+            },
+            {
+              "file": "apps/desktop-host/src/cli.ts",
+              "line": 23,
+              "match": "bootstrapWin7ProcessEnv"
+            }
+          ]
+        },
+        {
+          "file": "apps/desktop-host/src/index.ts",
+          "count": 3,
+          "samples": [
+            {
+              "file": "apps/desktop-host/src/index.ts",
+              "line": 4,
+              "match": "bootstrapWin7ProcessEnv"
+            },
+            {
+              "file": "apps/desktop-host/src/index.ts",
+              "line": 25,
+              "match": "bootstrapWin7ProcessEnv"
+            }
+          ]
+        },
+        {
+          "file": "apps/desktop-host/src/win7-process-env.ts",
+          "count": 3,
+          "samples": [
+            {
+              "file": "apps/desktop-host/src/win7-process-env.ts",
+              "line": 36,
+              "match": "bootstrapWin7ProcessEnv"
+            },
+            {
+              "file": "apps/desktop-host/src/win7-process-env.ts",
+              "line": 55,
+              "match": "process.env.PATH"
+            }
+          ]
+        },
+        {
+          "file": "apps/cli/src/bin.ts",
+          "count": 2,
+          "samples": [
+            {
+              "file": "apps/cli/src/bin.ts",
+              "line": 10,
+              "match": "initWin7CliEnv"
+            },
+            {
+              "file": "apps/cli/src/bin.ts",
+              "line": 28,
+              "match": "initWin7CliEnv"
+            }
+          ]
+        },
+        {
+          "file": "apps/desktop/src/main.ts",
+          "count": 2,
+          "samples": [
+            {
+              "file": "apps/desktop/src/main.ts",
+              "line": 3,
+              "match": "initDesktopWin7Env"
+            },
+            {
+              "file": "apps/desktop/src/main.ts",
+              "line": 79,
+              "match": "initDesktopWin7Env"
+            }
+          ]
+        }
+      ],
+      "hits": 19,
+      "fileCount": 7
+    },
+    {
+      "id": "powershell-telemetry-and-file-app-helpers",
+      "title": "Telemetry OS query and native file-application PowerShell helpers",
+      "decision": "ps2-safe-wmi-com-query-and-bundled-pwsh",
+      "policyNote": null,
+      "files": [
+        {
+          "file": "packages/util/native-command/src/file-applications-windows.ts",
+          "count": 4,
+          "samples": [
+            {
+              "file": "packages/util/native-command/src/file-applications-windows.ts",
+              "line": 9,
+              "match": "powershell"
+            },
+            {
+              "file": "packages/util/native-command/src/file-applications-windows.ts",
+              "line": 6,
+              "match": "pwsh"
+            }
+          ]
+        },
+        {
+          "file": "apps/desktop/src/command-manager-entry.ts",
+          "count": 3,
+          "samples": [
+            {
+              "file": "apps/desktop/src/command-manager-entry.ts",
+              "line": 37,
+              "match": "powershell"
+            },
+            {
+              "file": "apps/desktop/src/command-manager-entry.ts",
+              "line": 36,
+              "match": "pwsh"
+            }
+          ]
+        },
+        {
+          "file": "packages/telemetry/host-environment/src/environment.ts",
+          "count": 3,
+          "samples": [
+            {
+              "file": "packages/telemetry/host-environment/src/environment.ts",
+              "line": 107,
+              "match": "powershell"
+            },
+            {
+              "file": "packages/telemetry/host-environment/src/environment.ts",
+              "line": 44,
+              "match": "OSVersion"
+            }
+          ]
+        },
+        {
+          "file": "packages/util/native-command/tests/file-applications-windows.spec.ts",
+          "count": 3,
+          "samples": [
+            {
+              "file": "packages/util/native-command/tests/file-applications-windows.spec.ts",
+              "line": 40,
+              "match": "powershell"
+            },
+            {
+              "file": "packages/util/native-command/tests/file-applications-windows.spec.ts",
+              "line": 46,
+              "match": "powershell"
+            }
+          ]
+        },
+        {
+          "file": "packages/util/native-command/tests/file-applications.spec.ts",
+          "count": 2,
+          "samples": [
+            {
+              "file": "packages/util/native-command/tests/file-applications.spec.ts",
+              "line": 134,
+              "match": "powershell"
+            },
+            {
+              "file": "packages/util/native-command/tests/file-applications.spec.ts",
+              "line": 155,
+              "match": "powershell"
+            }
+          ]
+        },
+        {
+          "file": "packages/api/workspace-controller/src/default-directory.ts",
+          "count": 1,
+          "samples": [
+            {
+              "file": "packages/api/workspace-controller/src/default-directory.ts",
+              "line": 56,
+              "match": "powershell"
+            }
+          ]
+        },
+        {
+          "file": "packages/api/workspace-controller/tests/default-directory.host.spec.ts",
+          "count": 1,
+          "samples": [
+            {
+              "file": "packages/api/workspace-controller/tests/default-directory.host.spec.ts",
+              "line": 8,
+              "match": "powershell"
+            }
+          ]
+        },
+        {
+          "file": "packages/telemetry/host-environment/tests/environment.spec.ts",
+          "count": 1,
+          "samples": [
+            {
+              "file": "packages/telemetry/host-environment/tests/environment.spec.ts",
+              "line": 43,
+              "match": "powershell"
+            }
+          ]
+        }
+      ],
+      "hits": 18,
+      "fileCount": 8
+    },
+    {
+      "id": "runtime-and-dsh-preparation-sealing",
+      "title": "Runtime and dsh tree preparation, runtime descriptor hashing and smoke order",
+      "decision": "win7-pe-apply-before-manifest-and-descriptor-hashes",
+      "policyNote": null,
+      "files": [
+        {
+          "file": "apps/desktop/scripts/prepare-dsh.ts",
+          "count": 8,
+          "samples": [
+            {
+              "file": "apps/desktop/scripts/prepare-dsh.ts",
+              "line": 24,
+              "match": "prepareRuntimeManifests"
+            },
+            {
+              "file": "apps/desktop/scripts/prepare-dsh.ts",
+              "line": 204,
+              "match": "prepareRuntimeManifests"
+            }
+          ]
+        },
+        {
+          "file": "apps/desktop/scripts/prepare-primary-runtime.ts",
+          "count": 5,
+          "samples": [
+            {
+              "file": "apps/desktop/scripts/prepare-primary-runtime.ts",
+              "line": 6,
+              "match": "preparePrimaryRuntime"
+            },
+            {
+              "file": "apps/desktop/scripts/prepare-primary-runtime.ts",
+              "line": 16,
+              "match": "preparePrimaryRuntime"
+            }
+          ]
+        },
+        {
+          "file": "apps/desktop/scripts/prepare-runtime.ts",
+          "count": 5,
+          "samples": [
+            {
+              "file": "apps/desktop/scripts/prepare-runtime.ts",
+              "line": 13,
+              "match": "preparePrimaryRuntime"
+            },
+            {
+              "file": "apps/desktop/scripts/prepare-runtime.ts",
+              "line": 65,
+              "match": "preparePrimaryRuntime"
+            }
+          ]
+        }
+      ],
+      "hits": 18,
+      "fileCount": 3
+    },
+    {
+      "id": "electron-packaging-identity-and-unpack",
+      "title": "electron-builder product identity, extra resources/files, beforePack/afterPack hooks",
+      "decision": "distinct-win7-appid-productname-and-kit-bundle",
+      "policyNote": null,
+      "files": [
+        {
+          "file": "apps/desktop/scripts/electron-builder-config.mjs",
+          "count": 9,
+          "samples": [
+            {
+              "file": "apps/desktop/scripts/electron-builder-config.mjs",
+              "line": 128,
+              "match": "productName"
+            },
+            {
+              "file": "apps/desktop/scripts/electron-builder-config.mjs",
+              "line": 130,
+              "match": "productName"
+            }
+          ]
+        }
+      ],
+      "hits": 9,
+      "fileCount": 1
+    },
+    {
+      "id": "powershell-encoding-preamble",
+      "title": "UTF-8 encoding preamble compatible with Windows PowerShell 2.0/5.x and PowerShell 7",
+      "decision": "getencoding-65001-instead-of-utf8encoding-ctor",
+      "policyNote": null,
+      "files": [
+        {
+          "file": "packages/shell/pwsh-local/src/index.ts",
+          "count": 4,
+          "samples": [
+            {
+              "file": "packages/shell/pwsh-local/src/index.ts",
+              "line": 41,
+              "match": "GetEncoding(65001)"
+            },
+            {
+              "file": "packages/shell/pwsh-local/src/index.ts",
+              "line": 41,
+              "match": "OutputEncoding"
+            }
+          ]
+        },
+        {
+          "file": "packages/api/workspace-controller/src/default-directory.ts",
+          "count": 2,
+          "samples": [
+            {
+              "file": "packages/api/workspace-controller/src/default-directory.ts",
+              "line": 58,
+              "match": "GetEncoding(65001)"
+            },
+            {
+              "file": "packages/api/workspace-controller/src/default-directory.ts",
+              "line": 58,
+              "match": "OutputEncoding"
+            }
+          ]
+        },
+        {
+          "file": "packages/shell/pwsh-local/tests/executor.spec.ts",
+          "count": 2,
+          "samples": [
+            {
+              "file": "packages/shell/pwsh-local/tests/executor.spec.ts",
+              "line": 243,
+              "match": "OutputEncoding"
+            },
+            {
+              "file": "packages/shell/pwsh-local/tests/executor.spec.ts",
+              "line": 244,
+              "match": "OutputEncoding"
+            }
+          ]
+        }
+      ],
+      "hits": 8,
+      "fileCount": 3
+    },
+    {
+      "id": "node-primary-runtime-version",
+      "title": "Bundled Node runtime version from upstream primary-runtime lock",
+      "decision": "keep-upstream-node-24.22.3-no-downgrade",
+      "policyNote": "User requirement: never downgrade runtimes for compatibility. Node 24.22.3 (sha256-pinned) is PE-patched via win7 apply before smoke; Electron 44.11.5 embeds the exact same Node 24.22.3.",
+      "files": [
+        {
+          "file": "scripts/primary-runtime/lock.json",
+          "count": 6,
+          "samples": [
+            {
+              "file": "scripts/primary-runtime/lock.json",
+              "line": 8,
+              "match": "nodeSha256"
+            },
+            {
+              "file": "scripts/primary-runtime/lock.json",
+              "line": 32,
+              "match": "nodeSha256"
+            }
+          ]
+        },
+        {
+          "file": "scripts/primary-runtime/prepare.ts",
+          "count": 2,
+          "samples": [
+            {
+              "file": "scripts/primary-runtime/prepare.ts",
+              "line": 94,
+              "match": "nodeSha256"
+            },
+            {
+              "file": "scripts/primary-runtime/prepare.ts",
+              "line": 93,
+              "match": "node-v"
+            }
+          ]
+        }
+      ],
+      "hits": 8,
+      "fileCount": 2
+    },
+    {
+      "id": "nsis-frame-dwm-and-classic-theme",
+      "title": "NSIS custom window frame DWM composition behavior under classic theme",
+      "decision": "tolerate-dwm-disabled-and-fallback-to-classic-frame",
+      "policyNote": null,
+      "files": [
+        {
+          "file": "apps/desktop/installer/window-frame.cpp",
+          "count": 5,
+          "samples": [
+            {
+              "file": "apps/desktop/installer/window-frame.cpp",
+              "line": 24,
+              "match": "DwmSetWindowAttribute"
+            },
+            {
+              "file": "apps/desktop/installer/window-frame.cpp",
+              "line": 29,
+              "match": "DwmSetWindowAttribute"
+            }
+          ]
+        },
+        {
+          "file": "apps/desktop/installer/restart-banner.h",
+          "count": 2,
+          "samples": [
+            {
+              "file": "apps/desktop/installer/restart-banner.h",
+              "line": 105,
+              "match": "DwmSetWindowAttribute"
+            },
+            {
+              "file": "apps/desktop/installer/restart-banner.h",
+              "line": 106,
+              "match": "ApplyInstallerDwmFrame"
+            }
+          ]
+        }
+      ],
+      "hits": 7,
+      "fileCount": 2
+    },
+    {
+      "id": "subprocess-child-environment",
+      "title": "Child process PATH and environment construction",
+      "decision": "inject-win7-bundled-env-into-child-and-target-env",
+      "policyNote": null,
+      "files": [
+        {
+          "file": "packages/subprocess/subprocess-local/src/spawn.ts",
+          "count": 2,
+          "samples": [
+            {
+              "file": "packages/subprocess/subprocess-local/src/spawn.ts",
+              "line": 45,
+              "match": "childEnv"
+            },
+            {
+              "file": "packages/subprocess/subprocess-local/src/spawn.ts",
+              "line": 478,
+              "match": "childEnv"
+            }
+          ]
+        }
+      ],
+      "hits": 2,
+      "fileCount": 1
+    }
+  ]
+}

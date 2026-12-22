@@ -1,0 +1,11 @@
+{
+  "$comment": "Prefixes (relative to the work tree) that overlay/ is allowed to add outside companion/. Each entry is an exact package-local helper inside that package's tsconfig include.",
+  "prefixes": [
+    "packages/subprocess/subprocess-local/src/win7/",
+    "apps/desktop/src/win7-process-env.ts",
+    "apps/desktop/src/win7-process-env-shared.ts",
+    "apps/desktop-host/src/win7-process-env.ts",
+    "apps/cli/src/win7-cli-env.ts",
+    "apps/cli/src/win7-process-env.ts"
+  ]
+}
