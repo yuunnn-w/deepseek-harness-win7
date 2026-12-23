@@ -270,6 +270,13 @@ export async function run(argv) {
 
   log(`release published & verified: ${release.html_url}`);
   log(`installer live digest=${liveInstaller.digest ?? '(digest field not returned, size+state verified)'} size=${liveInstaller.size} state=${liveInstaller.state}`);
+
+  const { run: pruneReleases } = await import('./prune.mjs');
+  const retention = await pruneReleases(
+    { '--keep': argv['--keep-releases'] ?? 2, '--protect-tag': tag, '--repo': repo },
+    { token },
+  );
+
   return {
     ok: true,
     tag,
@@ -280,5 +287,6 @@ export async function run(argv) {
     size: liveInstaller.size,
     sha256: localSha,
     digestVerified: String(liveInstaller.digest ?? '').replace(/^sha256:/, '') === localSha,
+    retention,
   };
 }

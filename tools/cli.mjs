@@ -85,6 +85,7 @@ const COMMANDS = {
     group: {
       prepare: { file: 'release/prepare.mjs', summary: 'assemble release notes and release metadata from pin, series and gates' },
       upload: { file: 'release/upload.mjs', summary: 'publish local verified installer and notes to GitHub release with server sha256 digest verification' },
+      prune: { file: 'release/prune.mjs', summary: 'keep only the latest N non-draft GitHub releases (default 2), deleting older releases and their tags' },
     },
   },
   ci: {

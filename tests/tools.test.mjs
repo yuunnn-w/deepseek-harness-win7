@@ -1304,3 +1304,90 @@ describe('GitHub workflow static contracts (case-insensitive env keys, release j
     assert.ok(!rel.includes('git push'), 'release.yml must never push commits back to main');
   });
 });
+
+describe('release retention pruning (keep latest 2 non-draft releases, delete tags, never break CI)', () => {
+  test('selectReleasesToPrune keeps newest two by published_at and prunes the rest deterministically', async () => {
+    const { selectReleasesToPrune } = await import('../tools/release/prune.mjs');
+    const rels = [
+      { id: 11, tag_name: 'v1-old', published_at: '2026-12-20T00:00:00Z', draft: false },
+      { id: 14, tag_name: 'v4-newest', published_at: '2026-12-23T00:00:00Z', draft: false },
+      { id: 15, tag_name: 'draft-ignored', published_at: '2026-12-24T00:00:00Z', draft: true },
+      { id: 12, tag_name: 'v2', published_at: '2026-12-21T00:00:00Z', draft: false },
+      { id: 13, tag_name: 'v3', published_at: '2026-12-22T00:00:00Z', draft: false },
+    ];
+    const p = selectReleasesToPrune(rels, { keep: 2 });
+    assert.deepEqual(p.keep.map((r) => r.tag_name), ['v4-newest', 'v3']);
+    assert.deepEqual(p.prune.map((r) => r.tag_name), ['v2', 'v1-old']);
+    assert.equal(p.nonDraftCount, 4);
+
+    const few = selectReleasesToPrune(rels.slice(0, 1).concat(rels[2]), { keep: 2 });
+    assert.equal(few.keep.length, 1);
+    assert.equal(few.prune.length, 0, 'draft is ignored and a single non-draft release is kept');
+  });
+
+  test('protectTag is never pruned and kept-set size never exceeds keep; tie-break uses id desc', async () => {
+    const { selectReleasesToPrune } = await import('../tools/release/prune.mjs');
+    const sameTime = [
+      { id: 20, tag_name: 't20', published_at: '2026-12-23T01:00:00Z', draft: false },
+      { id: 22, tag_name: 't22', published_at: '2026-12-23T01:00:00Z', draft: false },
+      { id: 21, tag_name: 't21', published_at: '2026-12-23T01:00:00Z', draft: false },
+    ];
+    assert.deepEqual(selectReleasesToPrune(sameTime, { keep: 2 }).keep.map((r) => r.tag_name), ['t22', 't21']);
+    const prot = selectReleasesToPrune(sameTime, { keep: 2, protectTag: 't20' });
+    assert.deepEqual(prot.keep.map((r) => r.tag_name).sort(), ['t20', 't22']);
+    assert.deepEqual(prot.prune.map((r) => r.tag_name), ['t21']);
+    assert.throws(() => selectReleasesToPrune(sameTime, { keep: 0 }), /keep must be an integer >= 1/);
+  });
+
+  test('release.yml runs retention step after publish and upload.mjs prunes after verification', () => {
+    const rel = fs.readFileSync(new URL('../.github/workflows/release.yml', import.meta.url), 'utf8');
+    const pubIdx = rel.indexOf('- name: publish GitHub release');
+    const pruneIdx = rel.indexOf('tools/cli.mjs release prune --keep=2');
+    assert.ok(pubIdx > -1 && pruneIdx > pubIdx, 'release.yml prune step must appear after publish step');
+    const upSrc = fs.readFileSync(new URL('../tools/release/upload.mjs', import.meta.url), 'utf8');
+    assert.ok(upSrc.indexOf("await import('./prune.mjs')") > upSrc.indexOf('post-upload release verification failed'), 'upload.mjs prunes only after release verification passes');
+    assert.ok(fs.existsSync(new URL('../tools/release/prune.mjs', import.meta.url)), 'prune.mjs exists');
+  });
+
+  test('prune IO deletes old releases AND encoded tag refs, ignores drafts, survives API errors without throwing', async () => {
+    const { run: pruneRun } = await import('../tools/release/prune.mjs');
+    const rels = [
+      { id: 11, tag_name: 'v0.1.0+upstream-0.3.0-rc.1', published_at: '2026-12-20T00:00:00Z', draft: false },
+      { id: 12, tag_name: 'v0.1.0+upstream-0.3.0-rc.2', published_at: '2026-12-21T00:00:00Z', draft: false },
+      { id: 13, tag_name: 'v0.1.0+upstream-0.3.0-rc.3', published_at: '2026-12-22T00:00:00Z', draft: false },
+      { id: 14, tag_name: 'v0.1.0+upstream-0.3.0-rc.4', published_at: '2026-12-23T00:00:00Z', draft: false },
+      { id: 15, tag_name: 'draft-new', published_at: '2026-12-24T00:00:00Z', draft: true },
+    ];
+    const calls = [];
+    const origFetch = globalThis.fetch;
+    try {
+      globalThis.fetch = async (url, opts = {}) => {
+        const u = String(url);
+        const method = opts.method || 'GET';
+        calls.push({ method, url: u });
+        if (method === 'GET') return { ok: true, status: 200, json: async () => rels, text: async () => JSON.stringify(rels) };
+        if (u.endsWith('/releases/12')) return { ok: false, status: 500, json: async () => ({}), text: async () => 'simulated server error' };
+        return { ok: true, status: 204, json: async () => ({}), text: async () => '' };
+      };
+      const out = await pruneRun({ '--keep': '2', '--protect-tag': 'v0.1.0+upstream-0.3.0-rc.4', '--repo': 'o/r' }, { token: 'fake-token' });
+      assert.equal(out.ok, true, 'prune IO never fails the caller job');
+      assert.deepEqual(out.kept, ['v0.1.0+upstream-0.3.0-rc.4', 'v0.1.0+upstream-0.3.0-rc.3']);
+      assert.deepEqual(out.pruned, ['v0.1.0+upstream-0.3.0-rc.1']);
+      assert.equal(out.warnings.length, 1);
+      assert.ok(out.warnings[0].includes('id=12'), 'release 12 delete failure recorded as warning with its id');
+      const delUrls = calls.filter((c) => c.method === 'DELETE').map((c) => c.url);
+      assert.ok(delUrls.includes('https://api.github.com/repos/o/r/releases/11'), 'oldest release 11 deleted');
+      assert.ok(delUrls.includes('https://api.github.com/repos/o/r/releases/12'), 'release 12 delete attempted');
+      assert.ok(!delUrls.some((u) => /\/releases\/(13|14|15)$/.test(u)), 'kept and draft releases never deleted');
+      assert.ok(delUrls.includes('https://api.github.com/repos/o/r/git/refs/tags/v0.1.0%2Bupstream-0.3.0-rc.1'), 'tag ref URL encodes + and is deleted');
+      assert.ok(!delUrls.some((u) => u.includes('/git/refs/tags/v0.1.0%2Bupstream-0.3.0-rc.2')), 'tag not deleted when its release delete failed');
+
+      globalThis.fetch = async () => ({ ok: false, status: 403, json: async () => ({}), text: async () => 'forbidden' });
+      const out2 = await pruneRun({ '--keep': '2', '--repo': 'o/r' }, { token: 'fake-token' });
+      assert.equal(out2.ok, true);
+      assert.equal(out2.warnings.length, 1);
+    } finally {
+      globalThis.fetch = origFetch;
+    }
+  });
+});

@@ -17,6 +17,8 @@ GitHub 仓库：**https://github.com/yuunnn-w/deepseek-harness-win7** · 首个�
 
 ## 下载安装（Release `v0.1.0+upstream-0.3.0-rc.4`，已在真机 Win7 上反复验证）
 
+**永久有效的最新版下载入口（始终指向最新的两份 Release 之一）：** [https://github.com/yuunnn-w/deepseek-harness-win7/releases/latest](https://github.com/yuunnn-w/deepseek-harness-win7/releases/latest)
+
 - **安装包**：[`deepseek-harness-win7-0.1.0+upstream-0.3.0-rc.4-win-x64.exe`](https://github.com/yuunnn-w/deepseek-harness-win7/releases/download/v0.1.0%2Bupstream-0.3.0-rc.4/deepseek-harness-win7-0.1.0%2Bupstream-0.3.0-rc.4-win-x64.exe) —— **502,388,581 字节（479.12 MiB）**
 - **SHA-256**：**`b41466baf4d2cef97fa7d313098e8b89e12229268121c4820a748816a56c26f8`**（Release 页同时提供 `SHA256SUMS.txt`）
 - 下载后校验（Windows 自带命令）：`certutil -hashfile deepseek-harness-win7-0.1.0+upstream-0.3.0-rc.4-win-x64.exe SHA256`
@@ -26,6 +28,7 @@ GitHub 仓库：**https://github.com/yuunnn-w/deepseek-harness-win7** · 首个�
 - **Release CI 发布逻辑（`release.yml`）**：
   - **满足条件的状态只构建一次**：上游发布新 GitHub Release（含 prerelease）、上游主分支 `master` 出现尚未构建过的新提交、或我们仓库 `main` 有新提交时，构建一次并发布 Release。每 30 分钟定时轮询一次（`7,37 * * * *`），另有 `push` 到 `main` 与手动 `workflow_dispatch`（可指定上游 `ref`）触发。已构建的上游 release tag、上游 commit 与 `(我们 main commit, 上游 commit)` 组合通过 Release 正文中的构建元数据标记去重，轮询不会重复构建同一状态；CI 构建过程绝不向 `main` 回写提交（避免自触发死循环）。
   - **失败抑制规则（最高优先级）**：若最近一次真正执行了 `build-and-release` 的构建结果为失败（`failure`/`timed_out`），且从那之后我们 `main` 分支**没有新提交**，则**跳过一切构建**（包括上游新 release、上游主分支新提交），直到我们 `main` 有新提交后才按规范重新构建。门控判定跳过（`skipped`）和被取消（`cancelled`）的运行不算构建失败，不会触发也不会覆盖失败锁定。
+  - **只保留最新的两份 Release（节省 GitHub 空间）**：每次 CI 成功发布 Release 后（以及每次本地执行 `release upload` 完成校验后），`tools/release/prune.mjs` 立即检查仓库 Release 列表，**只保留最新发布（`published_at` 最新）的两份非草稿 Release**，其余旧 Release 连同对应的 git tag 一起删除（草稿 Release 不动）。因此固定下载入口请始终用 **[最新版本 (`releases/latest`)](https://github.com/yuunnn-w/deepseek-harness-win7/releases/latest)**；当有更新两份 Release 顶上来之后，旧 tag 直链（含 `v0.1.0+upstream-0.3.0-rc.4`）会被清理而失效，届时请从最新 Release 页面下载并按该页 `SHA256SUMS.txt` / 页面标注 sha256 校验。
   - Release 通过 GitHub REST Releases API（`tools/release/upload.mjs`）直接创建（**不推送 git tag**，因此发布动作本身不会再次触发 tag 构建），流式上传安装包并在替换旧资产前核对 GitHub 服务端 `size`/`state`/`digest`（sha256）。
 - 维护者发布新补丁版本命令：`node tools/cli.mjs release prepare --version <版本>` 后执行 `PROXY=http://127.0.0.1:7890 make release-upload VERSION=<版本>`（流式上传并在移除旧资产前核对 GitHub 服务端 `digest` sha256，tag 自动带 `+upstream-<上游版本>`）。
 
@@ -363,7 +366,7 @@ node tools/cli.mjs win7 coexistprobe --skip-official-install
 GitHub Actions（`.github/workflows/`）：
 - `ci.yml`：快速补丁契约/kit/单测/PS 语法门禁；`app` 完整构建在提交信息含 `[build-app]`、`bump/*` 分支 PR 或手动触发时运行；
 - `upstream-sync.yml`：定时或手动检查上游 `master`（或 tag）前进，顺序应用补丁通过后自动开 `bump/*` PR 供人工审查（不直接合入 main）；
-- `release.yml`：由 `tools/ci/release-gate.mjs` 门控的「每个状态只构建一次」发布流水线（上游新 GitHub Release / 上游 `master` 新提交 / 我们 `main` 新提交触发；上次真实构建失败后若 `main` 无新提交则全面抑制构建直至 `main` 前进；30 分钟定时轮询 + `main` push + 手动 `workflow_dispatch`，不监听 tag push）。先在 `ubuntu-latest` 跑轻量 `decide` 门控，再在 `windows-2022` 跑 `build-and-release`（`check`、NSIS `dist` 构建、`package check`、`runcheck`、manifest，并通过 REST API 创建 `v<补丁版本>+upstream-<上游版本>` tag 发布）。需要代理时设置仓库 Actions 变量 `DSH_WIN7_PROXY`。
+- `release.yml`：由 `tools/ci/release-gate.mjs` 门控的「每个状态只构建一次」发布流水线（上游新 GitHub Release / 上游 `master` 新提交 / 我们 `main` 新提交触发；上次真实构建失败后若 `main` 无新提交则全面抑制构建直至 `main` 前进；30 分钟定时轮询 + `main` push + 手动 `workflow_dispatch`，不监听 tag push）。先在 `ubuntu-latest` 跑轻量 `decide` 门控，再在 `windows-2022` 跑 `build-and-release`（`check`、NSIS `dist` 构建、`package check`、`runcheck`、manifest，通过 REST API 创建 `v<补丁版本>+upstream-<上游版本>` tag 发布，成功后立即检查并把仓库 Release 数量清理到最新两份）。需要代理时设置仓库 Actions 变量 `DSH_WIN7_PROXY`。
 
 ## 许可证
 

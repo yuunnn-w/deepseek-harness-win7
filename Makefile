@@ -133,10 +133,13 @@ release-notes:
 release-upload:
 	$(CLI) release upload --version "$(VERSION)" $(if $(FILE),--file "$(FILE)",)
 
+release-prune:
+	$(CLI) release prune --keep=2
+
 test:
 	$(NODE) --test "tests/**/*.test.mjs"
 
 clean:
 	rm -rf work dist .cache/verify-work .cache/bump-series-check .cache/check-series compat/out
 
-.PHONY: help doctor toolchain vendor sync work clean-work patch-lint patch-verify check reroll overlay-check audit audit-baseline bump bump-next kit kit-smoke build-install build-app build-dist package-check package-install-check gate win7-imports win7-symbols win7-graph win7-runcheck win7-hostprobe release-notes release-upload test clean
+.PHONY: help doctor toolchain vendor sync work clean-work patch-lint patch-verify check reroll overlay-check audit audit-baseline bump bump-next kit kit-smoke build-install build-app build-dist package-check package-install-check gate win7-imports win7-symbols win7-graph win7-runcheck win7-hostprobe release-notes release-upload release-prune test clean
