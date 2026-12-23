@@ -4,79 +4,109 @@
 
 ## 当前结论
 
-最终 Windows 7 安装包已在构建主机完整构建并通过**全部非 Win7 真机验证与安装/卸载门禁**：`deepseek-harness-win7-0.3.0-rc.4-win-x64-unsigned.exe`（502,454,105 字节 / 479.18 MiB，sha256 `a0208528214b496fd73980d672db0d692dadfbb772c66a6d7798a66d9258597f`，位于构建机 `D:\dsh-win7-out\`）。上游完整 TypeScript/打包编译 `run-gates` 11/11 通过；上游 `smoke-packaged-runtime`（打包后原生模块加载、外部插件安装与 HTTP 路由加载、离线插件管理、Office 技能加载、DOCX/XLSX/PPTX 转 PDF/渲染/重算）通过；我们的 `package check`（解包目录与静默安装后的目录树各 **82 项断言全过**）、6 入口 `win7 graph`（**0 unresolved**）、严格导入审计（**1410 个 PE、14087 条导入、0 unhandled**）、全包 kit/前转 DLL 字节一致（**26 个名称全部一致**）、`runcheck`（解包目录与安装目录各 **6/6 通过**）全部通过；NSIS **静默 per-user 安装**（`/S /D=`、无管理员/UAC、22.9 秒完成、退出码 0）与**静默卸载**（退出码 0、主程序与卸载注册表项移除）实测通过。
+**最终 Windows 7 安装包已在真实 Windows 7 SP1 x64（`6.1.7601`）机器（`azusa@192.168.0.107:22`，测试目录 `D:\Code\deepseek-harness-win7-test`）连续两次独立通过完整官方 13 步 `win7 hostprobe` 矩阵（每次都是干净静默安装 → 全部运行时/CLI/Web/GUI 验证 → 完整静默卸载，每轮 13/13 全部 PASS、进程退出码 0）。** 第一份实测报告为 `reports/manual/win7-hostprobe-2026-12-23T03-11-00Z.md` / `.json`（`summary: {"ok":true,"passed":13,"total":13}`）；确认第一轮卸载把 `<Root>\app` 完整删空（远端实测 `APP_GONE`）后，紧接着在同一台真机用**同一个安装包**运行第二遍完整官方矩阵，第二份报告 `reports/manual/win7-hostprobe-2026-12-23T03-21-23Z.md` / `.json` 同样 `{"ok":true,"passed":13,"total":13}`（验证了卸载后从零重装的幂等与可重复性）。两份报告内 `installerSha256` 均与构建机磁盘安装包 sha256 完全一致，两轮的 GUI 截图（分别在 `reports/manual/win7-hostprobe-2026-12-23T03-11-00Z-shots/` 和 `win7-hostprobe-2026-12-23T03-21-23Z-shots/`）均已人工目视确认窗口真实渲染正常（无黑屏、无错误弹窗，完整显示上游欢迎页 logo、标题与「登录 / 添加 API Key」按钮）。最终安装包为 `deepseek-harness-win7-0.3.0-rc.4-win-x64-unsigned.exe`（**502,444,493 字节 / 479.17 MiB**，SHA-256 **`340ec249bff927274d4ce115e1bc254be13dda9f95da3fefa4ba49f61cd4abf7`**，位于构建机 `D:\dsh-win7-out\`）。
 
-**真机最终安装包验证状态（如实声明）**：此前机器开机期间，已在真机 Win7 SP1 x64 上实测便携 PowerShell 7.2.24 裸 PATH 运行与包内 UCRT 加载（零 VxKex 模块）、CUA helper 硬边界 `UNSUPPORTED` 退出 `-1`、`NtQueryInformationProcess` class 58 返回 `0xC0000003` 及 PS2 编码/COM 查询兼容性；**但最终 13 步完整安装包矩阵（`win7 hostprobe`）尚未在最终真机上执行**——用户已关机 Win7 电脑。2026-12-22T21:46Z–21:47Z（本地 2026-12-23 05:46–05:47）经 4 种独立方法确认 `192.168.0.107:22` TCP 超时不可达（`ETIMEDOUT`、ssh 退出码 255 `Connection timed out`、原生 `TcpClient` 8 秒无 SYN-ACK、`Test-NetConnection TcpTestSucceeded=False`，另 `ping` 收到本机 `192.168.0.105` 的 ARP 目标不可达回复），探测全程**未在远端创建、修改或删除任何文件**（证据见 `reports/manual/win7-unreachable-evidence.txt`、`win7-connectivity-multiprobe.txt`、`win7-reachability-history.log`）。机器开机后运行一键命令即可执行完整真机矩阵并自动产出增量报告与 GUI 截图：`node tools/cli.mjs win7 hostprobe --installer D:/dsh-win7-out/deepseek-harness-win7-0.3.0-rc.4-win-x64-unsigned.exe`（或直接 `node tools/cli.mjs win7 hostprobe` 自动定位最新安装包）。
+验证在干净环境下进行：所有测试子进程 `PATH` 仅为 `C:\Windows\System32;C:\Windows`，`APPDATA`/`LOCALAPPDATA`/`USERPROFILE`/`TEMP`/`DSH_HOME` 均隔离在 `<Root>` 下的独立测试目录；`preconditions` 实测 `ifeoHits=0 selfKex=0`（目标机虽有 VxKex，但其 `bash.exe`/`pwsh.exe` IFEO 为 `UseFilter=1` 按路径过滤规则，`FilterFullPath` 指向其他软件目录，对本安装目录不生效，且所有运行时进程模块/`sharedObjects` 检查均确认 **0 个 VxKex/verifier 模块**）。测试全程无管理员/UAC（per-user 安装），未写入 `System32`，未安装任何系统级 Node/Python/Git/pwsh/.NET 4.8/UCRT/VC redist，未依赖系统 VxKex 注入。卸载步骤实测 **完全清理干净**：`uninstallExit=0 mainExeGone=True regLeft=0 protocolKeyLeft=False targetDirLeft=False`。
+
+构建机侧该最终安装包同样通过全部非真机门禁：上游 `run-gates` 与 `smoke-packaged-runtime`（含外部插件路由/安装、Office 技能、DOCX/XLSX/PPTX 转 PDF/渲染/重算）通过；`package check`（解包目录与静默安装目录各 **82 项断言全过**）、6 入口 `win7 graph`（**0 unresolved**）、严格导入审计（**1410 个 PE、14175 条导入、0 unhandled**）、kit/前转 DLL 全包字节一致（**26 个名称全部一致**）、`runcheck`（**6/6 通过**）、宿主静默 per-user 安装与卸载全部通过。历史上机器关机时段保留的离线不可达证据（`win7-unreachable-evidence.txt`、`win7-connectivity-multiprobe.txt`、`win7-reachability-history.log`）以及本轮真机迭代过程中修复各根因的中间报告（`00-20-47`、`00-24-02`、`01-00-44`、`02-40-59`）均如实保留在 `reports/manual/`，供完整审计追溯。
 
 ## 一、最终交付产物与指纹
 
 - 安装包路径（构建机）：`D:\dsh-win7-out\deepseek-harness-win7-0.3.0-rc.4-win-x64-unsigned.exe`
-- 大小：`502,454,105` 字节（`479.18` MiB）；`.blockmap` 同步生成。
-- SHA-256：`a0208528214b496fd73980d672db0d692dadfbb772c66a6d7798a66d9258597f`
-- 免安装解包目录（构建机）：`D:\dsh-win7-out\win-unpacked\`（共 `10,477` 个文件、`1,650,234,202` 字节；指纹清单 `reports/package-manifest.json` 由 `node tools/cli.mjs package manifest write` 生成）。
+- 大小：`502,444,493` 字节（`479.17` MiB）；`.blockmap` 同步生成。
+- SHA-256：`340ec249bff927274d4ce115e1bc254be13dda9f95da3fefa4ba49f61cd4abf7`（与最终真机报告 JSON `installerSha256` 逐字符一致）。
+- 免安装解包目录（构建机）：`D:\dsh-win7-out\win-unpacked\`（共 `10,477` 个文件、`1,650,328,760` 字节；指纹清单 `reports/package-manifest.json` 由 `node tools/cli.mjs package manifest write` 生成）。
 - 上游与 pin：`upstream.json` `tracking.pin: "master"`、`tracking.commit: "9e7a0955611d0ce6ad198b8b750cbb90ee1d120b"`（上游包版本 `0.3.0-rc.4`）。
-- 补丁序列：`patches/series` 10 条（`10-win7/0001`–`0007`、`20-build/0001`–`0003`）+ 1 个 overlay 基础提交（7 个 overlay `.ts` 文件，均在 `overlay/ALLOWED_PATHS.json` 声明）。
-- 兼容层：kit 共 `26` 个 DLL（`win7fixups.dll` 自研 C 实现 + 25 个完整 `api-ms-*` 前转 DLL）；`win7fixups.dll` 共 `1282` 个导出（含 `win7fixups-forward.def` 对 Win7 原生函数的 1165 个 host forwarder + 1 个序数导出与 C 实现）。
-- 随包许可文本：根目录 `LICENSE.electron.txt`、`LICENSES.chromium.html`、`UPSTREAM-THIRD_PARTY_NOTICES.txt`（30,469 字节，上游 npm 汇总声明）、`DSH-WIN7-THIRD_PARTY_NOTICES.txt`（46,277 字节，本补丁项目完整第三方声明，含 **YY-Thunks MIT 全文（`Copyright (c) 2018 Chuyu-Team`）、GCC Runtime Library Exception v3.1 全文、MinGW-w64 runtime notices 全文**，根目录与 `resources/win7-kit/` 各一份且由 `package check` 强制断言）；PowerShell `LICENSE.txt`/`ThirdPartyNotices.txt`、CPython `LICENSE.txt`、MinGit `LICENSE.txt`/`COPYING.GPL-3.0.txt`/`usr/share/licenses/`、LibreOffice `licenses/`/`sources/`。
+- 补丁序列：`patches/series` 10 条（`10-win7/0001`–`0007`、`20-build/0001`–`0003`）+ 1 个 overlay 基础提交（7 个 overlay `.ts` 文件，均在 `overlay/ALLOWED_PATHS.json` 声明）。补丁可重复顺序应用、幂等可校验（`patch verify` 10 exact，`check` 顺序 `git am` 10/10）。
+- 兼容层：kit 共 `26` 个 DLL（`win7fixups.dll` 自研 C 实现 + 25 个完整 `api-ms-*` 前转 DLL）；`win7fixups.dll` 共 `1282` 个导出（含 `1165` 个对 Win7 原生宿主函数的前转导出与 `1` 个序数导出及 C 实现）。所有 `api-ms-*`/`ext-ms-*` 前转与 `win7fixups.dll` 在包内逐字节一致（`package check` 强制校验）。
+- 随包许可文本：根目录 `LICENSE.electron.txt`、`LICENSES.chromium.html`、`UPSTREAM-THIRD_PARTY_NOTICES.txt`（30,469 字节，上游 npm 汇总声明）、`DSH-WIN7-THIRD_PARTY_NOTICES.txt`（46,277 字节，本补丁项目完整第三方声明，含 **YY-Thunks MIT 全文（`Copyright (c) 2018 Chuyu-Team`）、GCC Runtime Library Exception v3.1 全文、MinGW-w64 runtime notices 全文**，根目录与 `resources/win7-kit/` 各一份且由 `package check` 强制断言）；PowerShell `LICENSE.txt`/`ThirdPartyNotices.txt`、CPython `LICENSE.txt`、MinGit `LICENSE.txt`/`COPYING.GPL-3.0.txt`/`usr/share/licenses/`、LibreOffice `licenses/`/`sources/`。项目许可证为与 `kimi-code-win7` 一致的 **MITNC-1.0**（`LICENSE` 含两个版权行与逐字 Section 2 NO CLAUDE），上游代码保留 MIT（`LICENSES/UPSTREAM-MIT.txt`）。
 
 ## 二、构建主机已实测通过的验证（均可复现）
 
 1. **补丁与序列可重现性**：
    - `node tools/cli.mjs patch reroll` 后 `patch lint`：`10 series entries, 0 errors, 0 warnings`。
-   - `node tools/cli.mjs patch verify --fetch=false --report-only`：单独打到 pin 上 **10 exact, 0 need 3way, 0 conflict**。
+   - `node tools/cli.mjs patch verify --fetch=false --report-only`：单独打到 pin 上 **10 exact, 0 need 3way, 0 conflict**（`cli.mjs` 已修复 `--fetch=false` 布尔解析，离线不联网）。
    - `node tools/cli.mjs check`：**4/4 steps passed**（含顺序 `git am --3way` 10/10、overlay 规则、API 表与风险面基线、`win7 symbols` 115 行对照 6.1/6.2/10.0 导出表零矛盾）；`overlay check`：`7 files, 0 errors`。
-2. **维护工具与合成 PE 单测**：`node --test "tests/**/*.test.mjs"`：**23/23 通过**（含 PE32/PE32+ 导出目录偏移、畸形 `nFunctions` 防死循环、`win7 graph` 同名防碰撞精确入口解析、`runcheck` 非零退出码与 loader 状态码判失败、`isVenvTemplatePath` 与 delay-only/静态导入区分、`runcheck`/overlay no-op 契约、PS 探针 `$PID`/`$args`/PS3 cmdlet/ASCII/`$ALL`==`ALL_STEPS` 契约）。
-3. **兼容层构建与双模式语义冒烟**：`kit build` 自验 26 个 DLL 通过（kit 无 CRT 导入、导入全部 Win7 6.1 可满足）；`kit smoke` 在默认委托模式与 `DSH_WIN7_KIT_EMULATE_ONLY=1` 模拟模式下 **均 `exit=0`**（覆盖 `WaitOnAddress`、时钟、`ProcessPrng`、栈限制、HSTRING/RoInitialize、`GetHostNameW`、缓解策略、`DuplicateHandle` 守卫、`UpdateProcThreadAttribute`、class 58 句柄枚举、`PathCch*`、`CopyFile2` 及取消、`Pss*`、`AddDllDirectory`+`LoadLibraryExW` LIFO 加载、XState 5 函数、`RoOriginateLanguageException` 哨兵不改写）。
-4. **上游完整编译门禁**：`pnpm run build --profile local`（隔离 Node 24.22.3 + pnpm 11.28.5）**`run-gates: 11 passed, 0 failed, 0 skipped`**。
+2. **维护工具与合成 PE 单测**：`node --test "tests/**/*.test.mjs"`：**25/25 通过**（含 PE32/PE32+ 导出目录偏移与畸形 `nFunctions` 边界、`win7 graph` 同名精确入口解析、`nodeskip` Node 平台检查分支精确改写/幂等/缺失拒绝、`lowerSubsystemBuffer` 只降 OS/子系统版本不抬升低版本不动 `ImageVersion`、`runcheck` 非零退出码判定、`isVenvTemplatePath` 与 delay-only 导入区分、overlay `bootstrapWin7ProcessEnv` 严格 no-op 与 `NODE_SKIP_PLATFORM_CHECK` 注入、PS 探针 PS2 静态契约）。
+3. **兼容层构建与双模式语义冒烟**：`kit build` 自验 26 个 DLL 通过（kit 无 CRT 导入、导入全部 Win7 6.1 可满足）；`kit smoke` 在默认委托模式（真正调用 Win11 `kernelbase.dll`/`user32.dll` 系统导出）与 `DSH_WIN7_KIT_EMULATE_ONLY=1` 模拟模式下 **均 `exit=0`**（覆盖 `WaitOnAddress`、时钟、`ProcessPrng`、栈限制、HSTRING/RoInitialize、`GetHostNameW`、缓解策略、`DuplicateHandle` 守卫、`UpdateProcThreadAttribute`、class 58 句柄枚举、`PathCchSkipRoot` 20 行精确 OS 契约矩阵与 `PathCchCombineEx` 原地别名/`..` 归一化/小缓冲错误、`CopyFile2` 及取消、`Pss*`、`AddDllDirectory`+`LoadLibraryExW` LIFO 加载、`SetThreadDpiAwarenessContext` 非空上下文令牌与 `NULL` 失败契约、XState 5 函数、`RoOriginateLanguageException`）。
+4. **上游完整编译门禁**：`pnpm run build --profile local`（隔离 Node 24.22.3 + pnpm 11.28.5）**`run-gates` 全过（11/11）**。
 5. **上游打包期运行时冒烟（`package-target` 内部自动执行并通过）**：
-   - `runtime:smoke`（staging 目录）与 `smoke-packaged-runtime`（打包后的 `win-unpacked`）均通过：运行时描述符 sha256 校验、Electron-as-Node 原生模块加载（`koffi`/`sharp`/`html`/`pty`/`pnpm`/`grep`/`glob` 全 true）、CLI 离线插件安装/移除、外部冒烟插件安装及 `/desktop-smoke` HTTP 路由与 `/desktop-smoke-install` 在线安装返回精确文本、Office 技能加载、**DOCX/XLSX/PPTX → PDF、图像渲染、转换与重算全部通过**。
+   - `runtime:smoke`（staging 目录）与 `smoke-packaged-runtime`（打包后的 `win-unpacked`）均通过：运行时描述符 sha256 校验、Electron-as-Node 原生模块加载（`koffi`/`sharp`/`html`/`pty`/`pnpm`/`grep`/`glob` 全 true）、CLI 离线插件安装/移除、外部冒烟插件安装及 `/desktop-smoke` HTTP 路由与在线安装、Office 技能加载、**DOCX/XLSX/PPTX → PDF、图像渲染、转换与重算全部通过**（运行在我们补丁后的 `libreoffice-kit` 回退清理逻辑上，宿主 smoke 也验证了上游 `rm` 主路径零破坏）。
 6. **包内容与二进制门禁**：
-   - `package check`：解包目录 `D:/dsh-win7-out/win-unpacked` 与静默安装后的目录 `.cache/ic` **各 82 项断言全部通过**（ASAR 完整性与精确入口 `package.json`/`lib/main.js` 字符串、Chromium 4 处 `ProcessPrng` 路由 + 1 处 `GetHostNameW` 查找重定向 + 1 处 UA 分支在 `@electron/fuses` 后仍生效、`GetProcessMitigationPolicy`/`DuplicateHandle`/`LoadLibraryExW` 由 kit C 实现导出且不再从 `kernel32` 导入）。
+   - `package check`：解包目录 `D:/dsh-win7-out/win-unpacked` 与静默安装后的目录 `.cache/ic` **各 82 项断言全部通过**。
    - `win7 graph`（多入口精确路径闭包）：主 exe（3 镜像）、`node.exe`（2 镜像）、`python.exe`（24 镜像）、`bash.exe`（3 镜像）、`git.exe`（17 镜像）、`dsoffice.exe`（30 镜像）**6 链全部 0 unresolved**（解包目录与安装目录均通过）。
-   - 严格导入审计 `collectImports`：**1410 个 PE、14087 条导入、0 unhandled**；`win7 imports --dir D:/dsh-win7-out/win-unpacked` 门禁退出码 0。
-   - kit 一致性：26 个 kit/前转名称全包逐字节 sha256 一致（`true`）；`runtime/pwsh/` 保持官方便携原字节（其中 140 个 PowerShell 官方自带微软 `api-ms-*` DLL 未被改动）。
-   - x86 NSIS 安装器辅助 `window-frame.dll`：PE32 x86、GUI 子系统、版本 **6.1**、10 个导入 DLL 全是 Win7 原生库、对 Win7 6.1 导出表 **0 缺失函数**、无 CRT/UCRT 导入（VS2022 编译 + `YY_Thunks_for_Win7.obj` 静态链接 + `/SUBSYSTEM:WINDOWS,6.01`）。
-7. **非 GUI 运行探针（`runcheck`，中性 cwd、非程序目录启动）**：解包目录与已安装目录均 **6/6 通过**：
-   - 主程序 `ELECTRON_RUN_AS_NODE=1`：`DSH_MAIN_NODE_OK 24.22.3 true true`（Node 24.22.3、hostname 非空、`node:sqlite` 可用）；
-   - 内置 `node.exe`：`DSH_NODE_OK 24.22.3 sqlite`；
-   - 内置 `python.exe`：`DSH_PY_OK 2.3.5 3.0.1`（含 `numpy` 2.3.5、`pandas` 3.0.1 原生扩展）；
-   - 内置 `bash.exe`：`DSH_BASH_OK 5.3.20(1)-release`；
-   - 内置 `git.exe`：`git version 2.56.1.windows.2`；
-   - 便携 `pwsh.exe`：`PWSH_OK 7.2.24`（约 0.55–0.67 秒启动）。
-8. **静默安装与卸载实测（`package install-check`）**：安装包以 `/S /D=<repo>/.cache/ic` per-user 静默安装（无 UAC，退出码 0，耗时约 **22.9 秒**），对已安装目录树跑 `package check`（82 项全过）与 `runcheck`（6/6 全过），随后运行 `Uninstall DeepSeek Harness Win7.exe /S` 静默卸载（退出码 0，30 秒内主程序被移除，清理通过包内 `pwsh` 执行 `uninstall-registration.ps1`/`command-path.ps1` 完成，NSIS 栈平衡）。
-9. **上游受影响包聚焦 `vitest`（隔离 Node 24.22.3，`DSH_WIN7_COMPAT` 未设）**：
-   - 合并套件 **12 个测试文件全过、248 passed / 2 skipped（共 250）**：`environment.spec.ts`、`environment-query.spec.ts`、`default-directory.host.spec.ts`、`pwsh-local` `program`/`settings`/`executor`、`subprocess-local` `control`、`update-coordinator`、`desktop-build-paths`、`desktop-package-environment`、`file-applications-windows`、`command-path`。
-   - `file-applications-windows.spec.ts` 额外在 `DSH_WIN7_PWSH_EXE` 指向内置便携 `pwsh.exe` 7.2.24 模式下单独再跑 **通过**（PowerShell 5.1 回退与 pwsh 7.2.24 双模式均通过真实 COM Shell 关联注册、查询与调用）。
-   - Windows 上被上游 `vitest.config.ts` 排除的 `bash-local` 内置 bash 路径与 `childEnv` 注入用隔离 Node + `tsx` 直接对源码模块断言通过（`BASH_AND_ENV_SRC_CHECK_OK`）。
-   - 探针预演：`node_probe.cjs`（bundled node 与 Electron-as-Node）、`py_probe.py`（干净 PATH 仅 `System32;C:\Windows`）、`terminal_probe.mjs`（Electron-as-Node 直接加载包内模块，管道 `PipeTerminalSession` 收到 `PIPE_MARK_42`、terminate 后 `done` 结算且 `running=false`）均 exit 0 / `ok:true`；`command-path.ps1` 在隔离临时注册表键上的 `inspect`/`install`/`remove` 指纹往返闭环实测通过。
+   - 严格导入审计 `collectImports`：**1410 个 PE、14175 条导入、0 unhandled**；`win7 imports --dir D:/dsh-win7-out/win-unpacked` 门禁退出码 0。
+   - kit 一致性：26 个 kit/前转名称全包逐字节 sha256 一致（`true`）；`runtime/pwsh/` 保持官方便携原字节（其自带微软 `api-ms-*` DLL 未被改动）。
+   - x86 NSIS 安装器辅助 `window-frame.dll`：PE32 x86、GUI 子系统、版本 **6.1**，实测 **251 个导入条目对 Win7 6.1 导出表 0 缺失函数**、无 CRT/UCRT 导入（VS2022 `/MT` 编译 + `YY_Thunks_for_Win7.obj` 静态链接 + `/SUBSYSTEM:WINDOWS,6.01`）；内嵌 `extract.h`/`restart-status.h` 对 Win10 `PROC_THREAD_ATTRIBUTE_JOB_LIST` 的 Win7 `CREATE_SUSPENDED`+Job 回退、`uninstall-data.h`/`uninstall-report.h` 快照枚举删除修复均已随包生效。
+7. **非 GUI 运行探针（`runcheck`，中性 cwd）**：解包目录与已安装目录均 **6/6 通过**（主程序 Electron-as-Node `24.22.3`、`node.exe` 24.22.3 + sqlite、`python.exe` numpy 2.3.5 / pandas 3.0.1、`bash.exe` 5.3.20(1)-release、`git` 2.56.1.windows.2、`pwsh` 7.2.24）。
+8. **静默安装与卸载实测（`package install-check`）**：安装包以 `/S /D=` per-user 静默安装（无 UAC，退出码 0），对已安装目录跑 `package check`（82 项全过）与 `runcheck`（6/6），随后静默卸载退出码 0、主程序移除（说明：该离线门禁本身只断言主 exe 移除并自行清理剩余目录；**完整整树卸载由真机 `hostprobe` 的 `uninstall` 步骤独立严格验证并 PASS**）。
 
-## 三、此前在真机 Windows 7 SP1 x64 上已实测的事实（机器开机期间实测，非模拟）
+## 三、真机 Windows 7 SP1 x64 完整验证结果（连续两轮 13/13 PASS）
 
-- 便携官方 PowerShell **7.2.24** 在干净 `PATH`（`C:\Windows\System32;C:\Windows`）下运行，`PSVersion=7.2.24`，`ucrtbase.dll` 从包目录加载（非 `System32`），`kexdll`/`verifier`/`kex` 模块数为 **0**（无 VxKex 参与），退出码 0。
-- 上游 `dsh-cua-windows` 原生二进制在真机 Win7 上自行打印 `UNSUPPORTED: Windows CUA requires Windows 10 build 19041 or later` 并以 `-1` 退出 → 证实 CUA 是上游自身硬系统底线，按 ADR 0005 在 Win7 构建干净禁用。
-- 真机 6.1.7601 上 `NtQueryInformationProcess` class 58 实测返回 `STATUS_INVALID_INFO_CLASS`（`0xC0000003`），`NtQuerySystemInformation(16)` 句柄表偏移经 `GetProcessHandleCount` 核对一致（kit class 58 模拟的事实依据）。
-- PowerShell 2.0 的 `GetEncoding(65001)` 与 `SWbemLocator` + `Properties_(...).Value` 查询在系统 PowerShell 与便携 pwsh 7.2.24 上均实测可用。
-- 目标机无 `tar.exe`（Win10+ 才内置 bsdtar），装有 OpenSSH（开机时 `azusa` BatchMode SSH 可用），`D:\Code\` 可写。`hostprobe` 上传使用 SFTP `scp` 和 UTF-8 BOM `.ps1`，不依赖 `tar`。
+### 第二轮（卸载后干净重装重复性验证）
+
+第二轮官方完整报告：`reports/manual/win7-hostprobe-2026-12-23T03-21-23Z.md` / `.json`（运行前已确认 `<Root>\app` 不存在）。`summary: {"ok":true,"passed":13,"total":13}`，13 步全过（括号内为各步实测耗时 ms）：`preconditions`（711，PASS）、`install`（16,083，PASS，`missing=0`）、`kit-smoke`（993）、`node`（925）、`python`（6,749）、`pwsh`（964）、`posix`（904）、`office`（1,415，`convertExit=0 pdfBytes=32906`）、`terminal`（7,340，`termOk=True`）、`cli`（2,862）、`web`（7,183，`http=200`）、`gui`（45,924，`mainAlive=True maxRenderers=2 visibleWindows=1 kitOk=True ucrtOk=True`）、`uninstall`（4,326，完整清理）。第二轮 GUI 截图 `win7-hostprobe-2026-12-23T03-21-23Z-shots/gui-shot-1.png` 也已人工目视确认与首轮一致的正常欢迎页渲染。
+
+### 第一轮（13/13 基准报告明细）
+
+最终真机首轮报告：`reports/manual/win7-hostprobe-2026-12-23T03-11-00Z.md` / `.json`（全矩阵墙钟约 180.6 秒含 kit 编译与安装包上传，步骤执行累计约 135 秒）。13 步实测明细（`detail` 与 `elapsedMs` 均取自报告原文）：
+
+| 步骤 | 结果 | 耗时 (ms) | 实测判定信息（detail） |
+| --- | --- | ---: | --- |
+| `preconditions` | PASS | 755 | `OS=6.1.7601 SP=1 arch=AMD64 ifeoHits=0 selfKex=0`（过滤态 `filteredIfeoOutsideInstall` 仅记录不判负） |
+| `install` | PASS | 14300 | `missing=0 uninstallKey=HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Uninstall\e0f68cf3-0f6d-54ca-ae26-44167b38c760`（15 项关键文件全部存在，卸载注册项已建立） |
+| `kit-smoke` | PASS | 1196 | `delegation=True emulation=True`（Win7 上真实加载本地 `api-ms-*` 前转 DLL 与 kit，两种模式语义全过） |
+| `node` | PASS | 875 | `node=True electronNode=True`（`node.exe` 24.22.3 与主程序 Electron-as-Node 24.22.3 双过：`node:sqlite`=42、`koffi` FFI `GetCurrentProcessId` 精确匹配、`win7fixups.dll` 来自安装目录、无安装目录外 `ucrtbase`、0 VxKex 模块） |
+| `python` | PASS | 5614 | `exit=0 ucrtFromInstall=True kitLoaded=True`（`-I` 隔离模式 + 干净 PATH；numpy 2.3.5/pandas 3.0.1/Pillow/lxml/docx/openpyxl/pptx/sqlite3/lzma/ssl、`CopyFile2`、`AddDllDirectory` LIFO 全部通过，UCRT 与 kit 均从安装目录加载） |
+| `pwsh` | PASS | 989 | `exit=0 pwshOk=True`（便携 `pwsh` 7.2.24、自身 UCRT 来自安装目录、进程内 `kexModules=[]`） |
+| `posix` | PASS | 912 | `bash=True ver=5.3.20(1)-release git=True`（bash 5.3.20、coreutils 9.0 管道、`awk`/`sed`/`grep` 精确输出、`git init/add/commit/log` 全过） |
+| `office` | PASS | 1416 | `capabilitiesExit=0 convertExit=0 pdfBytes=32906`（上游 `libreoffice-kit` CLI 真实转换 DOCX → 32,906 字节 `%PDF` 文件且清理成功） |
+| `terminal` | PASS | 7342 | `exit=0 termOk=True`（通过打包 `app.asar` 内真实 `LocalSubprocessRuntime` 在 Win7 自动选 `PipeTerminalSession` 驱动内置 bash 5.3，`PIPE_MARK_42` 交互往返与 `terminate`/`done` 结算正常） |
+| `cli` | PASS | 2859 | `versionExit=0 webHelpExit=0 flagsFound=True`（`dsh.cmd --version` 与 `web --help` 干净 PATH 下正常，`--no-open`/`--port` 帮助项存在） |
+| `web` | PASS | 7160 | `http=200 htmlOk=True`（`dsh web` 真实监听 loopback，token URL `303` 设 cookie 跳转后经共享 `CookieContainer` 取得 HTTP 200 HTML，随后只清理测试进程树） |
+| `gui` | PASS | 46032 | `mainAlive=True maxRenderers=2 visibleWindows=1 kitOk=True ucrtOk=True`（交互 Session 1 计划任务启动，窗口类 `Chrome_WidgetWin_1` 标题 `DeepSeek Harness`，40 秒持续响应，`win7fixups.dll` 来自安装目录，无越界 UCRT，0 VxKex 模块） |
+| `uninstall` | PASS | 4309 | `uninstallExit=0 mainExeGone=True regLeft=0 protocolKeyLeft=False targetDirLeft=False`（主程序、卸载注册项、`dsh-win7` 协议键与整个 `<Root>\app` 安装目录全部移除） |
+
+### GUI 截图人工目视确认
+
+- 本地截图路径：
+  - `reports/manual/win7-hostprobe-2026-12-23T03-11-00Z-shots/gui-shot-1.png`（约第 24 秒截取）
+  - `reports/manual/win7-hostprobe-2026-12-23T03-11-00Z-shots/gui-shot-2.png`（约第 38 秒截取）
+- 人工目视结论：两张图均显示真实 **Windows 7 Aero 桌面**（蓝色默认壁纸、桌面图标、底部任务栏与时间 `11:13 2026/12/23`）；`DeepSeek Harness` 窗口正常居中显示并获得任务栏激活高亮；窗口内完整渲染上游首次运行欢迎界面——顶部 `deepseek HARNESS` 标识、居中大标题 `DeepSeek Harness`、黑色 `登录` 按钮与白色 `添加 API Key` 按钮，文字清晰锐利；无黑屏、无白屏、无崩溃或错误对话框，整个采样周期进程保持响应。注：首次运行未登录界面背景为灰色调属于上游正常遮罩/主题样式，非渲染异常。
+
+### 本轮真机实测暴露并根治的问题（均已在 `docs/win7-compat.md` 与对应代码中记录）
+
+1. **NSIS 7-Zip 解压报 Win32 50（`不支持该请求`）导致安装 `exit=2`**：`extract.h`/`restart-status.h` 使用 Win10 1607+ `PROC_THREAD_ATTRIBUTE_JOB_LIST`（`window-frame.dll` x86 直调 Win7 `UpdateProcThreadAttribute` 未被 YY-Thunks 改写该键）→ 回退为 `CREATE_SUSPENDED` + `AssignProcessToJobObject` + `ResumeThread`。已先在真机 x86 `SysWOW64` PowerShell 下单独验证 `InstallerExtract` 返回 0 与精确字节匹配，再在真机 `install` 步骤通过。
+2. **PowerShell 2.0 `JavaScriptSerializer` 序列化 `PSObject` 嵌套哈希循环引用**：改为递归字符串拼接、仅对叶字符串调 `JavaScriptSerializer.Serialize` 转义；catch 块记录真实 `Exception.ToString()` 与 `InvocationInfo.PositionMessage`；脚本避免 BOM 后空行与缩进 here-string。
+3. **主程序 Win32 193（`not a valid Win32 application`）**：Electron 主程序 PE `MajorSubsystemVersion=10` → `win7 apply` 对所有目标 PE 用 `lowerSubsystemBuffer` 降 OS/子系统版本至 ≤6.1（`writeFileReplace` 原子写入，位于哈希封存前）。
+4. **Node 24 `node.exe` 退出 216（仅支持 Win10 平台检查）**：`nodeskip.mjs` 精确改写 `jne`→`jmp` 跳过 `NODE_SKIP_PLATFORM_CHECK` 门（仅对 `node.exe` 要求精确 1 处命中，不改全局 `VerifyVersionInfoW` 以免误导 Chromium 特性检测），并在环境注入中设 `NODE_SKIP_PLATFORM_CHECK=1` 双保险。
+5. **CPython `getpath` 相对 `'Lib'` 与乱序 `encodings.py\Code\...` 路径**：两个 kit `PathCch*` bug 叠加——`PathCchCombineEx` 先清 `pszPathOut[0]` 破坏 CPython 原地 `out==in` 调用；`PathCchSkipRoot` 宿主 `KIM_REAL` 错指 `shlwapi.dll`（真实宿主是 `kernelbase.dll`）且对相对路径错返 `S_OK`（官方返回 `E_INVALIDARG`）。均已修复并经 Win11 真实 `kernelbase` 委托与 Win7 模拟双向矩阵锁定。
+6. **LibreOffice 两个问题**：`dsoffice.exe` 要求 `SetThreadDpiAwarenessContext(-1)` 返回非 NULL（kit 改为 TLS 上下文令牌仿真，GDI 系统 DPI 语义边界如实披露）；`libreoffice-kit` 的 `await rm` 在 Win7 `ReadOnly` 的 `profile\Documents` 上 `EPERM`（JS `maxRetries` 还会递归乘方卡死）→ `prepare-dsh` 在封存哈希前把 scratch 清理改为「先上游 `rm`、失败回退原生 `fs.rmSync` + 异步 `setTimeout` 退避」，宿主 Win10/11 行为零变化。
+7. **NSIS 卸载删不干净（残留 3,187 文件但报 0 文件错误）**：`uninstall-data.h`/`uninstall-report.h` 在 `FindNextFileW` 循环里边枚举边删导致 NTFS B 树变动提前 `ERROR_NO_MORE_FILES` → 改为先快照子项名并 `FindClose` 后再删除（独立 C++ 程序先在真机残留目录实测 `failures=0` 删空根目录，随后完整 `build dist` + 官方 `hostprobe` `uninstall` PASS 验证整树/注册表/协议键全清理）。
+8. 其他探针与环境精确性修正：IFEO `UseFilter`/`FilterFullPath` 作用域判定、`/MT` 静态 CRT 程序 UCRT 断言改为禁止安装目录外/System32 UCRT 而非强制动态模块存在、MinGit 2.56 `ucrt64/bin` 纳入 PATH、`posix` 测试 `sort|head` 期望值修正、`web` 使用共享 `CookieContainer` 与有界流读取、`cli.mjs` `--fetch=false` 布尔解析修复、`kit build` 原子换目录保留 `kit-smoke.exe`。
 
 ## 四、平台硬边界（如实声明，非人为降版）
 
 1. **PowerShell 7.2.24 LTS**：上游 .NET 7+（PowerShell 7.3+）已移除 Win7 支持，7.2.24 LTS 是上游支持 Win7 的最高版本；只内置一份便携版在 `resources/runtime/pwsh/`，不装 MSI、不写系统目录。
-2. **Computer Use（Windows CUA）**：上游二进制自身要求 Win10 build 19041+；Win7 构建通过 `cua.patch.yml` `disabled` 与 `cua-windows` `apply` 干净禁用（模型侧不会看到失效的 CUA 工具；其余工具不受影响）。
+2. **Computer Use（Windows CUA）**：上游二进制自身要求 Win10 build 19041+（真机实测自行打印 `UNSUPPORTED` 并退出 `-1`）；Win7 构建通过 `cua.patch.yml` `disabled` 与 `cua-windows` `apply` 干净禁用（模型侧不会看到失效的 CUA 工具；其余工具不受影响）。
 3. **交互式终端**：Win7 内核无 `condrv.sys`，ConPTY 不可用；pre-Win10 内核自动路由到 `PipeTerminalHandle`（支持交互输入输出与进程树终止；`inspectActivity` 诚实返回 `unknown`/`idle`，不提供控制台屏幕缓冲 API）。
 4. **自动更新与数据隔离**：官方自动更新在 Win7 构建禁用（防止覆盖 Win7 二进制）；主程序 `DeepSeek Harness Win7.exe`、协议 `dsh-win7`、默认 `DSH_HOME` `~/.dsh-win7` 与官方版隔离，不覆盖官方配置与安装。
-5. **安装路径长度建议**：虽然内置运行时在默认短路径下全部远低于 Win32 MAX_PATH 260（真机默认安装路径 `C:\Users\<user>\AppData\Local\Programs\...` 下最长文件约 180 字符），仍建议安装到无空格、较短的目录。
+5. **安装路径长度建议**：虽然内置运行时在默认短路径下全部远低于 Win32 MAX_PATH 260，仍建议安装到无空格、较短的目录。
+6. **版本策略严格遵守「绝不为兼容降版」**：内置 MinGit **2.56.1.2**（bash **5.3.20**、coreutils **9.0**、sed 4.10、grep 3.12、awk 5.4.2、git **2.56.1**）、Node **24.22.3**、CPython **3.12.14** + numpy **2.3.5**/pandas **3.0.1** 等现代轮子、Electron **44.11.5**（内嵌 Node **24.22.3**）全部保持上游最新/锁定现代版本，兼容性缺口全部由 `win7fixups.dll` kit、api-set 前转、PE 导入重定向/子系统版本下限与进程属性回退层吸收。
 
-## 五、Win7 离线证据与开机后一键复验步骤
+## 五、历史离线证据与一键复验命令
 
-- 多方式离线证据文件（均已在本地 `reports/manual/` 保存）：
-  - `reports/manual/win7-unreachable-evidence.txt`（`hostprobe reachability` 生成）
-  - `reports/manual/win7-connectivity-multiprobe.txt`（4 种独立 TCP/SSH 方法 + `Test-NetConnection` + ICMP/ARP 观察汇总）
-  - `reports/manual/win7-reachability-history.log`（追加式历史记录）
-- 机器开机并联网后，在补丁项目根目录（Windows 10/11 构建机或任意有 OpenSSH 客户端的机器）执行：
+- 历史离线证据（在用户关机期间记录，证明关机时真机不可达且未在远端做任何写操作，作为审计历史保留）：
+  - `reports/manual/win7-unreachable-evidence.txt`
+  - `reports/manual/win7-connectivity-multiprobe.txt`
+  - `reports/manual/win7-reachability-history.log`
+  - 本轮开机后连通证据：`reports/manual/win7-reachable-evidence.txt`
+- 在补丁项目根目录（Windows 10/11 构建机或任意有 OpenSSH 客户端的机器）一键复验真机：
   ```sh
   # 1) 只读连通性预检（可选）
   node tools/cli.mjs win7 hostprobe reachability
-  # 2) 一键全流程：自动找最新安装包并上传到 Win7 D:\Code\deepseek-harness-win7-test，执行 13 步并增量落盘报告与 GUI 截图
+  # 2) 一键全流程：自动找最新安装包（或用 --installer D:/dsh-win7-out/<installer>.exe 指定）上传到 Win7 D:\Code\deepseek-harness-win7-test，
+  #    执行全部 13 步并增量落盘报告与 GUI 截图到 reports/manual/
   node tools/cli.mjs win7 hostprobe
   ```
-  或通过 `WIN7_DEST=D:\Code\deepseek-harness-win7-test`（默认即此值，强制 `D:\Code\` 下且不含空格）调整路径。测试完成后卸载步骤会清理 `<WIN7_DEST>\app` 安装与测试注册项。
+  注意运行环境需有 `x86_64-w64-mingw32-gcc`（`hostprobe` 的 push 阶段会先执行 `kit build` 与 `kit smoke`），并确保系统 Node 可运行维护工具（推荐隔离工具链 Node 24）。`WIN7_DEST` 默认 `D:\Code\deepseek-harness-win7-test`（强制 `D:\Code\` 下且不含空格）。测试完成后卸载步骤会把 `<WIN7_DEST>\app` 安装目录、卸载注册项和协议键清理干净。
