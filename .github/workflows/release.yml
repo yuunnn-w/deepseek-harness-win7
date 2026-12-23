@@ -161,13 +161,13 @@ jobs:
         shell: bash
         run: node tools/cli.mjs release prune --keep=2
 
-      - name: upload build artifacts
+      - name: upload build logs and gate metadata (installer is already on GitHub Release)
         if: success()
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
-          name: release-${{ github.run_id }}-${{ github.run_attempt }}
+          name: release-logs-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
-            D:/dsh-win7-out/deepseek-harness-win7-*.exe
             dist/release-notes.md
             dist/release-meta.json
             reports/package-manifest.json
@@ -177,6 +177,7 @@ jobs:
 
       - name: upload failure logs and gate reports
         if: failure()
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: release-failure-${{ github.run_id }}-${{ github.run_attempt }}

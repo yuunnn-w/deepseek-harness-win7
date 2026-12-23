@@ -1374,6 +1374,19 @@ describe('release retention pruning (keep latest 2 non-draft releases, delete ta
     assert.ok(fs.existsSync(new URL('../tools/release/prune.mjs', import.meta.url)), 'prune.mjs exists');
   });
 
+  test('post-publish steps in release.yml never flip a published release to failure (upload-artifact contract)', () => {
+    const rel = fs.readFileSync(new URL('../.github/workflows/release.yml', import.meta.url), 'utf8');
+    const pubIdx = rel.indexOf('- name: publish GitHub release');
+    const afterPub = rel.slice(pubIdx);
+    const artifactBlocks = afterPub.split(/\n      - /).filter((s) => s.includes('actions/upload-artifact@v4'));
+    assert.ok(artifactBlocks.length >= 2 && artifactBlocks.every((s) => !s.includes('D:/')), 'no post-publish upload-artifact path references out-of-workspace D:/ paths');
+    const steps = afterPub.split(/\n      - /).slice(1);
+    for (const s of steps) {
+      assert.ok(s.includes('continue-on-error: true'), `post-publish step must have continue-on-error: true -> ${s.split('\n')[0]}`);
+    }
+    assert.ok(steps.length >= 3, 'expected prune + two diagnostic artifact upload steps after publish');
+  });
+
   test('prune IO deletes old releases AND encoded tag refs, ignores drafts, survives API errors without throwing', async () => {
     const { run: pruneRun } = await import('../tools/release/prune.mjs');
     const rels = [
