@@ -1,4 +1,4 @@
-From f84b1ad089b30bfadfeaba352365a449458b369d Mon Sep 17 00:00:00 2001
+From 143b3dbed130e0cb1bd6ea82a0de27c0e9c0b3c4 Mon Sep 17 00:00:00 2001
 From: deepseek-harness-win7 patchset <patchset@deepseek-harness-win7.invalid>
 Date: Wed, 23 Dec 2026 01:54:39 +0800
 Subject: [PATCH 10/10] 20-build/0003: make NSIS frame and cleanup compatible
@@ -13,10 +13,12 @@ Verified: 2026-12-23 9e7a095561
 ---
  apps/desktop/installer/extract.h              | 41 ++++++++++++++-----
  apps/desktop/installer/restart-status.h       | 23 +++++++----
+ apps/desktop/installer/uninstall-data.h       | 11 ++++-
+ apps/desktop/installer/uninstall-report.h     |  7 +++-
  apps/desktop/installer/uninstall.nsh          | 12 +++++-
  apps/desktop/installer/window-frame.cpp       | 12 +++++-
  .../scripts/windows-directory-installer.mjs   |  2 +-
- 5 files changed, 68 insertions(+), 22 deletions(-)
+ 7 files changed, 82 insertions(+), 26 deletions(-)
 
 diff --git a/apps/desktop/installer/extract.h b/apps/desktop/installer/extract.h
 index f63a94061b..d728c25cad 100644
@@ -134,6 +136,61 @@ index d19ea79921..4b87323ba1 100644
          DeleteProcThreadAttributeList(attributes);
      }
      if (attributes) HeapFree(GetProcessHeap(), 0, attributes);
+diff --git a/apps/desktop/installer/uninstall-data.h b/apps/desktop/installer/uninstall-data.h
+index c0e4f23dba..51235474c6 100644
+--- a/apps/desktop/installer/uninstall-data.h
++++ b/apps/desktop/installer/uninstall-data.h
+@@ -104,18 +104,25 @@ inline DWORD RemoveTree(const std::wstring& path, Failures* failures = nullptr)
+         if (error) return Record(failures, path, error);
+         WIN32_FIND_DATAW entry{};
+         HANDLE search = FindFirstFileW((extended + L"\\*").c_str(), &entry);
++        std::vector<std::wstring> names;
+         if (search == INVALID_HANDLE_VALUE) {
+             error = GetLastError();
+             if (error != ERROR_FILE_NOT_FOUND) return Record(failures, path, error);
+         } else {
+             do {
+                 if (wcscmp(entry.cFileName, L".") == 0 || wcscmp(entry.cFileName, L"..") == 0) continue;
+-                error = RemoveTree(path + L"\\" + entry.cFileName, failures);
+-                if (error && !first) first = error;
++                names.push_back(entry.cFileName);
+             } while (FindNextFileW(search, &entry));
+             error = GetLastError();
+             FindClose(search);
+             if (error != ERROR_NO_MORE_FILES && !first) first = Record(failures, path, error);
++            // Snapshot child names and close the search handle before deleting: deleting inside a live
++            // FindNextFileW walk mutates NTFS B-tree pages and can end enumeration early with
++            // ERROR_NO_MORE_FILES, leaving thousands of unvisited files (observed on Win7 uninstall).
++            for (const auto& name : names) {
++                const DWORD childError = RemoveTree(path + L"\\" + name, failures);
++                if (childError && !first) first = childError;
++            }
+         }
+     }
+     DWORD error = Record(failures, path, Unlink(extended, attributes));
+diff --git a/apps/desktop/installer/uninstall-report.h b/apps/desktop/installer/uninstall-report.h
+index 32c685593d..edf43c8b96 100644
+--- a/apps/desktop/installer/uninstall-report.h
++++ b/apps/desktop/installer/uninstall-report.h
+@@ -222,13 +222,16 @@ inline DWORD Payload(Session& session, LPCWSTR directory, LPCWSTR executable, LP
+     WIN32_FIND_DATAW entry{};
+     HANDLE search = FindFirstFileW((std::wstring(L"\\\\?\\") + directory + L"\\*").c_str(), &entry);
+     if (search == INVALID_HANDLE_VALUE) { error = GetLastError(); Add(session, L"Enumerate payload; result incomplete", directory, error); return error; }
+-    uninstall_data::Failures failures;
++    std::vector<std::wstring> names;
+     do {
+         if (wcscmp(entry.cFileName, L".") == 0 || wcscmp(entry.cFileName, L"..") == 0 || _wcsicmp(entry.cFileName, uninstaller) == 0) continue;
+-        uninstall_data::RemoveTree(std::wstring(directory) + L"\\" + entry.cFileName, &failures);
++        names.push_back(entry.cFileName);
+     } while (FindNextFileW(search, &entry));
+     error = GetLastError();
+     FindClose(search);
++    uninstall_data::Failures failures;
++    // Delete only after closing enumeration (same NTFS live-enumeration deletion hazard as RemoveTree).
++    for (const auto& name : names) uninstall_data::RemoveTree(std::wstring(directory) + L"\\" + name, &failures);
+     Collect(session, failures);
+     if (error != ERROR_NO_MORE_FILES) { Add(session, L"Enumerate payload; result incomplete", directory, error); return error; }
+     return ERROR_SUCCESS;
 diff --git a/apps/desktop/installer/uninstall.nsh b/apps/desktop/installer/uninstall.nsh
 index 151d9c7b04..8b7a14dd8c 100644
 --- a/apps/desktop/installer/uninstall.nsh

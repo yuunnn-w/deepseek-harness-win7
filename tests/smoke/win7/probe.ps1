@@ -504,26 +504,31 @@ function Do-uninstall {
     if (Test-Path $unFile) { $un = ([IO.File]::ReadAllText($unFile)).Trim() }
     if (-not $un -or -not (Test-Path $un)) { $un = Join-Path $target 'Uninstall DeepSeek Harness Win7.exe' }
     $uExit = -1
+    $uTimedOut = $false
     if (Test-Path $un) {
-        $p = Start-Process -FilePath $un -ArgumentList '/S' -PassThru -WindowStyle Hidden
-        $p.WaitForExit(90000) | Out-Null
-        $uExit = $p.ExitCode
-        $p.Dispose()
+        $r = Invoke-RunWait $un '/S' $Root '' @() 120000
+        $uExit = [int]$r.exitCode
+        $uTimedOut = [bool]$r.timedOut
     }
     $exe = Join-Path $target 'DeepSeek Harness Win7.exe'
-    $deadline = (Get-Date).AddSeconds(40)
-    while ((Test-Path $exe) -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 500 }
-
+    $deadline = (Get-Date).AddSeconds(120)
     $regLeft = @()
-    $sub = Get-ChildItem 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall' -ErrorAction SilentlyContinue
-    foreach ($k in $sub) {
-        $p = Get-ItemProperty -LiteralPath $k.PSPath -ErrorAction SilentlyContinue
-        if ($p -and (($p.InstallLocation -and $p.InstallLocation -like ('*' + $target + '*')) -or ($p.UninstallString -and $p.UninstallString -like ('*' + $target + '*')))) { $regLeft += $k.Name }
+    $exeGone = $false
+    while ((Get-Date) -lt $deadline) {
+        $regLeft = @()
+        $sub = Get-ChildItem 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall' -ErrorAction SilentlyContinue
+        foreach ($k in $sub) {
+            $p = Get-ItemProperty -LiteralPath $k.PSPath -ErrorAction SilentlyContinue
+            if ($p -and (($p.InstallLocation -and $p.InstallLocation -like ('*' + $target + '*')) -or ($p.UninstallString -and $p.UninstallString -like ('*' + $target + '*')))) { $regLeft += $k.Name }
+        }
+        $exeGone = -not (Test-Path $exe)
+        if ($exeGone -and $regLeft.Count -eq 0) { break }
+        Start-Sleep -Milliseconds 500
     }
     $protoLeft = Test-Path 'HKCU:\Software\Classes\dsh-win7'
-    $exeGone = -not (Test-Path $exe)
-    $ok = ($uExit -eq 0 -and $exeGone -and $regLeft.Count -eq 0)
-    Save-StepResult $Root 'uninstall' $ok ("uninstallExit=" + $uExit + " mainExeGone=" + $exeGone + " regLeft=" + $regLeft.Count + " protocolKeyLeft=" + $protoLeft) @{ uninstallExit = $uExit; exeGone = $exeGone; regLeft = $regLeft; protocolKeyLeft = $protoLeft }
+    $targetLeft = Test-Path $target
+    $ok = (-not $uTimedOut -and $uExit -eq 0 -and $exeGone -and $regLeft.Count -eq 0)
+    Save-StepResult $Root 'uninstall' $ok ("uninstallExit=" + $uExit + " mainExeGone=" + $exeGone + " regLeft=" + $regLeft.Count + " protocolKeyLeft=" + $protoLeft + " targetDirLeft=" + $targetLeft) @{ uninstallExit = $uExit; exeGone = $exeGone; regLeft = $regLeft; protocolKeyLeft = $protoLeft; targetDirLeft = $targetLeft }
 }
 
 $ALL = @('preconditions', 'install', 'kit-smoke', 'node', 'python', 'pwsh', 'posix', 'office', 'terminal', 'cli', 'web', 'gui', 'uninstall')
