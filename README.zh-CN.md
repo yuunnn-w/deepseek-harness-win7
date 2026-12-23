@@ -11,18 +11,23 @@
 [![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-red.svg)](./LICENSE)
 [![Release](https://img.shields.io/github/v/release/yuunnn-w/deepseek-harness-win7?color=blue)](https://github.com/yuunnn-w/deepseek-harness-win7/releases)
 
-GitHub 仓库：**https://github.com/yuunnn-w/deepseek-harness-win7** · 首个正式版本：**[`v0.1.0`](https://github.com/yuunnn-w/deepseek-harness-win7/releases/tag/v0.1.0)**（补丁项目版本 `0.1.0`，基于上游 DeepSeek Harness `0.3.0-rc.4` 构建）。
+GitHub 仓库：**https://github.com/yuunnn-w/deepseek-harness-win7** · 首个正式版本：**[`v0.1.0+upstream-0.3.0-rc.4`](https://github.com/yuunnn-w/deepseek-harness-win7/releases/tag/v0.1.0%2Bupstream-0.3.0-rc.4)**（补丁项目版本 `0.1.0`，基于上游 DeepSeek Harness `0.3.0-rc.4` 构建）。
 
 许可说明：本补丁项目采用 **MITNC-1.0（`MIT + NO CLAUDE`）** —— 这是与 `kimi-code-win7` 一致的 source-available 许可证（非 OSI 认证开源许可证，含对 Anthropic 及其管线的使用排除，全文见 [`LICENSE`](./LICENSE)）。许可证仅覆盖本仓库中的补丁、overlay、兼容层、工具与文档；上游 DeepSeek Harness 保持其 MIT 许可且不会提交进本仓库。
 
-## 下载安装（Release `v0.1.0`，已在真机 Win7 上反复验证）
+## 下载安装（Release `v0.1.0+upstream-0.3.0-rc.4`，已在真机 Win7 上反复验证）
 
-- **安装包**：[`deepseek-harness-win7-0.1.0+upstream-0.3.0-rc.4-win-x64.exe`](https://github.com/yuunnn-w/deepseek-harness-win7/releases/download/v0.1.0/deepseek-harness-win7-0.1.0%2Bupstream-0.3.0-rc.4-win-x64.exe) —— **502,388,581 字节（479.12 MiB）**
+- **安装包**：[`deepseek-harness-win7-0.1.0+upstream-0.3.0-rc.4-win-x64.exe`](https://github.com/yuunnn-w/deepseek-harness-win7/releases/download/v0.1.0%2Bupstream-0.3.0-rc.4/deepseek-harness-win7-0.1.0%2Bupstream-0.3.0-rc.4-win-x64.exe) —— **502,388,581 字节（479.12 MiB）**
 - **SHA-256**：**`b41466baf4d2cef97fa7d313098e8b89e12229268121c4820a748816a56c26f8`**（Release 页同时提供 `SHA256SUMS.txt`）
 - 下载后校验（Windows 自带命令）：`certutil -hashfile deepseek-harness-win7-0.1.0+upstream-0.3.0-rc.4-win-x64.exe SHA256`
 - **未签名 per-user 安装包**：首次运行 Windows SmartScreen 可能提示未知发布者，核对上面 SHA-256 一致后点「仍要运行」即可。默认 per-user 安装到 `%LOCALAPPDATA%\Programs\DeepSeek-Harness-win7`（无需管理员/UAC），裸 Windows 7 SP1 x64 零预装环境直接运行。
 - **升级与官方共存**：以后出新版直接运行新安装包即可原地升级（也支持 `/D=` 换路径迁移和从首版默认目录原地升级）；与官方版全量隔离（独立 `appId`、`dsh-win7` 协议、`userData`、`~/.dsh-win7` home、`DSH_WIN7_HOME` 优先、独立 PATH 归属键与 updater 缓存）。真机两轮升级矩阵与真实官方 VxKex 版同机共存矩阵结论见 [`reports/manual/win7-verdict.md`](./reports/manual/win7-verdict.md)。
-- 维护者发布新补丁版本命令：`node tools/cli.mjs release prepare --version <版本>` 后执行 `PROXY=http://127.0.0.1:7890 make release-upload VERSION=<版本>`（流式上传并在移除旧资产前核对 GitHub 服务端 `digest` sha256）。
+- **Release 版本号与 tag 规则**：每个 Release 的 tag 都是 `v<补丁版本>+upstream-<上游版本>`（同时带补丁项目版本号与上游 DeepSeek Harness 版本号），标题为 `v<补丁版本> (DeepSeek Harness <上游版本>)`，安装包资产名为 `deepseek-harness-win7-<补丁版本>+upstream-<上游版本>-win-x64.exe`。
+- **Release CI 发布逻辑（`release.yml`）**：
+  - **满足条件的状态只构建一次**：上游发布新 GitHub Release（含 prerelease）、上游主分支 `master` 出现尚未构建过的新提交、或我们仓库 `main` 有新提交时，构建一次并发布 Release。每 30 分钟定时轮询一次（`7,37 * * * *`），另有 `push` 到 `main` 与手动 `workflow_dispatch`（可指定上游 `ref`）触发。已构建的上游 release tag、上游 commit 与 `(我们 main commit, 上游 commit)` 组合通过 Release 正文中的构建元数据标记去重，轮询不会重复构建同一状态；CI 构建过程绝不向 `main` 回写提交（避免自触发死循环）。
+  - **失败抑制规则（最高优先级）**：若最近一次真正执行了 `build-and-release` 的构建结果为失败（`failure`/`timed_out`），且从那之后我们 `main` 分支**没有新提交**，则**跳过一切构建**（包括上游新 release、上游主分支新提交），直到我们 `main` 有新提交后才按规范重新构建。门控判定跳过（`skipped`）和被取消（`cancelled`）的运行不算构建失败，不会触发也不会覆盖失败锁定。
+  - Release 通过 GitHub REST Releases API（`tools/release/upload.mjs`）直接创建（**不推送 git tag**，因此发布动作本身不会再次触发 tag 构建），流式上传安装包并在替换旧资产前核对 GitHub 服务端 `size`/`state`/`digest`（sha256）。
+- 维护者发布新补丁版本命令：`node tools/cli.mjs release prepare --version <版本>` 后执行 `PROXY=http://127.0.0.1:7890 make release-upload VERSION=<版本>`（流式上传并在移除旧资产前核对 GitHub 服务端 `digest` sha256，tag 自动带 `+upstream-<上游版本>`）。
 
 ---
 
@@ -358,7 +363,7 @@ node tools/cli.mjs win7 coexistprobe --skip-official-install
 GitHub Actions（`.github/workflows/`）：
 - `ci.yml`：快速补丁契约/kit/单测/PS 语法门禁；`app` 完整构建在提交信息含 `[build-app]`、`bump/*` 分支 PR 或手动触发时运行；
 - `upstream-sync.yml`：定时或手动检查上游 `master`（或 tag）前进，顺序应用补丁通过后自动开 `bump/*` PR 供人工审查（不直接合入 main）；
-- `release.yml`：手动或 `v*` tag 触发完整 `dist`/`app` 构建与包门禁，产出安装包、发布说明和 GitHub Release 资产。需要代理时设置仓库 Actions 变量 `DSH_WIN7_PROXY`。
+- `release.yml`：由 `tools/ci/release-gate.mjs` 门控的「每个状态只构建一次」发布流水线（上游新 GitHub Release / 上游 `master` 新提交 / 我们 `main` 新提交触发；上次真实构建失败后若 `main` 无新提交则全面抑制构建直至 `main` 前进；30 分钟定时轮询 + `main` push + 手动 `workflow_dispatch`，不监听 tag push）。先在 `ubuntu-latest` 跑轻量 `decide` 门控，再在 `windows-2022` 跑 `build-and-release`（`check`、NSIS `dist` 构建、`package check`、`runcheck`、manifest，并通过 REST API 创建 `v<补丁版本>+upstream-<上游版本>` tag 发布）。需要代理时设置仓库 Actions 变量 `DSH_WIN7_PROXY`。
 
 ## 许可证
 

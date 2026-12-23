@@ -1,6 +1,6 @@
 name: ci
 
-# Fast patch-series, compat-kit and tool gates. Full installer builds live in release.yml (manual or tag).
+# Fast patch-series, compat-kit and tool gates. Full installer release builds live in release.yml.
 # No job talks to DeepSeek's hosted service or needs a model API key.
 on:
   push:
@@ -20,10 +20,9 @@ jobs:
     runs-on: windows-2022
     timeout-minutes: 40
     env:
-      https_proxy: ${{ vars.DSH_WIN7_PROXY }}
-      http_proxy: ${{ vars.DSH_WIN7_PROXY }}
       HTTPS_PROXY: ${{ vars.DSH_WIN7_PROXY }}
       HTTP_PROXY: ${{ vars.DSH_WIN7_PROXY }}
+      NODE_USE_ENV_PROXY: '1'
       DSH_WIN7_PROXY: ${{ vars.DSH_WIN7_PROXY }}
     steps:
       - uses: actions/checkout@v4
@@ -105,10 +104,9 @@ jobs:
     needs: series
     timeout-minutes: 120
     env:
-      https_proxy: ${{ vars.DSH_WIN7_PROXY }}
-      http_proxy: ${{ vars.DSH_WIN7_PROXY }}
       HTTPS_PROXY: ${{ vars.DSH_WIN7_PROXY }}
       HTTP_PROXY: ${{ vars.DSH_WIN7_PROXY }}
+      NODE_USE_ENV_PROXY: '1'
       DSH_WIN7_PROXY: ${{ vars.DSH_WIN7_PROXY }}
       DSH_WIN7_KIT_CC: C:/msys64/mingw64/bin/gcc.exe
       DSH_WIN7_ARTIFACTS_DIR: D:/dsh-win7-out

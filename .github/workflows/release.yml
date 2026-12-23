@@ -1,102 +1,181 @@
 name: release
 
-# Build the unsigned per-user Windows 7 installer from the committed pin + overlay + patches.
-# Produces NSIS installer + release notes as workflow artifacts; on tag push `v*` attaches them to a GitHub release.
+# Release CI contract:
+#   * Build once when upstream publishes a new GitHub release (incl. prereleases) OR upstream master
+#     advances to a new commit OR our own main branch gets a new commit. CI never pushes commits back to main.
+#   * Failure suppression: if the last actual `build-and-release` job failed and our main has no new commits
+#     since that failed run, skip every trigger (even new upstream releases/commits) until main advances.
+#     Gate-skipped and cancelled runs never count as build failures.
+#   * Releases are created via REST inside tools/release/upload.mjs with tag `v<patch>+upstream-<upstreamVer>`
+#     (never by pushing a tag, so releases do not re-trigger builds).
+
 on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '7,37 * * * *'
   workflow_dispatch:
     inputs:
-      target:
-        description: 'Build recipe: dist (NSIS installer + install-check) or app (unpacked directory only)'
+      ref:
+        description: 'Optional upstream tag/branch/sha to build (empty = poll upstream latest release and master)'
         required: false
-        default: 'dist'
-        type: choice
-        options: [dist, app]
-  push:
-    tags:
-      - 'v*'
+        default: ''
+        type: string
+  repository_dispatch:
+    types:
+      - upstream-release
 
 concurrency:
-  group: release-${{ github.ref }}
+  group: deepseek-harness-win7-release
   cancel-in-progress: false
 
 permissions:
   contents: write
+  actions: read
 
 jobs:
-  build:
-    runs-on: windows-2022
-    timeout-minutes: 180
-    env:
-      https_proxy: ${{ vars.DSH_WIN7_PROXY }}
-      http_proxy: ${{ vars.DSH_WIN7_PROXY }}
-      HTTPS_PROXY: ${{ vars.DSH_WIN7_PROXY }}
-      HTTP_PROXY: ${{ vars.DSH_WIN7_PROXY }}
-      DSH_WIN7_PROXY: ${{ vars.DSH_WIN7_PROXY }}
-      DSH_WIN7_KIT_CC: C:/msys64/mingw64/bin/gcc.exe
-      DSH_WIN7_ARTIFACTS_DIR: D:/dsh-win7-out
+  decide:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      run: ${{ steps.gate.outputs.run }}
+      reason: ${{ steps.gate.outputs.reason }}
+      our_main_sha: ${{ steps.gate.outputs.our_main_sha }}
+      patch_version: ${{ steps.gate.outputs.patch_version }}
+      upstream_commit: ${{ steps.gate.outputs.upstream_commit }}
+      upstream_ref: ${{ steps.gate.outputs.upstream_ref }}
+      upstream_version: ${{ steps.gate.outputs.upstream_version }}
+      upstream_release_tag: ${{ steps.gate.outputs.upstream_release_tag }}
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-node@v4
         with:
           node-version-file: .nvmrc
 
-      - name: git identity
+      - name: decide whether release CI should build
+        id: gate
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          EVENT_NAME: ${{ github.event_name }}
+          EVENT_HEAD_SHA: ${{ github.sha }}
+          INPUT_REF: ${{ github.event.inputs.ref || '' }}
+          HTTPS_PROXY: ${{ vars.DSH_WIN7_PROXY }}
+          HTTP_PROXY: ${{ vars.DSH_WIN7_PROXY }}
+          NODE_USE_ENV_PROXY: '1'
+        run: node tools/ci/release-gate.mjs
+
+  build:
+    name: build-and-release
+    needs: decide
+    if: needs.decide.outputs.run == 'true'
+    runs-on: windows-2022
+    timeout-minutes: 180
+    env:
+      HTTPS_PROXY: ${{ vars.DSH_WIN7_PROXY }}
+      HTTP_PROXY: ${{ vars.DSH_WIN7_PROXY }}
+      NODE_USE_ENV_PROXY: '1'
+      DSH_WIN7_PROXY: ${{ vars.DSH_WIN7_PROXY }}
+      DSH_WIN7_KIT_CC: C:/msys64/mingw64/bin/gcc.exe
+      DSH_WIN7_ARTIFACTS_DIR: D:/dsh-win7-out
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.decide.outputs.our_main_sha }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+
+      - name: git identity and long paths
+        shell: bash
         run: |
-          git config --global user.name "deepseek-harness-win7 release builder"
-          git config --global user.email "ci@deepseek-harness-win7.invalid"
+          git config --global user.name "deepseek-harness-win7 release bot"
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git config --global core.longpaths true
           git config --global core.autocrlf false
 
-      - name: sync pinned source and vendor archives, prepare toolchain and work tree
+      - name: pin local CI checkout to target upstream commit (never pushed back to git)
+        shell: bash
+        env:
+          UP_SHA: ${{ needs.decide.outputs.upstream_commit }}
+          UP_REF: ${{ needs.decide.outputs.upstream_ref }}
         run: |
-          node tools/cli.mjs upstream sync
+          export https_proxy="${HTTPS_PROXY:-}" http_proxy="${HTTP_PROXY:-}"
+          node tools/cli.mjs upstream sync --ref "$UP_REF" --commit "$UP_SHA" --write
+
+      - name: fetch sha256-pinned vendor archives and isolated toolchain, build patched work tree
+        shell: bash
+        run: |
+          export https_proxy="${HTTPS_PROXY:-}" http_proxy="${HTTP_PROXY:-}"
           node tools/cli.mjs vendor fetch --no-clean
           node tools/cli.mjs toolchain prepare
           node tools/cli.mjs work prepare
           node tools/cli.mjs check
 
-      - name: run chosen build recipe
+      - name: build unsigned NSIS installer and run built-in build gates
         shell: bash
-        env:
-          RECIPE: ${{ inputs.target || 'dist' }}
         run: |
+          set -o pipefail
           export PATH="/c/msys64/mingw64/bin:$PATH"
-          node tools/cli.mjs build "$RECIPE" 2>&1 | tee build-recipe.log
-          exit "${PIPESTATUS[0]}"
+          export https_proxy="${HTTPS_PROXY:-}" http_proxy="${HTTP_PROXY:-}"
+          node tools/cli.mjs build dist 2>&1 | tee build-dist.log
 
-      - name: post-build assertions, graph closure and non-GUI runtime probes
+      - name: explicit package assertions, runtime probes and package manifest
         shell: bash
         run: |
+          set -e
           export PATH="/c/msys64/mingw64/bin:$PATH"
           U="D:/dsh-win7-out/win-unpacked"
           node tools/cli.mjs package check --dir "$U"
           node tools/cli.mjs win7 runcheck --dir "$U"
           node tools/cli.mjs package manifest write --dir "$U"
 
-      - name: generate release notes and metadata from pin, series, gates and compat manifest
-        run: node tools/cli.mjs release prepare
+      - name: publish GitHub release with size/sha256 digest verification
+        shell: bash
+        env:
+          PATCH_VERSION: ${{ needs.decide.outputs.patch_version }}
+          OUR_SHA: ${{ needs.decide.outputs.our_main_sha }}
+          UP_SHA: ${{ needs.decide.outputs.upstream_commit }}
+          UP_REL_TAG: ${{ needs.decide.outputs.upstream_release_tag }}
+          DSH_WIN7_CI_BUILD: '1'
+        run: |
+          set -euo pipefail
+          INSTALLER="$(ls -t D:/dsh-win7-out/deepseek-harness-win7-*.exe | head -n 1)"
+          test -n "$INSTALLER" && test -f "$INSTALLER"
+          echo "uploading verified CI installer: $INSTALLER"
+          node tools/cli.mjs release upload \
+            --version="$PATCH_VERSION" \
+            --file="$INSTALLER" \
+            --repo="$GITHUB_REPOSITORY" \
+            --our-sha="$OUR_SHA" \
+            --upstream-commit="$UP_SHA" \
+            --target="$OUR_SHA" \
+            --upstream-release-tag="$UP_REL_TAG"
 
-      - uses: actions/upload-artifact@v4
+      - name: upload build artifacts
+        if: success()
+        uses: actions/upload-artifact@v4
         with:
-          name: deepseek-harness-win7-artifacts
+          name: release-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
             D:/dsh-win7-out/deepseek-harness-win7-*.exe
             dist/release-notes.md
             dist/release-meta.json
             reports/package-manifest.json
-            reports/win7-graph.json
-            build-recipe.log
+            build-dist.log
           if-no-files-found: warn
+          retention-days: 14
 
-      - name: attach installer and notes to GitHub release on tag push
-        if: startsWith(github.ref, 'refs/tags/')
-        shell: bash
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          TAG="${GITHUB_REF#refs/tags/}"
-          mkdir -p dist/assets
-          cp D:/dsh-win7-out/deepseek-harness-win7-*.exe dist/assets/ || true
-          cp dist/release-notes.md dist/release-meta.json dist/assets/ 2>/dev/null || true
-          gh release create "$TAG" --title "deepseek-harness-win7 $TAG" --notes-file dist/release-notes.md dist/assets/* || \
-            gh release upload "$TAG" --clobber dist/assets/*
+      - name: upload failure logs and gate reports
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-failure-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            build-dist.log
+            reports/*.json
+          if-no-files-found: warn
+          retention-days: 7

@@ -87,7 +87,12 @@ const COMMANDS = {
       upload: { file: 'release/upload.mjs', summary: 'publish local verified installer and notes to GitHub release with server sha256 digest verification' },
     },
   },
-  ci: { group: { gate: { file: 'ci/upstream-gate.mjs', summary: 'decide whether upstream-sync should run' } } },
+  ci: {
+    group: {
+      gate: { file: 'ci/upstream-gate.mjs', summary: 'decide whether upstream-sync should run' },
+      'release-gate': { file: 'ci/release-gate.mjs', summary: 'decide whether release CI should build and emit target upstream commit' },
+    },
+  },
 };
 
 function parseArgs(argv) {
@@ -120,7 +125,7 @@ const BOOL_FLAGS = new Set([
   'apply', 'help', 'report-only', 'update-baseline', 'dry-run', 'fast', 'write', 'next', 'prune',
   'clean', 'all-machines', 'list-api-sets', 'emit', 'emit-def', 'system', 'fetch', 'ps72', 'fresh',
   'keep-installed', 'skip-install', 'skip-old', 'skip-official-install', 'reuse-installers',
-  'verify', 'force', 'force-fetch',
+  'verify', 'force', 'force-fetch', 'ci-build',
 ]);
 function isBooleanFlag(name) { return BOOL_FLAGS.has(name) || name.startsWith('no-'); }
 

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-MITNC-1.0
 // Maintainer-tool unit and synthetic-PE tests. Zero external dependencies; runs with `node --test tests/`.
-import { test, describe } from 'node:test';
+import { test, describe, before } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -1048,15 +1048,235 @@ describe('build recipes, tag ordering, upstream gate and hostprobe formatting', 
 
   test('release upload naming, sha256sums format and release notes body helpers hold', async () => {
     const { releaseTag, releaseTitle, releaseAssetName, formatSha256Sums, buildReleaseBody } = await import('../tools/release/upload.mjs');
-    assert.equal(releaseTag('0.1.0'), 'v0.1.0');
+    assert.equal(releaseTag('0.1.0', '0.3.0-rc.4'), 'v0.1.0+upstream-0.3.0-rc.4');
     assert.equal(releaseTitle('0.1.0', '0.3.0-rc.4'), 'v0.1.0 (DeepSeek Harness 0.3.0-rc.4)');
     assert.equal(releaseAssetName('0.1.0', '0.3.0-rc.4'), 'deepseek-harness-win7-0.1.0+upstream-0.3.0-rc.4-win-x64.exe');
     const hex = 'b41466baf4d2cef97fa7d313098e8b89e12229268121c4820a748816a56c26f8';
     assert.equal(formatSha256Sums([{ name: 'a.exe', sha256: hex.toUpperCase() }]), `${hex}  a.exe\n`);
     assert.throws(() => formatSha256Sums([{ name: 'bad.exe', sha256: 'xyz' }]), /invalid sha256/);
-    const body = buildReleaseBody({ repo: 'yuunnn-w/deepseek-harness-win7', tag: 'v0.1.0', version: '0.1.0', upstreamVersion: '0.3.0-rc.4', assetName: 'a+b.exe', size: 502388581, sha256: hex, sumsName: 'SHA256SUMS.txt', generatedNotes: '# Gen\nbody\n' });
+    const tag = 'v0.1.0+upstream-0.3.0-rc.4';
+    const body = buildReleaseBody({ repo: 'yuunnn-w/deepseek-harness-win7', tag, version: '0.1.0', upstreamVersion: '0.3.0-rc.4', assetName: 'a+b.exe', size: 502388581, sha256: hex, sumsName: 'SHA256SUMS.txt', generatedNotes: '# Gen\nbody\n' });
     assert.ok(body.includes('a%2Bb.exe') && body.includes(hex) && body.includes('479.12 MiB') && body.endsWith('# Gen\nbody\n'), 'release body carries encoded download URL, sha256, size and generated notes');
+    assert.ok(body.includes(`releases/download/${encodeURIComponent(tag)}/`), 'release body URL-encodes tag + characters');
     const cliSrc = fs.readFileSync(new URL('../tools/cli.mjs', import.meta.url), 'utf8');
-    assert.ok(cliSrc.includes("upload: { file: 'release/upload.mjs'") && cliSrc.includes("'force'"), 'cli registers release upload and boolean --force');
+    assert.ok(cliSrc.includes("upload: { file: 'release/upload.mjs'") && cliSrc.includes("'force'") && cliSrc.includes("release-gate"), 'cli registers release upload, ci release-gate and boolean flags');
+  });
+});
+
+describe('release build metadata markers and deterministic tag selection', () => {
+  const meta = { patchVersion: '0.1.0', ourSha: 'aaa1111222233334444555566667777888899990', upstreamCommit: '9e7a0955611d0ce6ad198b8b750cbb90ee1d120b', upstreamVersion: '0.3.0-rc.4', upstreamReleaseTag: 'dsh-v0.3.0-rc.4' };
+
+  test('build meta marker round-trips and rejects malformed bodies safely', async () => {
+    const { formatBuildMetaMarker, parseBuildMetaMarker } = await import('../tools/release/meta.mjs');
+    const text = `${formatBuildMetaMarker(meta)}\n# Title\nbody`;
+    assert.deepEqual(parseBuildMetaMarker(text), meta);
+    assert.equal(parseBuildMetaMarker('no marker'), null);
+    assert.equal(parseBuildMetaMarker('<!-- dsh-win7-build-meta:{broken -->'), null);
+    assert.equal(parseBuildMetaMarker(null), null);
+  });
+
+  test('chooseReleaseTag reuses free or identical build, never overwrites unrelated tags', async () => {
+    const { chooseReleaseTag } = await import('../tools/release/meta.mjs');
+    const { formatBuildMetaMarker: fmt } = await import('../tools/release/meta.mjs');
+    assert.equal(chooseReleaseTag({ version: '0.1.0', upstreamVersion: '0.3.0-rc.4', ourSha: meta.ourSha, upstreamCommit: meta.upstreamCommit, releases: [] }), 'v0.1.0+upstream-0.3.0-rc.4');
+    const sameBody = fmt(meta);
+    assert.equal(chooseReleaseTag({
+      version: '0.1.0', upstreamVersion: '0.3.0-rc.4', ourSha: meta.ourSha, upstreamCommit: meta.upstreamCommit,
+      releases: [{ tag_name: 'v0.1.0+upstream-0.3.0-rc.4', body: sameBody }],
+    }), 'v0.1.0+upstream-0.3.0-rc.4');
+    const conflict = [
+      { tag_name: 'v0.1.0+upstream-0.3.0-rc.4', body: 'manual unrelated release' },
+      { tag_name: 'v0.1.0+upstream-0.3.0-rc.4-g9e7a095', body: 'older build' },
+      { tag_name: 'v0.1.0+upstream-0.3.0-rc.4-g9e7a095-waaa1111', body: 'another' },
+    ];
+    assert.equal(chooseReleaseTag({ version: '0.1.0', upstreamVersion: '0.3.0-rc.4', ourSha: meta.ourSha, upstreamCommit: meta.upstreamCommit, releases: conflict }), 'v0.1.0+upstream-0.3.0-rc.4-g9e7a095-waaa1111-2');
+  });
+
+  test('renderCiNotes states CI scope honestly and never embeds historical verdict text', async () => {
+    const { renderCiNotes } = await import('../tools/release/upload.mjs');
+    const out = renderCiNotes({
+      version: '0.1.0', upstreamVersion: '0.3.0-rc.5', upstreamCommit: '42235f1263a2e7bd2e07617d27f498dcbb77a261', ourSha: meta.ourSha,
+      prep: { upstream: { repository: 'https://github.com/deepseek-ai/deepseek-harness.git' }, patches: [{ rel: '10-win7/0001-a.patch' }], byTopic: { '10-win7': 1 } },
+    });
+    assert.ok(out.includes('`0.3.0-rc.5`') && out.includes('42235f1263a2e7bd2e07617d27f498dcbb77a261'));
+    assert.ok(out.includes('未在真机 Windows 7 SP1 实机上重跑') && !out.includes('连续两轮 13/13 PASS'));
+  });
+});
+
+describe('release CI gate decision contract (triggers, once-per-state, failure suppression)', () => {
+  const base = {
+    eventName: 'schedule',
+    currentMainSha: 'our-main-1',
+    eventHeadSha: 'our-main-1',
+    configuredPinCommit: 'pin-rc4',
+    pinUpstreamVersion: '0.3.0-rc.4',
+    latestUpstreamRelease: { tag: 'dsh-v0.3.0-rc.4', version: '0.3.0-rc.4', commit: 'pin-rc4' },
+    upstreamMasterSha: 'pin-rc4',
+    upstreamMasterVersion: '0.3.0-rc.4',
+    manualRef: null,
+    lastBuild: null,
+    builtRecords: [{ ourSha: 'our-main-0', upstreamCommit: 'pin-rc4', upstreamVersion: '0.3.0-rc.4', upstreamReleaseTag: 'dsh-v0.3.0-rc.4' }],
+  };
+  let decideReleaseBuild;
+  before(async () => {
+    ({ decideReleaseBuild } = await import('../tools/ci/release-gate.mjs'));
+  });
+
+  test('builds a new upstream GitHub release exactly once (prereleases included)', () => {
+    const rc5 = { tag: 'dsh-v0.3.0-rc.5', version: '0.3.0-rc.5', commit: 'up-rc5' };
+    const d1 = decideReleaseBuild({ ...base, latestUpstreamRelease: rc5 });
+    assert.equal(d1.run, true);
+    assert.equal(d1.reason, 'upstream-new-release');
+    assert.equal(d1.upstreamCommit, 'up-rc5');
+    assert.equal(d1.upstreamVersion, '0.3.0-rc.5');
+    assert.equal(d1.upstreamReleaseTag, 'dsh-v0.3.0-rc.5');
+    const d2 = decideReleaseBuild({
+      ...base, latestUpstreamRelease: rc5,
+      builtRecords: [...base.builtRecords, { ourSha: 'our-main-1', upstreamCommit: 'up-rc5', upstreamVersion: '0.3.0-rc.5', upstreamReleaseTag: 'dsh-v0.3.0-rc.5' }],
+    });
+    assert.equal(d2.run, false, 'second poll after rc.5 was built must not rebuild rc.5');
+  });
+
+  test('does not build older-version side maintenance tags below pin version', () => {
+    const older = { tag: 'dsh-v0.2.9', version: '0.2.9', commit: 'up-old' };
+    const d = decideReleaseBuild({ ...base, latestUpstreamRelease: older });
+    assert.equal(d.run, false);
+  });
+
+  test('builds a new upstream master commit once when master differs from configured pin', () => {
+    const d1 = decideReleaseBuild({ ...base, upstreamMasterSha: 'up-master-new' });
+    assert.equal(d1.run, true);
+    assert.equal(d1.reason, 'upstream-main-branch-commit');
+    assert.equal(d1.upstreamCommit, 'up-master-new');
+    assert.equal(d1.upstreamRef, 'up-master-new');
+    const d2 = decideReleaseBuild({
+      ...base, upstreamMasterSha: 'up-master-new',
+      builtRecords: [...base.builtRecords, { ourSha: 'our-main-1', upstreamCommit: 'up-master-new', upstreamVersion: '0.3.0-rc.4', upstreamReleaseTag: '' }],
+    });
+    assert.equal(d2.run, false);
+    assert.equal(d2.reason, 'no-new-upstream-release-or-branch-commit');
+  });
+
+  test('upstream new release wins over branch build and does not require version > pin when unbuilt tag matches version', () => {
+    const rcSameVerNewTag = { tag: 'dsh-v0.3.0-rc.4-repack', version: '0.3.0-rc.4-repack', commit: 'up-repack' };
+    const d = decideReleaseBuild({ ...base, latestUpstreamRelease: rcSameVerNewTag, upstreamMasterSha: 'up-master-new' });
+    assert.equal(d.reason, 'upstream-new-release');
+    assert.equal(d.upstreamReleaseTag, 'dsh-v0.3.0-rc.4-repack');
+  });
+
+  test('failure suppression blocks ALL upstream and schedule triggers until main advances', () => {
+    const failing = { lastBuild: { conclusion: 'failure', headSha: 'our-main-1', aheadByOnMain: 0 } };
+    const dRel = decideReleaseBuild({ ...base, ...failing, latestUpstreamRelease: { tag: 'dsh-v0.3.0-rc.5', version: '0.3.0-rc.5', commit: 'up-rc5' } });
+    assert.equal(dRel.run, false);
+    assert.equal(dRel.reason, 'previous-build-failed-main-has-no-new-commits');
+    const dMaster = decideReleaseBuild({ ...base, ...failing, upstreamMasterSha: 'up-master-new' });
+    assert.equal(dMaster.run, false);
+    const dTimeout = decideReleaseBuild({ ...base, lastBuild: { conclusion: 'timed_out', headSha: 'our-main-1', aheadByOnMain: 0 } });
+    assert.equal(dTimeout.run, false);
+  });
+
+  test('new commit on our main re-arms after failure and builds per spec (push and poll)', () => {
+    const failedBeforePush = { lastBuild: { conclusion: 'failure', headSha: 'our-main-0', aheadByOnMain: 1 } };
+    const dPush = decideReleaseBuild({ ...base, ...failedBeforePush, eventName: 'push', currentMainSha: 'our-main-2', eventHeadSha: 'our-main-2', configuredPinCommit: 'pin-new' });
+    assert.equal(dPush.run, true);
+    assert.equal(dPush.reason, 'our-main-new-commit');
+    assert.equal(dPush.upstreamCommit, 'pin-new');
+    // After main advanced, a subsequent upstream poll (not push) also builds once if new upstream state exists.
+    const dPoll = decideReleaseBuild({ ...base, ...failedBeforePush, upstreamMasterSha: 'up-master-new' });
+    assert.equal(dPoll.run, true);
+  });
+
+  test('main push builds once per (ourSha, upstreamCommit), skips superseded runs and already-built commits', () => {
+    const d1 = decideReleaseBuild({ ...base, eventName: 'push', currentMainSha: 'our-main-9', eventHeadSha: 'our-main-9' });
+    assert.equal(d1.run, true);
+    assert.equal(d1.reason, 'our-main-new-commit');
+    const dup = decideReleaseBuild({
+      ...base, eventName: 'push', currentMainSha: 'our-main-9', eventHeadSha: 'our-main-9',
+      builtRecords: [...base.builtRecords, { ourSha: 'our-main-9', upstreamCommit: 'pin-rc4', upstreamVersion: '0.3.0-rc.4', upstreamReleaseTag: '' }],
+    });
+    assert.equal(dup.run, false);
+    assert.equal(dup.reason, 'this-main-commit-already-built');
+    const stale = decideReleaseBuild({ ...base, eventName: 'push', currentMainSha: 'our-main-10', eventHeadSha: 'our-main-9' });
+    assert.equal(stale.run, false);
+    assert.equal(stale.reason, 'superseded-by-newer-main-push');
+  });
+
+  test('gate-skipped and cancelled builds never trigger failure suppression; manual ref dedups by commit', () => {
+    assert.equal(decideReleaseBuild({ ...base, lastBuild: { conclusion: 'cancelled', headSha: 'x', aheadByOnMain: 0 } }).run, false); // no new upstream state anyway
+    const withNewUp = decideReleaseBuild({ ...base, lastBuild: { conclusion: 'cancelled', headSha: 'x', aheadByOnMain: 0 }, upstreamMasterSha: 'up-master-new' });
+    assert.equal(withNewUp.run, true, 'cancelled build must not lock out new upstream builds');
+    const m1 = decideReleaseBuild({ ...base, manualRef: { commit: 'manual-up-1', ref: 'dsh-v0.3.0-rc.5', version: '0.3.0-rc.5', upstreamReleaseTag: 'dsh-v0.3.0-rc.5' } });
+    assert.equal(m1.run, true);
+    assert.equal(m1.reason, 'manual-upstream-ref');
+    const m2 = decideReleaseBuild({ ...base, manualRef: { commit: 'manual-up-1', ref: 'dsh-v0.3.0-rc.5', version: '0.3.0-rc.5' }, builtRecords: [...base.builtRecords, { ourSha: 'x', upstreamCommit: 'manual-up-1' }] });
+    assert.equal(m2.run, false);
+    assert.equal(m2.reason, 'upstream-commit-already-built');
+  });
+
+  test('versionFromReleaseTag strips dsh-v and v prefixes', async () => {
+    const { versionFromReleaseTag: f } = await import('../tools/ci/release-gate.mjs');
+    assert.equal(f('dsh-v0.3.0-rc.5'), '0.3.0-rc.5');
+    assert.equal(f('v0.3.0'), '0.3.0');
+  });
+});
+
+describe('GitHub workflow static contracts (case-insensitive env keys, release job naming)', () => {
+  /** Zero-dependency block-mapping scanner catching GitHub's "X is already defined" case-insensitive env collisions. */
+  function findDuplicateEnvKeys(text) {
+    const errors = [];
+    const stack = [{ indent: -1, isEnv: false, keys: new Set(), literal: false }];
+    const lines = String(text).split(/\r?\n/);
+    lines.forEach((raw, idx) => {
+      const top = stack[stack.length - 1];
+      const indent = raw.length - raw.trimStart().length;
+      if (top.literal) {
+        if (raw.trim() === '' || indent > top.indent) return;
+        stack.pop();
+      }
+      if (raw.trim() === '' || /^\s*#/.test(raw)) return;
+      let s = raw.trimStart();
+      let col = indent;
+      while (s.startsWith('- ')) {
+        col += 2;
+        s = s.slice(2).trimStart();
+      }
+      const m = /^([A-Za-z_][A-Za-z0-9_-]*):(?:\s+(.*))?$/.exec(s);
+      if (!m) return;
+      const [, key, rest] = m;
+      const val = (rest ?? '').trim();
+      while (stack.length > 1 && col <= stack[stack.length - 1].indent) stack.pop();
+      const parent = stack[stack.length - 1];
+      if (parent.isEnv) {
+        const lk = key.toLowerCase();
+        if (parent.keys.has(lk)) errors.push(`line ${idx + 1}: env key '${key}' collides case-insensitively`);
+        parent.keys.add(lk);
+      }
+      if (val.startsWith('|') || val.startsWith('>')) {
+        stack.push({ indent: col, isEnv: false, keys: new Set(), literal: true });
+      } else if (val === '' || val.startsWith('#')) {
+        stack.push({ indent: col, isEnv: key === 'env', keys: new Set(), literal: false });
+      }
+    });
+    return errors;
+  }
+
+  test('self-test of scanner catches mixed-case duplicate env keys and ignores run blocks', () => {
+    const bad = 'jobs:\n  a:\n    env:\n      HTTPS_PROXY: x\n      https_proxy: y\n';
+    assert.equal(findDuplicateEnvKeys(bad).length, 1);
+    const good = 'jobs:\n  a:\n    env:\n      HTTPS_PROXY: x\n    steps:\n      - run: |\n          FOO: bar\n          foo: baz\n';
+    assert.deepEqual(findDuplicateEnvKeys(good), []);
+  });
+
+  test('all committed workflow files have zero case-insensitive env duplicates and release.yml matches gate contract', () => {
+    const wfDir = new URL('../.github/workflows/', import.meta.url);
+    for (const f of fs.readdirSync(wfDir).filter((n) => n.endsWith('.yml') || n.endsWith('.yaml'))) {
+      const txt = fs.readFileSync(new URL(f, wfDir), 'utf8');
+      assert.deepEqual(findDuplicateEnvKeys(txt), [], `${f} has case-insensitive duplicate env keys`);
+    }
+    const rel = fs.readFileSync(new URL('../.github/workflows/release.yml', import.meta.url), 'utf8');
+    assert.ok(rel.includes('name: build-and-release'), 'release.yml build job name must match gate scan name build-and-release');
+    assert.ok(!rel.includes('tags:\n      -'), 'release.yml must not trigger on tag pushes');
+    assert.ok(rel.includes('needs.decide.outputs.run'), 'release.yml build gated by decide outputs');
+    assert.ok(!rel.includes('git push'), 'release.yml must never push commits back to main');
   });
 });

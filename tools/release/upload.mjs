@@ -15,57 +15,20 @@ import { Readable, Transform } from 'node:stream';
 import { fail, log, readJson, resolveRepo, sha256File } from '../lib/fsx.mjs';
 import { findArtifact } from '../lib/artifact.mjs';
 import { run as prepareNotes } from './prepare.mjs';
+import {
+  buildReleaseBody,
+  chooseReleaseTag,
+  formatSha256Sums,
+  releaseAssetName,
+  releaseTag,
+  releaseTitle,
+} from './meta.mjs';
+
+export { buildReleaseBody, formatSha256Sums, releaseAssetName, releaseTag, releaseTitle };
 
 if (!process.env.NODE_USE_ENV_PROXY) process.env.NODE_USE_ENV_PROXY = '1';
-
-/** Tag convention for a patch-project release. */
-export function releaseTag(version) {
-  return `v${version}`;
-}
-
-/** Release title convention: our patch-project version plus exact upstream version (mirrors kimi-code-win7). */
-export function releaseTitle(version, upstreamVersion) {
-  return `v${version} (DeepSeek Harness ${upstreamVersion})`;
-}
-
-/** User-facing release asset name: patch version + upstream version pair, mirroring kimi-code-win7. */
-export function releaseAssetName(version, upstreamVersion) {
-  return `deepseek-harness-win7-${version}+upstream-${upstreamVersion}-win-x64.exe`;
-}
-
-/** Format sha256sum-compatible lines (`<64-hex>  <filename>`). */
-export function formatSha256Sums(entries) {
-  return entries.map(({ name, sha256 }) => {
-    if (!/^[0-9a-f]{64}$/i.test(String(sha256))) throw new Error(`invalid sha256 for ${name}`);
-    if (/[\r\n]/.test(name)) throw new Error('asset name must not contain newlines');
-    return `${String(sha256).toLowerCase()}  ${name}`;
-  }).join('\n') + '\n';
-}
-
-/** Compose release notes with a live-asset verification header before the generated release notes. */
-export function buildReleaseBody({ repo, tag, version, upstreamVersion, assetName, size, sha256, sumsName, generatedNotes }) {
-  const downloadUrl = `https://github.com/${repo}/releases/download/${tag}/${encodeURIComponent(assetName)}`;
-  const miB = (size / 1048576).toFixed(2);
-  return [
-    `# deepseek-harness-win7 ${version} — Windows 7 SP1 x64 patch release (DeepSeek Harness ${upstreamVersion})`,
-    '',
-    `安装包 / Installer: [\`${assetName}\`](${downloadUrl}) (**${size.toLocaleString('en-US')} 字节 / ${miB} MiB**)`,
-    '',
-    `- SHA-256: \`${sha256}\`（同时附 \`${sumsName}\`）`,
-    '- 校验命令 / Verify: `certutil -hashfile <安装包路径> SHA256`（结果应与上面 SHA-256 完全一致）。',
-    '- 安装方式 / Install: per-user NSIS 安装（无需管理员/UAC，默认目录 `%LOCALAPPDATA%\\Programs\\DeepSeek-Harness-win7`），支持直接覆盖安装升级；与官方 DeepSeek Harness 完全隔离（协议 `dsh-win7`、home `~/.dsh-win7`、环境变量 `DSH_WIN7_HOME` 优先）。',
-    '- 本安装包为未签名（unsigned）构建：首次运行 Windows SmartScreen 可能提示未知发布者，确认 SHA-256 与上面一致后即可选择「仍要运行」。',
-    '- 这是与官方同版本号但独立补丁版本号的构建：文件名中 `0.1.0` 为本补丁项目版本，`+upstream-0.3.0-rc.4` 为所基于的上游 DeepSeek Harness 版本。',
-    '',
-    `当前挂在 \`${tag}\` 上的实际资产以 GitHub API 为准（核对 \`assets[].size\` / \`digest\` / \`state\`）：`,
-    `Live asset truth: \`gh api repos/${repo}/releases/tags/${tag}\` → check \`assets[].size\` (\`${size}\`), \`assets[].digest\` (\`sha256:${sha256}\`), \`state\` (\`uploaded\`).`,
-    '',
-    '---',
-    '',
-    String(generatedNotes).trim(),
-    '',
-  ].join('\n');
-}
+if (!process.env.https_proxy && process.env.HTTPS_PROXY) process.env.https_proxy = process.env.HTTPS_PROXY;
+if (!process.env.http_proxy && process.env.HTTP_PROXY) process.env.http_proxy = process.env.HTTP_PROXY;
 
 function repoFromRemote() {
   const r = spawnSync('git', ['remote', 'get-url', 'origin'], { encoding: 'utf8' });
@@ -97,7 +60,7 @@ async function api(token, url, options = {}) {
   return r;
 }
 
-async function ensurePublishedRelease(token, repo, tag, title, body) {
+async function ensurePublishedRelease(token, repo, tag, title, body, targetCommitish) {
   const releaseUrl = `https://api.github.com/repos/${repo}/releases`;
   const byTagUrl = `${releaseUrl}/tags/${encodeURIComponent(tag)}`;
   let release = null;
@@ -111,7 +74,7 @@ async function ensurePublishedRelease(token, repo, tag, title, body) {
       release = await (await api(token, releaseUrl, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ tag_name: tag, target_commitish: 'main', name: title, body, draft: false, prerelease: false }),
+        body: JSON.stringify({ tag_name: tag, target_commitish: targetCommitish || 'main', name: title, body, draft: false, prerelease: false }),
       })).json();
       log(`created GitHub release ${tag} (id=${release.id})`);
     } catch (err) {
@@ -213,12 +176,32 @@ function statFile(p) {
   try { return statSync(p).isFile(); } catch { return false; }
 }
 
+/** Honest CI-generated release notes: never reuse historical real-Win7 verdict text measured on a different upstream pin. */
+export function renderCiNotes({ version, upstreamVersion, upstreamCommit, ourSha, prep }) {
+  const patches = Array.isArray(prep?.patches) ? prep.patches : [];
+  const byTopic = Object.entries(prep?.byTopic ?? {}).map(([k, v]) => `${k} × ${v}`).join(', ') || '无';
+  return [
+    '## 本次 CI 构建信息 / CI build provenance',
+    '',
+    `- 补丁项目版本 / patch version: \`${version}\`（源码提交 our commit \`${ourSha}\`）`,
+    `- 上游 DeepSeek Harness: \`${upstreamVersion}\` @ \`${upstreamCommit}\`（仓库 \`${prep?.upstream?.repository ?? 'https://github.com/deepseek-ai/deepseek-harness.git'}\`）`,
+    `- 补丁集 / patch series: ${patches.length} 条（${byTopic}）+ overlay 与安装目录内兼容层`,
+    '',
+    '## 本次构建已通过的自动门禁 / Automated gates passed by this build',
+    '',
+    '- `check`：patch lint、overlay 规则、全序列顺序 `git am --3way` 应用到目标上游提交、Win7 风险面审计与 Win7 API 导出表核对。',
+    '- `build dist`：上游完整构建与 `run-gates`、`smoke-packaged-runtime`；`package check` 打包内容断言；多入口 `win7 graph` 传递加载链 0 unresolved；宿主静默 per-user 安装/校验/卸载（`package install-check`）。',
+    '- 发布前追加执行：`win7 runcheck` 非 GUI 运行时探针与 `package manifest write` 安装树指纹记录。',
+    '',
+    '> **真机验证范围说明 / Real-Windows-7 verification scope:** 本次安装包由 GitHub Actions `windows-2022` 构建机自动构建并通过上述自动门禁；本 CI 任务未在真机 Windows 7 SP1 实机上重跑人工/SSH 验证矩阵。仓库中记录的连续多轮真机 Win7 矩阵（`hostprobe` / `llmprobe` / `upgradeprobe` / `coexistprobe`）结论对应首次发布验证的上游 pin 安装包，详见仓库 `reports/manual/` 与首个 `0.1.0+upstream-0.3.0-rc.4` Release 说明。',
+    '',
+  ].join('\n');
+}
+
 export async function run(argv) {
   const rootPkg = await readJson(resolveRepo('package.json'));
   const version = String(argv['--version'] ?? argv._?.[0] ?? rootPkg.version);
-  const upstreamDoc = await readJson(resolveRepo('upstream.json'));
-  const repo = argv['--repo'] ? String(argv['--repo']) : repoFromRemote();
-  const tag = releaseTag(version);
+  const repo = argv['--repo'] ? String(argv['--repo']) : (process.env.GITHUB_REPOSITORY || repoFromRemote());
   const force = argv['--force'] === true;
   const retries = Number(argv['--retries'] ?? 3);
   const timeoutMs = Number(argv['--timeout'] ?? 60 * 60_000);
@@ -228,17 +211,35 @@ export async function run(argv) {
   const localInstaller = argv['--file'] ? path.resolve(String(argv['--file'])) : findArtifact();
   if (!localInstaller || !statFile(localInstaller)) fail(`installer not found (${localInstaller ?? 'auto-discovery empty'}) — pass --file <installer.exe>`);
 
+  const token = ghToken();
+  const existingReleases = await (await api(token, `https://api.github.com/repos/${repo}/releases?per_page=100`)).json();
+  let ourSha = argv['--our-sha'] ? String(argv['--our-sha']) : '';
+  if (!ourSha) {
+    const r = spawnSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' });
+    ourSha = r.status === 0 ? r.stdout.trim() : '';
+  }
+  const upstreamCommit = argv['--upstream-commit'] ? String(argv['--upstream-commit']) : String(prep.data.upstream.commit);
+  const rawUpTag = argv['--upstream-release-tag'];
+  const upstreamReleaseTag = rawUpTag === undefined || rawUpTag === true ? '' : String(rawUpTag);
+  const tag = argv['--tag']
+    ? String(argv['--tag'])
+    : chooseReleaseTag({ version, upstreamVersion, ourSha, upstreamCommit, releases: Array.isArray(existingReleases) ? existingReleases : [] });
+  const target = argv['--target'] ? String(argv['--target']) : (argv['--our-sha'] ? ourSha : 'main');
+  const buildMeta = { patchVersion: version, ourSha, upstreamCommit, upstreamVersion, upstreamReleaseTag };
+
   const localSize = statSync(localInstaller).size;
   const localSha = await sha256File(localInstaller);
   const assetName = releaseAssetName(version, upstreamVersion);
   const sumsName = 'SHA256SUMS.txt';
   const title = releaseTitle(version, upstreamVersion);
-  const generatedNotes = prep.notesFile && existsSync(prep.notesFile) ? await readFile(prep.notesFile, 'utf8') : '';
-  const notesBody = buildReleaseBody({ repo, tag, version, upstreamVersion, assetName, size: localSize, sha256: localSha, sumsName, generatedNotes });
+  const ciBuild = argv['--ci-build'] === true || process.env.DSH_WIN7_CI_BUILD === '1';
+  const generatedNotes = ciBuild
+    ? renderCiNotes({ version, upstreamVersion, upstreamCommit, ourSha, prep: prep.data })
+    : (prep.notesFile && existsSync(prep.notesFile) ? await readFile(prep.notesFile, 'utf8') : '');
+  const notesBody = buildReleaseBody({ repo, tag, version, upstreamVersion, assetName, size: localSize, sha256: localSha, sumsName, generatedNotes, buildMeta });
 
-  log(`publishing ${tag} to ${repo}: installer=${localInstaller} (${localSize} bytes, sha256=${localSha}) -> asset ${assetName}`);
-  const token = ghToken();
-  let release = await ensurePublishedRelease(token, repo, tag, title, notesBody);
+  log(`publishing ${tag} to ${repo} (target ${target}): installer=${localInstaller} (${localSize} bytes, sha256=${localSha}) -> asset ${assetName}`);
+  let release = await ensurePublishedRelease(token, repo, tag, title, notesBody, target);
 
   const installerAsset = await uploadAssetVerified({
     token, repo, release, localPath: localInstaller, assetName, contentType: 'application/octet-stream', localSha, force, retries, timeoutMs,

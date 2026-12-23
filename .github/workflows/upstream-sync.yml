@@ -24,10 +24,9 @@ jobs:
     runs-on: windows-2022
     timeout-minutes: 60
     env:
-      https_proxy: ${{ vars.DSH_WIN7_PROXY }}
-      http_proxy: ${{ vars.DSH_WIN7_PROXY }}
       HTTPS_PROXY: ${{ vars.DSH_WIN7_PROXY }}
       HTTP_PROXY: ${{ vars.DSH_WIN7_PROXY }}
+      NODE_USE_ENV_PROXY: '1'
       DSH_WIN7_PROXY: ${{ vars.DSH_WIN7_PROXY }}
     steps:
       - uses: actions/checkout@v4

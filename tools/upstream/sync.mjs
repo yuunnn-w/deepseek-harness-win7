@@ -15,7 +15,7 @@ export async function run(argv) {
   const cache = await ensureCache(doc.repository);
 
   let commit;
-  if (pinnedCommit && !argv['--write']) {
+  if (pinnedCommit) {
     if (!hasCommit(cache, pinnedCommit)) {
       log(`fetching pinned commit ${pinnedCommit} from ${doc.repository}`);
       await fetchRef(cache, ref, { sha: pinnedCommit });
