@@ -965,25 +965,49 @@ describe('build recipes, tag ordering, upstream gate and hostprobe formatting', 
   test('windows-directory-installer Win7 AppInfo updaterCacheDirName override isolates NSIS store files', async () => {
     const { spawnSync } = await import('node:child_process');
     const { pathToFileURL } = await import('node:url');
-    const scriptUrl = pathToFileURL(path.resolve('work/apps/desktop/scripts/windows-directory-installer.mjs')).href;
-    const code = [
-      'import { createRequire } from "node:module";',
-      'const require = createRequire(process.cwd() + "/work/apps/desktop/package.json");',
-      'const m = await import(process.argv[1]);',
-      'm.installWindowsDirectoryInstaller();',
-      'const { AppInfo } = require("app-builder-lib/out/appInfo.js");',
-      'const a = new AppInfo({ metadata: { name: "@deepseek-ai/dsh-desktop", version: "0.3.0-rc.4", description: "x" }, config: { productName: "DeepSeek Harness Win7", appId: "dev.deepseek-harness-win7.app" } }, "0.3.0-rc.4");',
-      'console.log(a.updaterCacheDirName);',
-    ].join(String.fromCharCode(10));
-    const runWith = (compat) => {
-      const env = { ...process.env, PATH: path.resolve('.cache/toolchain/node-v24.22.3') + path.delimiter + process.env.PATH };
-      if (compat === undefined) delete env.DSH_WIN7_COMPAT; else env.DSH_WIN7_COMPAT = compat;
-      const r = spawnSync(path.resolve('.cache/toolchain/node-v24.22.3/node.exe'), ['--input-type=module', '-e', code, scriptUrl], { cwd: process.cwd(), env, encoding: 'utf8', timeout: 60000, windowsHide: true });
-      assert.equal(r.status, 0, r.stderr);
-      return r.stdout.trim();
-    };
-    assert.equal(runWith('1'), 'DeepSeek-Harness-win7-updater');
-    assert.equal(runWith(undefined), '@deepseek-aidsh-desktop-updater');
+    const srcScript = path.resolve('work/apps/desktop/scripts/windows-directory-installer.mjs');
+    assert.ok(fs.existsSync(srcScript), 'work tree script exists (run work prepare first)');
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-w7-appinfo-'));
+    try {
+      fs.writeFileSync(path.join(tmp, 'package.json'), JSON.stringify({ name: 'dsh-w7-appinfo-test', type: 'module' }));
+      fs.copyFileSync(srcScript, path.join(tmp, 'windows-directory-installer.mjs'));
+      const abl = path.join(tmp, 'node_modules', 'app-builder-lib');
+      fs.mkdirSync(path.join(abl, 'out', 'targets', 'nsis'), { recursive: true });
+      fs.mkdirSync(path.join(abl, 'out', 'toolsets'), { recursive: true });
+      fs.writeFileSync(path.join(abl, 'package.json'), JSON.stringify({ name: 'app-builder-lib', version: '0.0.0-test', main: 'index.cjs' }));
+      fs.writeFileSync(path.join(abl, 'index.cjs'), 'module.exports = {};\n');
+      fs.writeFileSync(path.join(abl, 'out', 'targets', 'nsis', 'NsisTarget.js'), 'class NsisTarget { async computeFinalScript(s) { return s; } }\nmodule.exports = { NsisTarget };\n');
+      fs.writeFileSync(path.join(abl, 'out', 'toolsets', '7zip.js'), 'exports.getPath7za = async () => "7za.exe";\n');
+      fs.writeFileSync(path.join(abl, 'out', 'appInfo.js'), [
+        'class AppInfo {',
+        '  constructor(info) { this.metadata = info.metadata; }',
+        '  get updaterCacheDirName() { return `${this.metadata.name.replace(/[\\\\/:*?"<>|]/g, "")}-updater`; }',
+        '}',
+        'module.exports = { AppInfo };',
+        '',
+      ].join('\n'));
+      const scriptUrl = pathToFileURL(path.join(tmp, 'windows-directory-installer.mjs')).href;
+      const code = [
+        'import { createRequire } from "node:module";',
+        'const require = createRequire(process.cwd() + "/package.json");',
+        'const m = await import(process.argv[1]);',
+        'm.installWindowsDirectoryInstaller();',
+        'const { AppInfo } = require("app-builder-lib/out/appInfo.js");',
+        'const a = new AppInfo({ metadata: { name: "@deepseek-ai/dsh-desktop", version: "0.3.0-rc.4" } });',
+        'console.log(a.updaterCacheDirName);',
+      ].join(String.fromCharCode(10));
+      const runWith = (compat) => {
+        const env = { ...process.env };
+        if (compat === undefined) delete env.DSH_WIN7_COMPAT; else env.DSH_WIN7_COMPAT = compat;
+        const r = spawnSync(process.execPath, ['--input-type=module', '-e', code, scriptUrl], { cwd: tmp, env, encoding: 'utf8', timeout: 60000, windowsHide: true });
+        assert.equal(r.status, 0, r.stderr);
+        return r.stdout.trim();
+      };
+      assert.equal(runWith('1'), 'DeepSeek-Harness-win7-updater');
+      assert.equal(runWith(undefined), '@deepseek-aidsh-desktop-updater');
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
   });
   test('upgradeprobe identity constants match UUID v5 and PS driver, plan and path safety checks work', async () => {
     const crypto = await import('node:crypto');

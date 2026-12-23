@@ -249,7 +249,7 @@ export async function run(argv = {}) {
     manualRef = {
       commit,
       ref: inputRef,
-      version: versionFromReleaseTag(inputRef) || await packageVersionAt(commit) || pinUpstreamVersion,
+      version: isTag ? (versionFromReleaseTag(inputRef) || await packageVersionAt(commit) || pinUpstreamVersion) : (await packageVersionAt(commit) || pinUpstreamVersion),
       upstreamReleaseTag: isTag ? inputRef : '',
     };
   }
