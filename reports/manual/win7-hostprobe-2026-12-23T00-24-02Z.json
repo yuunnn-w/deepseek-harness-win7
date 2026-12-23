@@ -1,0 +1,299 @@
+{
+  "generatedAt": "2026-12-23T00:25:53.227Z",
+  "host": {
+    "user": "azusa",
+    "bareHost": "192.168.0.107",
+    "target": "azusa@192.168.0.107",
+    "port": 22,
+    "dest": "D:\\Code\\deepseek-harness-win7-test",
+    "connectTimeoutSec": 10
+  },
+  "installer": "D:/dsh-win7-out/deepseek-harness-win7-0.3.0-rc.4-win-x64-unsigned.exe",
+  "installerSha256": "a0208528214b496fd73980d672db0d692dadfbb772c66a6d7798a66d9258597f",
+  "summary": {
+    "ok": false,
+    "passed": 0,
+    "total": 13
+  },
+  "stepResults": [
+    {
+      "name": "preconditions",
+      "ok": false,
+      "detail": "EXCEPTION: Exception calling \"Serialize\" with \"1\" argument(s): \"A circular reference was detected while serializing an object of type 'System.Management.Automation.PSMethod'.\"",
+      "exit": 1,
+      "resultJson": {
+        "detail": "EXCEPTION: Exception calling \"Serialize\" with \"1\" argument(s): \"A circular reference was detected while serializing an object of type 'System.Management.Automation.PSMethod'.\"",
+        "name": "preconditions",
+        "ok": false,
+        "extra": {
+          "stack": null
+        },
+        "time": "2026-12-23T08:25:23.3488312+08:00"
+      }
+    },
+    {
+      "name": "install",
+      "ok": false,
+      "detail": "installer exit=2 timedOut=False",
+      "exit": 1,
+      "resultJson": {
+        "detail": "installer exit=2 timedOut=False",
+        "name": "install",
+        "ok": false,
+        "extra": {
+          "stderr": "",
+          "stdout": ""
+        },
+        "time": "2026-12-23T08:25:25.9696399+08:00"
+      }
+    },
+    {
+      "name": "kit-smoke",
+      "ok": false,
+      "detail": "EXCEPTION: Exception calling \"Serialize\" with \"1\" argument(s): \"A circular reference was detected while serializing an object of type 'System.Management.Automation.PSParameterizedProperty'.\"",
+      "exit": 1,
+      "resultJson": {
+        "detail": "EXCEPTION: Exception calling \"Serialize\" with \"1\" argument(s): \"A circular reference was detected while serializing an object of type 'System.Management.Automation.PSParameterizedProperty'.\"",
+        "name": "kit-smoke",
+        "ok": false,
+        "extra": {
+          "stack": null
+        },
+        "time": "2026-12-23T08:25:27.4048447+08:00"
+      }
+    },
+    {
+      "name": "node",
+      "ok": false,
+      "detail": "EXCEPTION: Exception calling \"Start\" with \"5\" argument(s): \"The system cannot find the file specified\"",
+      "exit": 1,
+      "resultJson": {
+        "detail": "EXCEPTION: Exception calling \"Start\" with \"5\" argument(s): \"The system cannot find the file specified\"",
+        "name": "node",
+        "ok": false,
+        "extra": {
+          "stack": null
+        },
+        "time": "2026-12-23T08:25:28.4656482+08:00"
+      }
+    },
+    {
+      "name": "python",
+      "ok": false,
+      "detail": "EXCEPTION: Exception calling \"Start\" with \"5\" argument(s): \"The system cannot find the file specified\"",
+      "exit": 1,
+      "resultJson": {
+        "detail": "EXCEPTION: Exception calling \"Start\" with \"5\" argument(s): \"The system cannot find the file specified\"",
+        "name": "python",
+        "ok": false,
+        "extra": {
+          "stack": null
+        },
+        "time": "2026-12-23T08:25:30.6652555+08:00"
+      }
+    },
+    {
+      "name": "pwsh",
+      "ok": false,
+      "detail": "EXCEPTION: Exception calling \"Start\" with \"5\" argument(s): \"The system cannot find the file specified\"",
+      "exit": 1,
+      "resultJson": {
+        "detail": "EXCEPTION: Exception calling \"Start\" with \"5\" argument(s): \"The system cannot find the file specified\"",
+        "name": "pwsh",
+        "ok": false,
+        "extra": {
+          "stack": null
+        },
+        "time": "2026-12-23T08:25:31.7104590+08:00"
+      }
+    },
+    {
+      "name": "posix",
+      "ok": false,
+      "detail": "EXCEPTION: Exception calling \"Start\" with \"5\" argument(s): \"The system cannot find the file specified\"",
+      "exit": 1,
+      "resultJson": {
+        "detail": "EXCEPTION: Exception calling \"Start\" with \"5\" argument(s): \"The system cannot find the file specified\"",
+        "name": "posix",
+        "ok": false,
+        "extra": {
+          "stack": null
+        },
+        "time": "2026-12-23T08:25:32.7868626+08:00"
+      }
+    },
+    {
+      "name": "office",
+      "ok": false,
+      "detail": "libreoffice-kit lib/cli.js not found in app.asar.unpacked",
+      "exit": 1,
+      "resultJson": {
+        "detail": "libreoffice-kit lib/cli.js not found in app.asar.unpacked",
+        "name": "office",
+        "ok": false,
+        "time": "2026-12-23T08:25:33.9100663+08:00"
+      }
+    },
+    {
+      "name": "terminal",
+      "ok": false,
+      "detail": "EXCEPTION: Exception calling \"Start\" with \"5\" argument(s): \"The system cannot find the file specified\"",
+      "exit": 1,
+      "resultJson": {
+        "detail": "EXCEPTION: Exception calling \"Start\" with \"5\" argument(s): \"The system cannot find the file specified\"",
+        "name": "terminal",
+        "ok": false,
+        "extra": {
+          "stack": null
+        },
+        "time": "2026-12-23T08:25:34.9708699+08:00"
+      }
+    },
+    {
+      "name": "cli",
+      "ok": false,
+      "detail": "EXCEPTION: Exception calling \"Serialize\" with \"1\" argument(s): \"A circular reference was detected while serializing an object of type 'System.Management.Automation.PSParameterizedProperty'.\"",
+      "exit": 1,
+      "resultJson": {
+        "detail": "EXCEPTION: Exception calling \"Serialize\" with \"1\" argument(s): \"A circular reference was detected while serializing an object of type 'System.Management.Automation.PSParameterizedProperty'.\"",
+        "name": "cli",
+        "ok": false,
+        "extra": {
+          "stack": null
+        },
+        "time": "2026-12-23T08:25:36.0784736+08:00"
+      }
+    },
+    {
+      "name": "web",
+      "ok": false,
+      "detail": "EXCEPTION: Exception calling \"Serialize\" with \"1\" argument(s): \"A circular reference was detected while serializing an object of type 'System.Management.Automation.PSMethod'.\"",
+      "exit": 1,
+      "resultJson": {
+        "detail": "EXCEPTION: Exception calling \"Serialize\" with \"1\" argument(s): \"A circular reference was detected while serializing an object of type 'System.Management.Automation.PSMethod'.\"",
+        "name": "web",
+        "ok": false,
+        "extra": {
+          "stack": null
+        },
+        "time": "2026-12-23T08:25:42.4432947+08:00"
+      }
+    },
+    {
+      "name": "gui",
+      "ok": false,
+      "detail": "EXCEPTION: Exception calling \"Serialize\" with \"1\" argument(s): \"A circular reference was detected while serializing an object of type 'System.Management.Automation.PSParameterizedProperty'.\"",
+      "exit": 1,
+      "resultJson": {
+        "detail": "EXCEPTION: Exception calling \"Serialize\" with \"1\" argument(s): \"A circular reference was detected while serializing an object of type 'System.Management.Automation.PSParameterizedProperty'.\"",
+        "name": "gui",
+        "ok": false,
+        "extra": {
+          "stack": null
+        },
+        "time": "2026-12-23T08:25:49.1981172+08:00"
+      }
+    },
+    {
+      "name": "uninstall",
+      "ok": false,
+      "detail": "EXCEPTION: Exception calling \"Serialize\" with \"1\" argument(s): \"A circular reference was detected while serializing an object of type 'System.Management.Automation.PSMethod'.\"",
+      "exit": 1,
+      "resultJson": {
+        "detail": "EXCEPTION: Exception calling \"Serialize\" with \"1\" argument(s): \"A circular reference was detected while serializing an object of type 'System.Management.Automation.PSMethod'.\"",
+        "name": "uninstall",
+        "ok": false,
+        "extra": {
+          "stack": null
+        },
+        "time": "2026-12-23T08:25:52.5521284+08:00"
+      }
+    }
+  ],
+  "sections": [
+    {
+      "name": "push",
+      "ok": true,
+      "elapsedMs": 0,
+      "text": "Uploaded kit, scripts and installer to D:\\Code\\deepseek-harness-win7-test"
+    },
+    {
+      "name": "preconditions",
+      "ok": false,
+      "elapsedMs": 869,
+      "text": "verdict: FAIL — EXCEPTION: Exception calling \"Serialize\" with \"1\" argument(s): \"A circular reference was detected while serializing an object of type 'System.Management.Automation.PSMethod'.\"\nssh exit=1 signal=none spawnError=none\nremote JSON: {\n  \"stack\": null\n}\n--- stdout ---\nï»¿DSH_STEP_RESULT preconditions FAIL EXCEPTION: Exception calling \"Serialize\" with \"1\" argument(s): \"A circular reference was detected while serializing an object of type 'System.Management.Automation.PSMethod'.\"\r\n\n--- stderr ---\n** WARNING: connection is not using a post-quantum key exchange algorithm.\r\n** This session may be vulnerable to \"store now, decrypt later\" attacks.\r\n** The server may need to be upgraded. See https://openssh.com/pq.html\r\n"
+    },
+    {
+      "name": "install",
+      "ok": false,
+      "elapsedMs": 2180,
+      "text": "verdict: FAIL — installer exit=2 timedOut=False\nssh exit=1 signal=none spawnError=none\nremote JSON: {\n  \"stderr\": \"\",\n  \"stdout\": \"\"\n}\n--- stdout ---\nï»¿DSH_STEP_RESULT install FAIL installer exit=2 timedOut=False\r\n\n--- stderr ---\n** WARNING: connection is not using a post-quantum key exchange algorithm.\r\n** This session may be vulnerable to \"store now, decrypt later\" attacks.\r\n** The server may need to be upgraded. See https://openssh.com/pq.html\r\n"
+    },
+    {
+      "name": "kit-smoke",
+      "ok": false,
+      "elapsedMs": 968,
+      "text": "verdict: FAIL — EXCEPTION: Exception calling \"Serialize\" with \"1\" argument(s): \"A circular reference was detected while serializing an object of type 'System.Management.Automation.PSParameterizedProperty'.\"\nssh exit=1 signal=none spawnError=none\nremote JSON: {\n  \"stack\": null\n}\n--- stdout ---\nï»¿DSH_STEP_RESULT kit-smoke FAIL EXCEPTION: Exception calling \"Serialize\" with \"1\" argument(s): \"A circular reference was detected while serializing an object of type 'System.Management.Automation.PSParameterizedProperty'.\"\r\n\n--- stderr ---\n** WARNING: connection is not using a post-quantum key exchange algorithm.\r\n** This session may be vulnerable to \"store now, decrypt later\" attacks.\r\n** The server may need to be upgraded. See https://openssh.com/pq.html\r\n"
+    },
+    {
+      "name": "node",
+      "ok": false,
+      "elapsedMs": 636,
+      "text": "verdict: FAIL — EXCEPTION: Exception calling \"Start\" with \"5\" argument(s): \"The system cannot find the file specified\"\nssh exit=1 signal=none spawnError=none\nremote JSON: {\n  \"stack\": null\n}\n--- stdout ---\nï»¿DSH_STEP_RESULT node FAIL EXCEPTION: Exception calling \"Start\" with \"5\" argument(s): \"The system cannot find the file specified\"\r\n\n--- stderr ---\n** WARNING: connection is not using a post-quantum key exchange algorithm.\r\n** This session may be vulnerable to \"store now, decrypt later\" attacks.\r\n** The server may need to be upgraded. See https://openssh.com/pq.html\r\n"
+    },
+    {
+      "name": "python",
+      "ok": false,
+      "elapsedMs": 1545,
+      "text": "verdict: FAIL — EXCEPTION: Exception calling \"Start\" with \"5\" argument(s): \"The system cannot find the file specified\"\nssh exit=1 signal=none spawnError=none\nremote JSON: {\n  \"stack\": null\n}\n--- stdout ---\nï»¿DSH_STEP_RESULT python FAIL EXCEPTION: Exception calling \"Start\" with \"5\" argument(s): \"The system cannot find the file specified\"\r\n\n--- stderr ---\n** WARNING: connection is not using a post-quantum key exchange algorithm.\r\n** This session may be vulnerable to \"store now, decrypt later\" attacks.\r\n** The server may need to be upgraded. See https://openssh.com/pq.html\r\n"
+    },
+    {
+      "name": "pwsh",
+      "ok": false,
+      "elapsedMs": 623,
+      "text": "verdict: FAIL — EXCEPTION: Exception calling \"Start\" with \"5\" argument(s): \"The system cannot find the file specified\"\nssh exit=1 signal=none spawnError=none\nremote JSON: {\n  \"stack\": null\n}\n--- stdout ---\nï»¿DSH_STEP_RESULT pwsh FAIL EXCEPTION: Exception calling \"Start\" with \"5\" argument(s): \"The system cannot find the file specified\"\r\n\n--- stderr ---\n** WARNING: connection is not using a post-quantum key exchange algorithm.\r\n** This session may be vulnerable to \"store now, decrypt later\" attacks.\r\n** The server may need to be upgraded. See https://openssh.com/pq.html\r\n"
+    },
+    {
+      "name": "posix",
+      "ok": false,
+      "elapsedMs": 664,
+      "text": "verdict: FAIL — EXCEPTION: Exception calling \"Start\" with \"5\" argument(s): \"The system cannot find the file specified\"\nssh exit=1 signal=none spawnError=none\nremote JSON: {\n  \"stack\": null\n}\n--- stdout ---\nï»¿DSH_STEP_RESULT posix FAIL EXCEPTION: Exception calling \"Start\" with \"5\" argument(s): \"The system cannot find the file specified\"\r\n\n--- stderr ---\n** WARNING: connection is not using a post-quantum key exchange algorithm.\r\n** This session may be vulnerable to \"store now, decrypt later\" attacks.\r\n** The server may need to be upgraded. See https://openssh.com/pq.html\r\n"
+    },
+    {
+      "name": "office",
+      "ok": false,
+      "elapsedMs": 674,
+      "text": "verdict: FAIL — libreoffice-kit lib/cli.js not found in app.asar.unpacked\nssh exit=1 signal=none spawnError=none\nremote JSON: {\n  \"detail\": \"libreoffice-kit lib/cli.js not found in app.asar.unpacked\",\n  \"name\": \"office\",\n  \"ok\": false,\n  \"time\": \"2026-12-23T08:25:33.9100663+08:00\"\n}\n--- stdout ---\nï»¿DSH_STEP_RESULT office FAIL libreoffice-kit lib/cli.js not found in app.asar.unpacked\r\n\n--- stderr ---\n** WARNING: connection is not using a post-quantum key exchange algorithm.\r\n** This session may be vulnerable to \"store now, decrypt later\" attacks.\r\n** The server may need to be upgraded. See https://openssh.com/pq.html\r\n"
+    },
+    {
+      "name": "terminal",
+      "ok": false,
+      "elapsedMs": 624,
+      "text": "verdict: FAIL — EXCEPTION: Exception calling \"Start\" with \"5\" argument(s): \"The system cannot find the file specified\"\nssh exit=1 signal=none spawnError=none\nremote JSON: {\n  \"stack\": null\n}\n--- stdout ---\nï»¿DSH_STEP_RESULT terminal FAIL EXCEPTION: Exception calling \"Start\" with \"5\" argument(s): \"The system cannot find the file specified\"\r\n\n--- stderr ---\n** WARNING: connection is not using a post-quantum key exchange algorithm.\r\n** This session may be vulnerable to \"store now, decrypt later\" attacks.\r\n** The server may need to be upgraded. See https://openssh.com/pq.html\r\n"
+    },
+    {
+      "name": "cli",
+      "ok": false,
+      "elapsedMs": 687,
+      "text": "verdict: FAIL — EXCEPTION: Exception calling \"Serialize\" with \"1\" argument(s): \"A circular reference was detected while serializing an object of type 'System.Management.Automation.PSParameterizedProperty'.\"\nssh exit=1 signal=none spawnError=none\nremote JSON: {\n  \"stack\": null\n}\n--- stdout ---\nï»¿DSH_STEP_RESULT cli FAIL EXCEPTION: Exception calling \"Serialize\" with \"1\" argument(s): \"A circular reference was detected while serializing an object of type 'System.Management.Automation.PSParameterizedProperty'.\"\r\n\n--- stderr ---\n** WARNING: connection is not using a post-quantum key exchange algorithm.\r\n** This session may be vulnerable to \"store now, decrypt later\" attacks.\r\n** The server may need to be upgraded. See https://openssh.com/pq.html\r\n"
+    },
+    {
+      "name": "web",
+      "ok": false,
+      "elapsedMs": 5928,
+      "text": "verdict: FAIL — EXCEPTION: Exception calling \"Serialize\" with \"1\" argument(s): \"A circular reference was detected while serializing an object of type 'System.Management.Automation.PSMethod'.\"\nssh exit=1 signal=none spawnError=none\nremote JSON: {\n  \"stack\": null\n}\n--- stdout ---\nï»¿DSH_STEP_RESULT web FAIL EXCEPTION: Exception calling \"Serialize\" with \"1\" argument(s): \"A circular reference was detected while serializing an object of type 'System.Management.Automation.PSMethod'.\"\r\n\n--- stderr ---\n** WARNING: connection is not using a post-quantum key exchange algorithm.\r\n** This session may be vulnerable to \"store now, decrypt later\" attacks.\r\n** The server may need to be upgraded. See https://openssh.com/pq.html\r\n"
+    },
+    {
+      "name": "gui",
+      "ok": false,
+      "elapsedMs": 6249,
+      "text": "verdict: FAIL — EXCEPTION: Exception calling \"Serialize\" with \"1\" argument(s): \"A circular reference was detected while serializing an object of type 'System.Management.Automation.PSParameterizedProperty'.\"\nssh exit=1 signal=none spawnError=none\nremote JSON: {\n  \"stack\": null\n}\n--- stdout ---\nï»¿DSH_STEP_RESULT gui FAIL EXCEPTION: Exception calling \"Serialize\" with \"1\" argument(s): \"A circular reference was detected while serializing an object of type 'System.Management.Automation.PSParameterizedProperty'.\"\r\n\n--- stderr ---\n** WARNING: connection is not using a post-quantum key exchange algorithm.\r\n** This session may be vulnerable to \"store now, decrypt later\" attacks.\r\n** The server may need to be upgraded. See https://openssh.com/pq.html\r\n"
+    },
+    {
+      "name": "uninstall",
+      "ok": false,
+      "elapsedMs": 2899,
+      "text": "verdict: FAIL — EXCEPTION: Exception calling \"Serialize\" with \"1\" argument(s): \"A circular reference was detected while serializing an object of type 'System.Management.Automation.PSMethod'.\"\nssh exit=1 signal=none spawnError=none\nremote JSON: {\n  \"stack\": null\n}\n--- stdout ---\nï»¿DSH_STEP_RESULT uninstall FAIL EXCEPTION: Exception calling \"Serialize\" with \"1\" argument(s): \"A circular reference was detected while serializing an object of type 'System.Management.Automation.PSMethod'.\"\r\n\n--- stderr ---\n** WARNING: connection is not using a post-quantum key exchange algorithm.\r\n** This session may be vulnerable to \"store now, decrypt later\" attacks.\r\n** The server may need to be upgraded. See https://openssh.com/pq.html\r\n"
+    }
+  ]
+}

@@ -115,8 +115,8 @@ function sshExec(spec, remoteCommand, timeoutMs = 120000) {
     status: r.status,
     signal: r.signal ?? null,
     error: r.error ? r.error.message : null,
-    stdout: r.stdout ?? '',
-    stderr: r.stderr ?? '',
+    stdout: Buffer.from(r.stdout ?? '', 'latin1').toString('utf8'),
+    stderr: Buffer.from(r.stderr ?? '', 'latin1').toString('utf8'),
     command: `ssh ${args.join(' ')}`,
     elapsedMs: Date.now() - started,
   };
@@ -165,7 +165,7 @@ function scpDownload(spec, remotePath, localPath) {
 function readRemoteUtf8(spec, remoteWinPath) {
   const r = sshExec(spec, `cmd /c type "${remoteWinPath}"`, 60000);
   if (r.status !== 0) return { ok: false, text: '', detail: r.stderr || r.error || `status ${r.status}` };
-  const text = Buffer.from(r.stdout ?? '', 'latin1').toString('utf8');
+  const text = String(r.stdout ?? '').replace(/^\uFEFF/, '');
   return { ok: true, text, detail: '' };
 }
 
@@ -210,9 +210,11 @@ export function formatUnreachableEvidence({ spec, tcp, ssh, nowIso, context }) {
 
 export async function probeReachability(spec, { writeEvidence = true, context = 'win7 hostprobe' } = {}) {
   const tcp = await tcpCheck(spec.bareHost, spec.port, 8000);
+  // Note: use bare `ver` rather than `cmd /c ver` — Windows OpenSSH over MSYS/wrapped ssh can mangle
+  // trailing bare token as `ver"`; `ver` alone is handled directly by the remote cmd shell cleanly.
   const ssh = tcp.ok
-    ? sshExec(spec, 'cmd /c ver', 30000)
-    : { ok: false, status: null, signal: null, error: `skipped SSH because TCP ${spec.port} connect failed`, stdout: '', stderr: '', command: `ssh -p ${spec.port} ${spec.target} "cmd /c ver"`, elapsedMs: 0 };
+    ? sshExec(spec, 'ver', 30000)
+    : { ok: false, status: null, signal: null, error: `skipped SSH because TCP ${spec.port} connect failed`, stdout: '', stderr: '', command: `ssh -p ${spec.port} ${spec.target} ver`, elapsedMs: 0 };
   const reachable = tcp.ok && ssh.ok;
   const manualDir = path.join(REPORTS_DIR, 'manual');
   mkdirSync(manualDir, { recursive: true });
@@ -225,7 +227,7 @@ export async function probeReachability(spec, { writeEvidence = true, context = 
         `Windows 7 host reachable check — ${nowIso}`,
         `host ${spec.target}:${spec.port}`,
         `TCP connect ok=${tcp.ok} elapsedMs=${tcp.elapsedMs}`,
-        `SSH 'cmd /c ver' ok=${ssh.ok} status=${ssh.status} elapsedMs=${ssh.elapsedMs}`,
+        `SSH 'ver' ok=${ssh.ok} status=${ssh.status} elapsedMs=${ssh.elapsedMs}`,
         `stdout: ${ssh.stdout.trim()}`,
         '',
       ].join('\n'), 'utf8');
@@ -249,8 +251,15 @@ async function pushAll(spec, installer) {
     log(`push ${name}: ok (${detail})`);
   };
 
-  const mk = sshExec(spec, `cmd /c if not exist ${spec.dest} mkdir ${spec.dest} & if not exist ${spec.dest}\\in mkdir ${spec.dest}\\in & if not exist ${spec.dest}\\kit mkdir ${spec.dest}\\kit`);
-  record('mkdir-remote', mk.ok, mk.ok ? 'dirs ready' : mk.stderr || mk.error || `status ${mk.status}`);
+  // Plain unquoted mkdir works reliably over OpenSSH cmd shell (paths have no spaces by policy).
+  // `mkdir` returns 1 when directories already exist, so verify actual directory listing rather than exit code alone.
+  const mk = sshExec(spec, `mkdir ${spec.dest} ${spec.dest}\\in ${spec.dest}\\kit ${spec.dest}\\out ${spec.dest}\\results ${spec.dest}\\tmp`);
+  const ls = sshExec(spec, `dir /ad /b ${spec.dest}`);
+  const names = new Set(String(ls.stdout ?? '').split(/\r?\n/).map((s) => s.trim().toLowerCase()).filter(Boolean));
+  const dirsReady = ls.status === 0 && names.has('in') && names.has('kit') && names.has('results') && names.has('out');
+  record('mkdir-remote', dirsReady, dirsReady
+    ? `in/kit/out/results verified present (mkdir rc=${mk.status ?? '?'})`
+    : `mkdir rc=${mk.status} err=${mk.stderr || ''} dir rc=${ls.status} out=${(ls.stdout || '').slice(0, 200)}`);
 
   await kitBuild({});
   await kitSmoke({});

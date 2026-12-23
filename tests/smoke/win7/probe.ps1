@@ -72,12 +72,29 @@ function Do-preconditions {
     $ifeoBase = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options'
     $watch = @('DeepSeek Harness Win7.exe', 'python.exe', 'node.exe', 'bash.exe', 'pwsh.exe', 'git.exe', 'dsoffice.exe')
     $ifeoHits = @()
+    $filteredElsewhere = @()
+    $instPrefix = $script:InstallDir.TrimEnd('\').ToLowerInvariant() + '\'
     foreach ($w in $watch) {
         $k = Join-Path $ifeoBase $w
         if (Test-Path $k) {
             $p = Get-ItemProperty -LiteralPath $k -ErrorAction SilentlyContinue
-            if ($p -and ($p.Debugger -or $p.UseFilter -eq 1)) {
-                $ifeoHits += ($w + ': Debugger=' + [string]$p.Debugger + ' UseFilter=' + [string]$p.UseFilter)
+            $useFilter = ($p -and $p.UseFilter -eq 1)
+            if ($p -and (-not $useFilter) -and ($p.Debugger -or $p.VerifierDlls)) {
+                $ifeoHits += ($w + ': root Debugger=' + [string]$p.Debugger + ' VerifierDlls=' + [string]$p.VerifierDlls)
+            }
+            foreach ($sub in @(Get-ChildItem -LiteralPath $k -ErrorAction SilentlyContinue)) {
+                $sp = Get-ItemProperty -LiteralPath $sub.PSPath -ErrorAction SilentlyContinue
+                if ($sp -and ($sp.Debugger -or $sp.VerifierDlls -or $sp.GlobalFlag)) {
+                    $fp = [string]$sp.FilterFullPath
+                    $applies = $false
+                    if (-not $fp) { $applies = $true }
+                    elseif (($fp.TrimEnd('\')).ToLowerInvariant() + '\' -eq $instPrefix -or $fp.ToLowerInvariant().StartsWith($instPrefix)) { $applies = $true }
+                    if ($applies) {
+                        $ifeoHits += ($w + ' subkey ' + $sub.PSChildName + ' FilterFullPath=' + $fp + ' VerifierDlls=' + [string]$sp.VerifierDlls)
+                    } else {
+                        $filteredElsewhere += ($w + ' subkey ' + $sub.PSChildName + ' FilterFullPath=' + $fp + ' (outside test install dir)')
+                    }
+                }
             }
         }
     }
@@ -85,7 +102,7 @@ function Do-preconditions {
     $selfKex = @(Find-KexModules $selfMods)
     $ok = ($os.Version -eq '6.1.7601' -and $os.ServicePackMajorVersion -eq 1 -and $ifeoHits.Count -eq 0 -and $selfKex.Count -eq 0)
     $detail = "OS=$($os.Version) SP=$($os.ServicePackMajorVersion) arch=$env:PROCESSOR_ARCHITECTURE ifeoHits=$($ifeoHits.Count) selfKex=$($selfKex.Count)"
-    Save-StepResult $Root 'preconditions' $ok $detail @{ osVersion = $os.Version; sp = $os.ServicePackMajorVersion; ifeoHits = $ifeoHits; selfKex = $selfKex }
+    Save-StepResult $Root 'preconditions' $ok $detail @{ osVersion = $os.Version; sp = $os.ServicePackMajorVersion; ifeoHits = $ifeoHits; filteredIfeoOutsideInstall = $filteredElsewhere; selfKex = $selfKex }
 }
 
 function Do-install {
@@ -486,7 +503,7 @@ foreach ($s in $selected) {
     try {
         & $fnName
     } catch {
-        Save-StepResult $Root $s $false ('EXCEPTION: ' + $_.Exception.Message) @{ stack = $_.ScriptStackTrace }
+        Save-StepResult $Root $s $false ('EXCEPTION: ' + $_.Exception.Message) @{ stack = [string]$_.Exception.ToString(); position = [string]$_.InvocationInfo.PositionMessage; line = [string]$_.InvocationInfo.Line }
     }
     $resPath = Join-Path $Root ('results\' + $s + '.json')
     if (Test-Path $resPath) {

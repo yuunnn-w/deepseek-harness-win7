@@ -82,3 +82,28 @@ When the machine is powered on and reachable, run:
    node tools/cli.mjs win7 hostprobe
 to execute the full end-to-end Windows 7 verification matrix.
 ==============================================================================
+deepseek-harness-win7 — Windows 7 host reachability evidence
+recorded at (ISO): 2026-12-23T00:18:28.800Z
+context: hostprobe reachability
+target host: azusa@192.168.0.107:22  (bare host: 192.168.0.107)
+test destination dir (not touched when unreachable): D:\Code\deepseek-harness-win7-test
+
+1) Raw TCP connect to 192.168.0.107:22 (timeout 8000 ms):
+   ok=true code=none elapsedMs=91 error=none
+
+2) SSH BatchMode exec:
+   command: ssh -p 22 -o BatchMode=yes -o ConnectTimeout=10 -o StrictHostKeyChecking=accept-new azusa@192.168.0.107 cmd /c ver
+   exit/status: 1 signal=none spawnError=none elapsedMs=448ms
+   stderr: ** WARNING: connection is not using a post-quantum key exchange algorithm.
+** This session may be vulnerable to "store now, decrypt later" attacks.
+** The server may need to be upgraded. See https://openssh.com/pq.html
+'ver"' is not recognized as an internal or external command,
+operable program or batch file.
+   stdout: (empty)
+
+Interpretation: host did not accept SSH connections at probe time (powered off / network down).
+No files on the target host were created, modified or deleted by this reachability probe.
+When the machine is powered on and reachable, run:
+   node tools/cli.mjs win7 hostprobe
+to execute the full end-to-end Windows 7 verification matrix.
+==============================================================================

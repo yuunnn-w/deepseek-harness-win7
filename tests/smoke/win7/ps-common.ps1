@@ -175,10 +175,33 @@ namespace DshHpNs
 
 Add-Type -TypeDefinition $script:DshHpCs -ReferencedAssemblies @('System.dll') -ErrorAction Stop
 
+$script:DshJsonLeafSer = New-Object System.Web.Script.Serialization.JavaScriptSerializer
+
+function ConvertTo-DshJsonValue($v) {
+    if ($null -eq $v) { return 'null' }
+    if ($v -is [string] -or $v -is [char]) { return $script:DshJsonLeafSer.Serialize([string]$v) }
+    if ($v -is [bool]) { if ($v) { return 'true' } else { return 'false' } }
+    if ($v -is [DateTime]) { return $script:DshJsonLeafSer.Serialize($v.ToString('o')) }
+    if ($v -is [ValueType]) { return $v.ToString([System.Globalization.CultureInfo]::InvariantCulture) }
+    if ($v -is [System.Collections.IDictionary]) {
+        $parts = New-Object System.Collections.ArrayList
+        foreach ($k in $v.Keys) {
+            $keyJson = $script:DshJsonLeafSer.Serialize([string]$k)
+            $valJson = ConvertTo-DshJsonValue $v[$k]
+            [void]$parts.Add($keyJson + ':' + $valJson)
+        }
+        return '{' + ($parts -join ',') + '}'
+    }
+    if ($v -is [System.Collections.IEnumerable]) {
+        $items = New-Object System.Collections.ArrayList
+        foreach ($item in $v) { [void]$items.Add((ConvertTo-DshJsonValue $item)) }
+        return '[' + ($items -join ',') + ']'
+    }
+    return $script:DshJsonLeafSer.Serialize([string]$v)
+}
+
 function ConvertTo-DshJson($obj) {
-    $ser = New-Object System.Web.Script.Serialization.JavaScriptSerializer
-    $ser.MaxJsonLength = 10485760
-    return $ser.Serialize($obj)
+    return (ConvertTo-DshJsonValue $obj)
 }
 
 function Read-DshJsonFile($path) {
@@ -222,7 +245,7 @@ function Env-Clean($root, $pathExtra, $extraPairs) {
 function Find-KexModules($mods) {
     $bad = @()
     foreach ($m in $mods) {
-        if ($m -match '(?i)kexdll|verifier\.dll|kxcryp|kexbase|pykex|kxgui') { $bad += $m }
+        if ($m -match '(?i)kexdll|verifier\.dll|vfbasics|kxcryp|kexbase|pykex|kxgui') { $bad += $m }
     }
     return $bad
 }

@@ -18,7 +18,9 @@ try {
         }
     }
     if ($ucrt.Count -eq 0) { throw 'ucrtbase.dll not found in loaded modules' }
-    $res = @{ ok = $true; version = $ver; pid = $PID; ucrt = $ucrt; json = $j }
+    $kex = @($mods | Where-Object { $_ -match '(?i)kexdll|verifier\.dll|vfbasics|kxcryp|kexbase|pykex|kxgui' })
+    if ($kex.Count -gt 0) { throw ("VxKex/verifier modules injected into bundled pwsh: " + ($kex -join ', ')) }
+    $res = @{ ok = $true; version = $ver; pid = $PID; ucrt = $ucrt; kexModules = $kex; json = $j }
     [IO.File]::WriteAllText((Join-Path $OutDir 'pwsh-result.json'), ($res | ConvertTo-Json -Compress -Depth 4), (New-Object System.Text.UTF8Encoding($false)))
     Write-Output "PWSH_PROBE_OK $ver"
     exit 0

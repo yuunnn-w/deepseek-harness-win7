@@ -1,4 +1,4 @@
-From d48194befbe4932451c780046c51a2f0c4424d7a Mon Sep 17 00:00:00 2001
+From 855ef5a1289917232c15bcd928029ba595e4be63 Mon Sep 17 00:00:00 2001
 From: deepseek-harness-win7 patchset <patchset@deepseek-harness-win7.invalid>
 Date: Wed, 23 Dec 2026 01:54:39 +0800
 Subject: [PATCH 10/10] 20-build/0003: make NSIS frame and cleanup compatible
@@ -11,11 +11,129 @@ Upstream: not-required
 Topic: 20-build
 Verified: 2026-12-23 9e7a095561
 ---
- apps/desktop/installer/uninstall.nsh                 | 12 ++++++++++--
- apps/desktop/installer/window-frame.cpp              | 12 ++++++++++--
- apps/desktop/scripts/windows-directory-installer.mjs |  2 +-
- 3 files changed, 21 insertions(+), 5 deletions(-)
+ apps/desktop/installer/extract.h              | 41 ++++++++++++++-----
+ apps/desktop/installer/restart-status.h       | 23 +++++++----
+ apps/desktop/installer/uninstall.nsh          | 12 +++++-
+ apps/desktop/installer/window-frame.cpp       | 12 +++++-
+ .../scripts/windows-directory-installer.mjs   |  2 +-
+ 5 files changed, 68 insertions(+), 22 deletions(-)
 
+diff --git a/apps/desktop/installer/extract.h b/apps/desktop/installer/extract.h
+index f63a94061b..d728c25cad 100644
+--- a/apps/desktop/installer/extract.h
++++ b/apps/desktop/installer/extract.h
+@@ -20,13 +20,17 @@ struct InstallerHandle {
+ struct InstallerAttributes {
+     std::vector<unsigned char> storage;
+     LPPROC_THREAD_ATTRIBUTE_LIST list = nullptr;
+-    ~InstallerAttributes() { if (list) DeleteProcThreadAttributeList(list); }
+-    bool Initialize() {
++    ~InstallerAttributes() { Close(); }
++    void Close() {
++        if (list) { DeleteProcThreadAttributeList(list); list = nullptr; }
++    }
++    bool Initialize(DWORD count) {
++        Close();
+         SIZE_T size = 0;
+-        InitializeProcThreadAttributeList(nullptr, 2, 0, &size);
+-        storage.resize(size);
++        InitializeProcThreadAttributeList(nullptr, count, 0, &size);
++        storage.assign(size, 0);
+         auto* candidate = reinterpret_cast<LPPROC_THREAD_ATTRIBUTE_LIST>(storage.data());
+-        if (!InitializeProcThreadAttributeList(candidate, 2, 0, &size)) return false;
++        if (!InitializeProcThreadAttributeList(candidate, count, 0, &size)) return false;
+         list = candidate;
+         return true;
+     }
+@@ -52,10 +56,21 @@ static int ExtractApplication(HWND parent, LPCWSTR tool, LPCWSTR archive, LPCWST
+     limits.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
+     if (!SetInformationJobObject(job.value, JobObjectExtendedLimitInformation, &limits, sizeof(limits))) return LaunchFailure(GetLastError());
+     InstallerAttributes attributes;
+-    if (!attributes.Initialize()) return LaunchFailure(GetLastError());
+     HANDLE inherited[] = {nullInput.value, output.value, errors.value};
+-    if (!UpdateProcThreadAttribute(attributes.list, 0, PROC_THREAD_ATTRIBUTE_HANDLE_LIST, inherited, sizeof(inherited), nullptr, nullptr) ||
+-        !UpdateProcThreadAttribute(attributes.list, 0, PROC_THREAD_ATTRIBUTE_JOB_LIST, &job.value, sizeof(job.value), nullptr, nullptr)) return LaunchFailure(GetLastError());
++    // PROC_THREAD_ATTRIBUTE_JOB_LIST is Windows 10 1607+; Windows 7 UpdateProcThreadAttribute rejects it with error 50.
++    bool useJobAttr = attributes.Initialize(2);
++    if (useJobAttr) {
++        if (!UpdateProcThreadAttribute(attributes.list, 0, PROC_THREAD_ATTRIBUTE_HANDLE_LIST, inherited, sizeof(inherited), nullptr, nullptr) ||
++            !UpdateProcThreadAttribute(attributes.list, 0, PROC_THREAD_ATTRIBUTE_JOB_LIST, &job.value, sizeof(job.value), nullptr, nullptr)) {
++            useJobAttr = false;
++            attributes.Close();
++        }
++    }
++    if (!useJobAttr) {
++        if (!attributes.Initialize(1) ||
++            !UpdateProcThreadAttribute(attributes.list, 0, PROC_THREAD_ATTRIBUTE_HANDLE_LIST, inherited, sizeof(inherited), nullptr, nullptr))
++            return LaunchFailure(GetLastError());
++    }
+     STARTUPINFOEXW startup = {};
+     startup.StartupInfo.cb = sizeof(startup);
+     startup.StartupInfo.dwFlags = STARTF_USESTDHANDLES;
+@@ -68,8 +83,13 @@ static int ExtractApplication(HWND parent, LPCWSTR tool, LPCWSTR archive, LPCWST
+     std::wstring command = L"\"" + std::wstring(tool) + L"\" x -y -bso0 -bse2 -bsp1 -bb0 -sccUTF-8 \"-o" + destination + L"\\.\" \"" + archive + L"\"";
+     PROCESS_INFORMATION child = {};
+     if (!CreateProcessW(tool, &command[0], nullptr, nullptr, TRUE,
+-        EXTENDED_STARTUPINFO_PRESENT | CREATE_NO_WINDOW, nullptr, nullptr, &startup.StartupInfo, &child)) return LaunchFailure(GetLastError());
++        EXTENDED_STARTUPINFO_PRESENT | CREATE_NO_WINDOW | (useJobAttr ? 0 : CREATE_SUSPENDED), nullptr, nullptr, &startup.StartupInfo, &child)) return LaunchFailure(GetLastError());
+     InstallerHandle process(child.hProcess), thread(child.hThread);
++    bool jobAssigned = useJobAttr;
++    if (!useJobAttr) {
++        jobAssigned = AssignProcessToJobObject(job.value, process.value) != FALSE;
++        ResumeThread(thread.value);
++    }
+     output.Close();
+     errors.Close();
+     ExtractionProgress progress;
+@@ -83,7 +103,8 @@ static int ExtractApplication(HWND parent, LPCWSTR tool, LPCWSTR archive, LPCWST
+         if (parent) SetPropW(parent, L"HarnessInstaller.ExtractProgress", reinterpret_cast<HANDLE>(static_cast<UINT_PTR>(progress.value)));
+     }
+     if (readError != ERROR_BROKEN_PIPE && readError != ERROR_SUCCESS) {
+-        TerminateJobObject(job.value, readError);
++        if (jobAssigned) TerminateJobObject(job.value, readError);
++        else TerminateProcess(process.value, readError);
+         WaitForSingleObject(process.value, INFINITE);
+         return LaunchFailure(readError);
+     }
+diff --git a/apps/desktop/installer/restart-status.h b/apps/desktop/installer/restart-status.h
+index d19ea79921..4b87323ba1 100644
+--- a/apps/desktop/installer/restart-status.h
++++ b/apps/desktop/installer/restart-status.h
+@@ -23,18 +23,27 @@ static DWORD WINAPI LaunchWorker(void* data) {
+     bool started = false;
+     if (attributes && SetInformationJobObject(launch->job, JobObjectExtendedLimitInformation, &limits, sizeof(limits)) &&
+             InitializeProcThreadAttributeList(attributes, 1, 0, &bytes)) {
++        STARTUPINFOEXW startup{};
++        startup.StartupInfo.cb = sizeof(startup);
++        startup.lpAttributeList = attributes;
++        PROCESS_INFORMATION process{};
+         if (UpdateProcThreadAttribute(attributes, 0, PROC_THREAD_ATTRIBUTE_JOB_LIST, &launch->job, sizeof(HANDLE), nullptr, nullptr)) {
+-            STARTUPINFOEXW startup{};
+-            startup.StartupInfo.cb = sizeof(startup);
+-            startup.lpAttributeList = attributes;
+-            PROCESS_INFORMATION process{};
+             started = CreateProcessW(launch->program.c_str(), &launch->command[0], nullptr, nullptr, FALSE,
+                 EXTENDED_STARTUPINFO_PRESENT, nullptr, launch->directory.c_str(), &startup.StartupInfo, &process) != FALSE;
+-            if (started) {
+-                CloseHandle(process.hThread);
+-                CloseHandle(process.hProcess);
++        } else {
++            STARTUPINFO plain{};
++            plain.cb = sizeof(plain);
++            if (CreateProcessW(launch->program.c_str(), &launch->command[0], nullptr, nullptr, FALSE,
++                    CREATE_SUSPENDED | CREATE_NO_WINDOW, nullptr, launch->directory.c_str(), &plain, &process)) {
++                AssignProcessToJobObject(launch->job, process.hProcess);
++                ResumeThread(process.hThread);
++                started = true;
+             }
+         }
++        if (started) {
++            CloseHandle(process.hThread);
++            CloseHandle(process.hProcess);
++        }
+         DeleteProcThreadAttributeList(attributes);
+     }
+     if (attributes) HeapFree(GetProcessHeap(), 0, attributes);
 diff --git a/apps/desktop/installer/uninstall.nsh b/apps/desktop/installer/uninstall.nsh
 index 151d9c7b04..8b7a14dd8c 100644
 --- a/apps/desktop/installer/uninstall.nsh

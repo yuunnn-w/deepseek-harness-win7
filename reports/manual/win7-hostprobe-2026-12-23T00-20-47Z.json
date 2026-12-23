@@ -1,0 +1,27 @@
+{
+  "generatedAt": "2026-12-23T00:20:56.371Z",
+  "host": {
+    "user": "azusa",
+    "bareHost": "192.168.0.107",
+    "target": "azusa@192.168.0.107",
+    "port": 22,
+    "dest": "D:\\Code\\deepseek-harness-win7-test",
+    "connectTimeoutSec": 10
+  },
+  "installer": "D:/dsh-win7-out/deepseek-harness-win7-0.3.0-rc.4-win-x64-unsigned.exe",
+  "installerSha256": "a0208528214b496fd73980d672db0d692dadfbb772c66a6d7798a66d9258597f",
+  "summary": {
+    "ok": false,
+    "passed": 0,
+    "total": 1
+  },
+  "stepResults": [],
+  "sections": [
+    {
+      "name": "push",
+      "ok": false,
+      "elapsedMs": 0,
+      "text": "push step \"scp-kit-api-ms-win-core-com-l1-1-0.dll\" failed: ** WARNING: connection is not using a post-quantum key exchange algorithm.\r\n** This session may be vulnerable to \"store now, decrypt later\" attacks.\r\n** The server may need to be upgraded. See https://openssh.com/pq.html\r\nscp: dest open \"D:/Code/deepseek-harness-win7-test/kit/api-ms-win-core-com-l1-1-0.dll\": No such file or directory\r\nscp: failed to upload file api-ms-win-core-com-l1-1-0.dll to D:/Code/deepseek-harness-win7-test/kit/api-ms-win-core-com-l1-1-0.dll\r\n"
+    }
+  ]
+}
