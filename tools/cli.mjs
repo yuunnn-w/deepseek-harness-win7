@@ -55,6 +55,7 @@ const COMMANDS = {
       runcheck: { file: 'win7/runcheck.mjs', summary: 'start rewritten images on the build host and fail on loader status codes' },
       apply: { file: 'win7/apply.mjs', summary: 'run the full ordered Win7 PE compatibility pass on a tree and stage kit/UCRT/VC DLLs' },
       hostprobe: { file: 'win7/hostprobe.mjs', summary: 'drive real Windows 7 verification over SSH (clean PATH, module-origin and GUI checks)' },
+      llmprobe: { file: 'win7/llmprobe.mjs', summary: 'verify real Win7 headless agent chat and file-tool calling against a local OpenAI-compatible model (--base-url, --model)' },
     },
   },
   posix: { file: 'runtime/stage-posix.mjs', summary: 'stage MinGit into a runtime directory, provide bash.exe and Win7-shim msys binaries' },
@@ -113,6 +114,7 @@ function parseArgs(argv) {
 const BOOL_FLAGS = new Set([
   'apply', 'help', 'report-only', 'update-baseline', 'dry-run', 'fast', 'write', 'next', 'prune',
   'clean', 'all-machines', 'list-api-sets', 'emit', 'emit-def', 'system', 'fetch', 'ps72', 'fresh',
+  'keep-installed', 'skip-install',
   'verify', 'force-fetch',
 ]);
 function isBooleanFlag(name) { return BOOL_FLAGS.has(name) || name.startsWith('no-'); }

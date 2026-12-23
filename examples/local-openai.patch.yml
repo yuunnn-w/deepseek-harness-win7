@@ -1,0 +1,35 @@
+# 示例：让已安装的 DeepSeek Harness Win7 使用局域网 OpenAI 兼容模型（例如 192.168.0.112:8080）
+#
+# 用法（在 Win7 上运行，安装目录下 dsh.cmd；任务文本可以命令行给出，或用 "-" 从 stdin 读取）：
+#   1) 先设置凭据环境变量（本地模型若不校验 key，任意非空字符串即可）：
+#      set LOCAL_QWEN_API_KEY=local-dummy
+#   2) 运行一次性 headless 任务（注意：启动器参数 --patch 放在 --approval-policy 等 headless 应用参数之前）：
+#      "dsh.cmd" --profile headless --patch "D:\path\to\local-openai.patch.yml" --approval-policy never "你好，请介绍一下自己"
+#      带工具执行的任务示例（在指定工作目录下读取文件/执行命令）：
+#      cd /d D:\your-workspace
+#      "dsh.cmd" --profile headless --patch "D:\path\to\local-openai.patch.yml" --approval-policy never "读取当前目录的 readme.txt 并总结要点"
+#
+# 若机器配置了代理环境变量（HTTP_PROXY/HTTPS_PROXY），建议同时设置局域网直连绕过：
+#   set NO_PROXY=192.168.0.112,127.0.0.1,localhost
+#
+# 按需修改：把 baseURL 改成你的 OpenAI 服务根地址（通常以 /v1 结尾），把 model 与 models[0].id 改成 /v1/models 返回的模型 id。
+
+- id: llm-pi-ai
+  config:
+    providers:
+      local-qwen:
+        displayName: Local Qwen 3.8 (LAN OpenAI 192.168.0.112)
+        apiKeyEnv: LOCAL_QWEN_API_KEY
+        api: openai-completions
+        baseURL: http://192.168.0.112:8080/v1
+        defaultContextWindow: 1048576
+        defaultMaxTokens: 8192
+        models:
+          - id: qwen3.8-flash-next-iq3_s
+            name: Qwen3.8 Flash Next IQ3_S
+            contextWindow: 1048576
+
+- id: agent-default-model
+  config:
+    provider: local-qwen
+    model: qwen3.8-flash-next-iq3_s

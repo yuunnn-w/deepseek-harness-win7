@@ -764,4 +764,16 @@ describe('build recipes, tag ordering, upstream gate and hostprobe formatting', 
     lowerSubsystemBuffer(low);
     assert.equal(readHeader(low).MajorSubsystemVersion, 0, 'does not raise zero/unset floor');
   });
+
+  test('buildOpenAiPatchYaml emits valid llm-pi-ai openai-completions overlay and default model selection', async () => {
+    const { buildOpenAiPatchYaml } = await import('../tools/win7/llmprobe.mjs');
+    const y = buildOpenAiPatchYaml({ baseUrl: 'http://192.168.0.112:8080/v1/', model: 'qwen3.8-flash-next-iq3_s' });
+    assert.ok(y.includes('api: openai-completions'));
+    assert.ok(y.includes('baseURL: "http://192.168.0.112:8080/v1"'), 'trailing slash normalized, no double /v1//');
+    assert.ok(!y.includes('/v1//'));
+    assert.ok(y.includes('id: "qwen3.8-flash-next-iq3_s"'));
+    assert.ok(y.includes('provider: local-qwen'));
+    assert.ok(y.includes('model: "qwen3.8-flash-next-iq3_s"'));
+    assert.ok(y.startsWith('- id: llm-pi-ai\n') && y.endsWith('\n') && !y.includes('\t'));
+  });
 });

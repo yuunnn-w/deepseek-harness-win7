@@ -8,6 +8,8 @@
 
 验证在干净环境下进行：所有测试子进程 `PATH` 仅为 `C:\Windows\System32;C:\Windows`，`APPDATA`/`LOCALAPPDATA`/`USERPROFILE`/`TEMP`/`DSH_HOME` 均隔离在 `<Root>` 下的独立测试目录；`preconditions` 实测 `ifeoHits=0 selfKex=0`（目标机虽有 VxKex，但其 `bash.exe`/`pwsh.exe` IFEO 为 `UseFilter=1` 按路径过滤规则，`FilterFullPath` 指向其他软件目录，对本安装目录不生效，且所有运行时进程模块/`sharedObjects` 检查均确认 **0 个 VxKex/verifier 模块**）。测试全程无管理员/UAC（per-user 安装），未写入 `System32`，未安装任何系统级 Node/Python/Git/pwsh/.NET 4.8/UCRT/VC redist，未依赖系统 VxKex 注入。卸载步骤实测 **完全清理干净**：`uninstallExit=0 mainExeGone=True regLeft=0 protocolKeyLeft=False targetDirLeft=False`。
 
+**本地 OpenAI 兼容模型端到端实测（用户提供的局域网模型 `http://192.168.0.112:8080/v1`，模型 `qwen3.8-flash-next-iq3_s`）亦在真机 Win7 连续两轮全过。** 通过上游 `llm-pi-ai` 原生 `openai-completions` 路由以 `dsh --profile headless --patch <yml>` 方式接入（不修改产品代码、不伪造 provider，模型 ID 与服务 URL 原样使用）：每轮均先静默安装最终安装包（rc=0），然后在 Win7 上以干净 `PATH=C:\Windows\System32;C:\Windows` 与隔离 `DSH_HOME` 完成「Win7 直连 `/v1/models` HTTP 200（模型 ID 匹配）→ headless 精确 token 对话返回 `DSH_WIN7_LLM_OK` → 模型主动调用 harness 文件工具读取一个随机 canary 文件并把结果传回本地模型、最终 stdout 精确等于随机 canary（该随机串从未出现在 prompt 中，证明真实工具执行而非模型猜测）→ 静默卸载完整清理（`UNINSTALL_APP_LEFT=False`）」。两份报告 `reports/manual/win7-llmprobe-2026-12-23T03-35-15Z.md` 与 `win7-llmprobe-2026-12-23T03-37-52Z.md` 均为 `summary: {"ok":true}`（一键复跑命令见下方第五节）。
+
 构建机侧该最终安装包同样通过全部非真机门禁：上游 `run-gates` 与 `smoke-packaged-runtime`（含外部插件路由/安装、Office 技能、DOCX/XLSX/PPTX 转 PDF/渲染/重算）通过；`package check`（解包目录与静默安装目录各 **82 项断言全过**）、6 入口 `win7 graph`（**0 unresolved**）、严格导入审计（**1410 个 PE、14175 条导入、0 unhandled**）、kit/前转 DLL 全包字节一致（**26 个名称全部一致**）、`runcheck`（**6/6 通过**）、宿主静默 per-user 安装与卸载全部通过。历史上机器关机时段保留的离线不可达证据（`win7-unreachable-evidence.txt`、`win7-connectivity-multiprobe.txt`、`win7-reachability-history.log`）以及本轮真机迭代过程中修复各根因的中间报告（`00-20-47`、`00-24-02`、`01-00-44`、`02-40-59`）均如实保留在 `reports/manual/`，供完整审计追溯。
 
 ## 一、最终交付产物与指纹
@@ -27,7 +29,7 @@
    - `node tools/cli.mjs patch reroll` 后 `patch lint`：`10 series entries, 0 errors, 0 warnings`。
    - `node tools/cli.mjs patch verify --fetch=false --report-only`：单独打到 pin 上 **10 exact, 0 need 3way, 0 conflict**（`cli.mjs` 已修复 `--fetch=false` 布尔解析，离线不联网）。
    - `node tools/cli.mjs check`：**4/4 steps passed**（含顺序 `git am --3way` 10/10、overlay 规则、API 表与风险面基线、`win7 symbols` 115 行对照 6.1/6.2/10.0 导出表零矛盾）；`overlay check`：`7 files, 0 errors`。
-2. **维护工具与合成 PE 单测**：`node --test "tests/**/*.test.mjs"`：**25/25 通过**（含 PE32/PE32+ 导出目录偏移与畸形 `nFunctions` 边界、`win7 graph` 同名精确入口解析、`nodeskip` Node 平台检查分支精确改写/幂等/缺失拒绝、`lowerSubsystemBuffer` 只降 OS/子系统版本不抬升低版本不动 `ImageVersion`、`runcheck` 非零退出码判定、`isVenvTemplatePath` 与 delay-only 导入区分、overlay `bootstrapWin7ProcessEnv` 严格 no-op 与 `NODE_SKIP_PLATFORM_CHECK` 注入、PS 探针 PS2 静态契约）。
+2. **维护工具与合成 PE 单测**：`node --test "tests/**/*.test.mjs"`：**26/26 通过**（含 PE32/PE32+ 导出目录偏移与畸形 `nFunctions` 边界、`win7 graph` 同名精确入口解析、`nodeskip` Node 平台检查分支精确改写/幂等/缺失拒绝、`lowerSubsystemBuffer` 只降 OS/子系统版本不抬升低版本不动 `ImageVersion`、`runcheck` 非零退出码判定、`isVenvTemplatePath` 与 delay-only 导入区分、overlay `bootstrapWin7ProcessEnv` 严格 no-op 与 `NODE_SKIP_PLATFORM_CHECK` 注入、PS 探针 PS2 静态契约）。
 3. **兼容层构建与双模式语义冒烟**：`kit build` 自验 26 个 DLL 通过（kit 无 CRT 导入、导入全部 Win7 6.1 可满足）；`kit smoke` 在默认委托模式（真正调用 Win11 `kernelbase.dll`/`user32.dll` 系统导出）与 `DSH_WIN7_KIT_EMULATE_ONLY=1` 模拟模式下 **均 `exit=0`**（覆盖 `WaitOnAddress`、时钟、`ProcessPrng`、栈限制、HSTRING/RoInitialize、`GetHostNameW`、缓解策略、`DuplicateHandle` 守卫、`UpdateProcThreadAttribute`、class 58 句柄枚举、`PathCchSkipRoot` 20 行精确 OS 契约矩阵与 `PathCchCombineEx` 原地别名/`..` 归一化/小缓冲错误、`CopyFile2` 及取消、`Pss*`、`AddDllDirectory`+`LoadLibraryExW` LIFO 加载、`SetThreadDpiAwarenessContext` 非空上下文令牌与 `NULL` 失败契约、XState 5 函数、`RoOriginateLanguageException`）。
 4. **上游完整编译门禁**：`pnpm run build --profile local`（隔离 Node 24.22.3 + pnpm 11.28.5）**`run-gates` 全过（11/11）**。
 5. **上游打包期运行时冒烟（`package-target` 内部自动执行并通过）**：
@@ -73,6 +75,30 @@
   - `reports/manual/win7-hostprobe-2026-12-23T03-11-00Z-shots/gui-shot-1.png`（约第 24 秒截取）
   - `reports/manual/win7-hostprobe-2026-12-23T03-11-00Z-shots/gui-shot-2.png`（约第 38 秒截取）
 - 人工目视结论：两张图均显示真实 **Windows 7 Aero 桌面**（蓝色默认壁纸、桌面图标、底部任务栏与时间 `11:13 2026/12/23`）；`DeepSeek Harness` 窗口正常居中显示并获得任务栏激活高亮；窗口内完整渲染上游首次运行欢迎界面——顶部 `deepseek HARNESS` 标识、居中大标题 `DeepSeek Harness`、黑色 `登录` 按钮与白色 `添加 API Key` 按钮，文字清晰锐利；无黑屏、无白屏、无崩溃或错误对话框，整个采样周期进程保持响应。注：首次运行未登录界面背景为灰色调属于上游正常遮罩/主题样式，非渲染异常。
+
+### 本地 OpenAI 兼容模型实测（`win7 llmprobe`，连续两轮全 PASS）
+
+测试命令（项目内正式可复用命令，对应 `tools/win7/llmprobe.mjs` 与 `tests/smoke/win7/llm_probe_driver.cjs`）：
+```sh
+node tools/cli.mjs win7 llmprobe --base-url http://192.168.0.112:8080/v1 --model qwen3.8-flash-next-iq3_s \
+  --installer D:/dsh-win7-out/deepseek-harness-win7-0.3.0-rc.4-win-x64-unsigned.exe
+```
+
+随仓库另附可直接编辑使用的示例补丁文件 `examples/local-openai.patch.yml`（用户在 Win7 安装后执行 `set LOCAL_QWEN_API_KEY=local-dummy` 与 `set NO_PROXY=192.168.0.112,127.0.0.1,localhost` 即可通过 `dsh.cmd --profile headless --patch <该文件> --approval-policy never "<任务>"` 手工使用本地模型）。工作原理（全部使用上游公开机制与同一最终安装包 sha256 `340ec249…`）：
+- 生成 `--patch` YAML：在 `llm-pi-ai`（base bundle 已挂载）的 `providers` 中声明 `local-qwen` 路由（`api: openai-completions`、`baseURL` 为模型服务 URL、`apiKeyEnv: LOCAL_QWEN_API_KEY` 指向启动环境中的本地占位 key、`models` 声明目标模型），并把 `agent-default-model` 设为 `{ provider: local-qwen, model: qwen3.8-flash-next-iq3_s }`。
+- 远端子进程 `PATH` 固定为 `C:\Windows\System32;C:\Windows`，`DSH_HOME`/`APPDATA`/`LOCALAPPDATA`/`USERPROFILE`/`TEMP` 全部隔离在 `<Root>\llm-probe` 下；`NO_PROXY` 包含模型主机 IP（局域网直连，不经过任何代理）。
+- 通过打包 `dsh` 实际启动路径（主程序 `ELECTRON_RUN_AS_NODE=1` + `dsh-desktop-host` `cli.js`，与 `dsh.cmd` 完全等价）运行 `--profile headless --patch <yml> --approval-policy never -`（任务文本从 stdin 传入避免命令行转义问题；启动器参数 `--profile`/`--patch` 放在应用参数 `--approval-policy` 之前以符合启动器 commander 透传规则）。
+
+| 指标 | 第一轮（`win7-llmprobe-2026-12-23T03-35-15Z`） | 第二轮（`win7-llmprobe-2026-12-23T03-37-52Z`） |
+| --- | --- | --- |
+| 总结果 | **PASS**（`summary.ok=true`，进程退出 0） | **PASS**（`summary.ok=true`，进程退出 0） |
+| 静默安装 | PASS（17,020 ms，rc=0，主程序存在） | PASS（14,192 ms，rc=0，主程序存在） |
+| Win7 直连 `/v1/models` | HTTP **200**（**89 ms**），返回 `qwen3.8-flash-next-iq3_s` | HTTP **200**（**103 ms**），返回 `qwen3.8-flash-next-iq3_s` |
+| headless 纯模型对话 | exit **0**，**3,960 ms**，stdout 精确为 `DSH_WIN7_LLM_OK` | exit **0**，**3,634 ms**，stdout 精确为 `DSH_WIN7_LLM_OK` |
+| 文件工具随机 canary 读取 | exit **0**，**3,938 ms**，stdout 精确为随机值 `CANARY_19617718607dfc57` | exit **0**，**3,729 ms**，stdout 精确为新随机值 `CANARY_0a11181ab838075f` |
+| 静默卸载清理 | PASS（`UNINSTALL_APP_LEFT=False`） | PASS（`UNINSTALL_APP_LEFT=False`） |
+
+此外在构建机侧单独用 `curl` 直连验证了模型服务的 OpenAI 协议能力：普通 `chat/completions` 返回 `content` 与独立 `reasoning_content`；携带 `tools` 的请求返回标准 OpenAI `tool_calls`（`finish_reason: "tool_calls"`），与 `llm-pi-ai` `openai-completions` 协议完全匹配。
 
 ### 本轮真机实测暴露并根治的问题（均已在 `docs/win7-compat.md` 与对应代码中记录）
 

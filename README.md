@@ -225,6 +225,20 @@ node tools/cli.mjs win7 hostprobe reachability
 - Steps include: real install (`/S /D=...`), kit smoke in **both** modes on real Win7 (where api-set forwarder DLLs are genuinely loaded from disk rather than OS apisetschema!), Node & Electron-as-Node (`node:sqlite`, koffi FFI, UCRT origin), Python full probe (`os.getppid`, `CopyFile2`, LIFO `AddDllDirectory`/`ctypes` loading, numpy/pandas/docx/openpyxl/pptx), bundled pwsh & UCRT check, bash 5.3/coreutils/git pipelines & commit, LibreOffice `docx→pdf` via upstream `libreoffice-kit` CLI, pipe terminal session through real `LocalSubprocessRuntime`, `dsh.cmd --version` and `web --help`, `dsh web` HTTP 200 HTML response on loopback, GUI proof + screenshots, and silent uninstall verification.
 - Reports are written to `reports/manual/win7-hostprobe-<stamp>.md` and `.json` **after every step** so if the test machine powers off mid-run, everything already proven is preserved.
 
+### Local OpenAI-compatible model verification (`win7 llmprobe`)
+
+To test real LLM agent runs on the Windows 7 target against a LAN OpenAI-compatible model server (default `http://192.168.0.112:8080/v1`, model `qwen3.8-flash-next-iq3_s`):
+
+```sh
+node tools/cli.mjs win7 llmprobe --base-url http://192.168.0.112:8080/v1 --model qwen3.8-flash-next-iq3_s --installer D:/dsh-win7-out/<installer>.exe
+```
+
+A ready-to-edit `--patch` file for interactive/manual runs is included at `examples/local-openai.patch.yml` (after installing on Win7: `set LOCAL_QWEN_API_KEY=local-dummy` then `dsh.cmd --profile headless --patch examples/local-openai.patch.yml --approval-policy never "your task"`).
+
+It declares an upstream `llm-pi-ai` `openai-completions` route via `--patch` (no product change) and runs on Win7 with clean `PATH=C:\Windows\System32;C:\Windows` and isolated `DSH_HOME`: silent install → Win7 direct `/v1/models` HTTP 200 → headless exact-token chat (`DSH_WIN7_LLM_OK`) → model file-tool read of a random canary file (canary never in prompt; stdout must equal the random canary) → silent uninstall cleanup. Boolean flags `--skip-install` and `--keep-installed` skip install or leave the install in place for debugging.
+
+**Measured status**: passed **two consecutive full runs** on real Win7 SP1 x64 against `http://192.168.0.112:8080/v1` (`qwen3.8-flash-next-iq3_s`) — reports `reports/manual/win7-llmprobe-2026-12-23T03-35-15Z.md` and `win7-llmprobe-2026-12-23T03-37-52Z.md` (chat ~3.6–4.0 s, tool canary loop ~3.7–3.9 s, zero mismatches, clean uninstall each round).
+
 If the Windows 7 host is **offline/unreachable**, `hostprobe` touches nothing on that machine: it writes exact TCP + SSH failure evidence (timestamps, commands, exit codes, error codes like `ETIMEDOUT`/`ECONNREFUSED`) to `reports/manual/win7-unreachable-evidence.txt` and appends `win7-reachability-history.log`, exiting non-zero (`ok: false, unreachable: true`). Power on the Win7 machine and re-run `node tools/cli.mjs win7 hostprobe` to execute the matrix.
 
 ---
