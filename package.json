@@ -4,6 +4,22 @@
   "private": true,
   "description": "Patch project for DeepSeek Harness (dsh): Windows 7 SP1 x64 support with an in-install-directory compatibility layer and bundled runtimes.",
   "license": "SEE LICENSE IN LICENSE",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/yuunnn-w/deepseek-harness-win7.git"
+  },
+  "homepage": "https://github.com/yuunnn-w/deepseek-harness-win7",
+  "bugs": {
+    "url": "https://github.com/yuunnn-w/deepseek-harness-win7/issues"
+  },
+  "keywords": [
+    "windows-7",
+    "win7",
+    "deepseek-harness",
+    "patch-series",
+    "compat-layer",
+    "electron"
+  ],
   "type": "module",
   "engines": {
     "node": ">=22.13.0"

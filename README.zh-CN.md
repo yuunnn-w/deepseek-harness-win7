@@ -8,6 +8,22 @@
 
 当前上游 pin（`upstream.json`）：`master` 分支提交 **`9e7a0955611d0ce6ad198b8b750cbb90ee1d120b`**（上游包版本 `0.3.0-rc.4`），内嵌 Electron **`44.11.5`**（内置 Node **`24.22.3`**）。
 
+[![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-red.svg)](./LICENSE)
+[![Release](https://img.shields.io/github/v/release/yuunnn-w/deepseek-harness-win7?color=blue)](https://github.com/yuunnn-w/deepseek-harness-win7/releases)
+
+GitHub 仓库：**https://github.com/yuunnn-w/deepseek-harness-win7** · 首个正式版本：**[`v0.1.0`](https://github.com/yuunnn-w/deepseek-harness-win7/releases/tag/v0.1.0)**（补丁项目版本 `0.1.0`，基于上游 DeepSeek Harness `0.3.0-rc.4` 构建）。
+
+许可说明：本补丁项目采用 **MITNC-1.0（`MIT + NO CLAUDE`）** —— 这是与 `kimi-code-win7` 一致的 source-available 许可证（非 OSI 认证开源许可证，含对 Anthropic 及其管线的使用排除，全文见 [`LICENSE`](./LICENSE)）。许可证仅覆盖本仓库中的补丁、overlay、兼容层、工具与文档；上游 DeepSeek Harness 保持其 MIT 许可且不会提交进本仓库。
+
+## 下载安装（Release `v0.1.0`，已在真机 Win7 上反复验证）
+
+- **安装包**：[`deepseek-harness-win7-0.1.0+upstream-0.3.0-rc.4-win-x64.exe`](https://github.com/yuunnn-w/deepseek-harness-win7/releases/download/v0.1.0/deepseek-harness-win7-0.1.0%2Bupstream-0.3.0-rc.4-win-x64.exe) —— **502,388,581 字节（479.12 MiB）**
+- **SHA-256**：**`b41466baf4d2cef97fa7d313098e8b89e12229268121c4820a748816a56c26f8`**（Release 页同时提供 `SHA256SUMS.txt`）
+- 下载后校验（Windows 自带命令）：`certutil -hashfile deepseek-harness-win7-0.1.0+upstream-0.3.0-rc.4-win-x64.exe SHA256`
+- **未签名 per-user 安装包**：首次运行 Windows SmartScreen 可能提示未知发布者，核对上面 SHA-256 一致后点「仍要运行」即可。默认 per-user 安装到 `%LOCALAPPDATA%\Programs\DeepSeek-Harness-win7`（无需管理员/UAC），裸 Windows 7 SP1 x64 零预装环境直接运行。
+- **升级与官方共存**：以后出新版直接运行新安装包即可原地升级（也支持 `/D=` 换路径迁移和从首版默认目录原地升级）；与官方版全量隔离（独立 `appId`、`dsh-win7` 协议、`userData`、`~/.dsh-win7` home、`DSH_WIN7_HOME` 优先、独立 PATH 归属键与 updater 缓存）。真机两轮升级矩阵与真实官方 VxKex 版同机共存矩阵结论见 [`reports/manual/win7-verdict.md`](./reports/manual/win7-verdict.md)。
+- 维护者发布新补丁版本命令：`node tools/cli.mjs release prepare --version <版本>` 后执行 `PROXY=http://127.0.0.1:7890 make release-upload VERSION=<版本>`（流式上传并在移除旧资产前核对 GitHub 服务端 `digest` sha256）。
+
 ---
 
 ## 与官方 DeepSeek Harness 的区别

@@ -1045,4 +1045,18 @@ describe('build recipes, tag ordering, upstream gate and hostprobe formatting', 
     assert.doesNotThrow(() => new Function(driverSrc), 'upgrade_probe_driver.cjs parses cleanly');
     assert.ok(driverSrc.includes('dsh-home-paths') && driverSrc.includes('dsh-subprocess-local'));
   });
+
+  test('release upload naming, sha256sums format and release notes body helpers hold', async () => {
+    const { releaseTag, releaseTitle, releaseAssetName, formatSha256Sums, buildReleaseBody } = await import('../tools/release/upload.mjs');
+    assert.equal(releaseTag('0.1.0'), 'v0.1.0');
+    assert.equal(releaseTitle('0.1.0', '0.3.0-rc.4'), 'v0.1.0 (DeepSeek Harness 0.3.0-rc.4)');
+    assert.equal(releaseAssetName('0.1.0', '0.3.0-rc.4'), 'deepseek-harness-win7-0.1.0+upstream-0.3.0-rc.4-win-x64.exe');
+    const hex = 'b41466baf4d2cef97fa7d313098e8b89e12229268121c4820a748816a56c26f8';
+    assert.equal(formatSha256Sums([{ name: 'a.exe', sha256: hex.toUpperCase() }]), `${hex}  a.exe\n`);
+    assert.throws(() => formatSha256Sums([{ name: 'bad.exe', sha256: 'xyz' }]), /invalid sha256/);
+    const body = buildReleaseBody({ repo: 'yuunnn-w/deepseek-harness-win7', tag: 'v0.1.0', version: '0.1.0', upstreamVersion: '0.3.0-rc.4', assetName: 'a+b.exe', size: 502388581, sha256: hex, sumsName: 'SHA256SUMS.txt', generatedNotes: '# Gen\nbody\n' });
+    assert.ok(body.includes('a%2Bb.exe') && body.includes(hex) && body.includes('479.12 MiB') && body.endsWith('# Gen\nbody\n'), 'release body carries encoded download URL, sha256, size and generated notes');
+    const cliSrc = fs.readFileSync(new URL('../tools/cli.mjs', import.meta.url), 'utf8');
+    assert.ok(cliSrc.includes("upload: { file: 'release/upload.mjs'") && cliSrc.includes("'force'"), 'cli registers release upload and boolean --force');
+  });
 });

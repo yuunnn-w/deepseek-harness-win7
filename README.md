@@ -8,6 +8,22 @@ This is **not a fork of upstream source committed to git**. At build time it rec
 
 Upstream pin (`upstream.json`): branch `master` at commit **`9e7a0955611d0ce6ad198b8b750cbb90ee1d120b`** (upstream package version `0.3.0-rc.4`), Electron **`44.11.5`** (embedded Node **`24.22.3`**).
 
+[![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-red.svg)](./LICENSE)
+[![Release](https://img.shields.io/github/v/release/yuunnn-w/deepseek-harness-win7?color=blue)](https://github.com/yuunnn-w/deepseek-harness-win7/releases)
+
+Repository: **https://github.com/yuunnn-w/deepseek-harness-win7** · First release: **[`v0.1.0`](https://github.com/yuunnn-w/deepseek-harness-win7/releases/tag/v0.1.0)** (patch project `0.1.0`, built against upstream DeepSeek Harness `0.3.0-rc.4`).
+
+License: **MITNC-1.0 (MIT + NO CLAUDE)** — deliberately a source-available license, not an OSI-approved open-source license (it excludes Anthropic, PBC and its pipelines from use; see [`LICENSE`](./LICENSE)). Like `kimi-code-win7`, it covers only what lives in this repository (`patches/`, `overlay/`, `compat/`, `tools/`, docs); upstream DeepSeek Harness keeps its own MIT license and is never committed here.
+
+## Download — Release `v0.1.0` (verified on real Windows 7 SP1 x64)
+
+- **Installer**: [`deepseek-harness-win7-0.1.0+upstream-0.3.0-rc.4-win-x64.exe`](https://github.com/yuunnn-w/deepseek-harness-win7/releases/download/v0.1.0/deepseek-harness-win7-0.1.0%2Bupstream-0.3.0-rc.4-win-x64.exe) — **502,388,581 bytes (479.12 MiB)**
+- **SHA-256**: **`b41466baf4d2cef97fa7d313098e8b89e12229268121c4820a748816a56c26f8`** (also shipped in `SHA256SUMS.txt` on the release page)
+- Verify after downloading (Windows built-in tool): `certutil -hashfile deepseek-harness-win7-0.1.0+upstream-0.3.0-rc.4-win-x64.exe SHA256`
+- **Unsigned per-user installer**: Windows SmartScreen may show "unknown publisher" on first run — confirm the SHA-256 above and choose **Run anyway**. Installs per-user (no UAC) to `%LOCALAPPDATA%\Programs\DeepSeek-Harness-win7` by default; everything runs from that single folder with zero prerequisites on a bare Windows 7 SP1 x64 machine.
+- **Upgrades & official coexistence**: running a newer installer upgrades in place (and supports `/D=` relocation and upgrades from the first Win7 build's directory). Fully isolated from official DeepSeek Harness (`appId`, protocol `dsh-win7`, `userData`, home `~/.dsh-win7`, `DSH_WIN7_HOME` precedence, `PATH` owner key, updater cache) — see [Upgrading and coexisting](#upgrading-and-coexisting-with-official-deepseek-harness) and `reports/manual/win7-verdict.md` for the two-round real-Win7 verification matrix.
+- Maintainer release publishing: `node tools/cli.mjs release prepare --version 0.1.0` then `PROXY=http://127.0.0.1:7890 make release-upload VERSION=0.1.0` (or `NODE_USE_ENV_PROXY=1 HTTPS_PROXY=http://127.0.0.1:7890 node tools/cli.mjs release upload --version 0.1.0 --file <installer.exe>`) — uploads with streaming and verifies GitHub's reported asset `size`/`digest` sha256 before removing any superseded asset.
+
 ---
 
 ## Why a Windows 7 build — and what is different from official DeepSeek Harness

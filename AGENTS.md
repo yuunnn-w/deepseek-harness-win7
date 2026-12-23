@@ -88,6 +88,13 @@ make build-app                               # config/build.json 'app': full loc
 make build-dist                              # 'dist': full unsigned per-user NSIS installer + package check + graph + install-check
 make package-check package-install-check     # package assertions on win-unpacked / silent install into scratch + runcheck + uninstall
 make win7-hostprobe                          # full SSH real Win7 verification (see below)
+make release-notes VERSION=0.1.0              # assemble dist/release-notes.md and release-meta.json for patch version
+PROXY=http://127.0.0.1:7890 make release-upload VERSION=0.1.0 FILE=D:/dsh-win7-out/deepseek-harness-win7-<ver>-win-x64-unsigned.exe
+                                             # create/update GitHub release v<version> via REST Releases API (does NOT push tag
+                                             # or trigger release.yml tag rebuild), stream-upload installer as
+                                             # deepseek-harness-win7-<ver>+upstream-<upstreamVer>-win-x64.exe + SHA256SUMS.txt,
+                                             # verify GitHub asset size/state/digest sha256 before removing superseded asset.
+                                             # Public GitHub repo: https://github.com/yuunnn-w/deepseek-harness-win7 (first release v0.1.0).
 ```
 
 Maintainer unit tests MUST run as `node --test "tests/**/*.test.mjs"` (or `make test`, which uses that exact glob) — **never bare `node --test`**, because Node's default discovery also matches upstream scripts inside `work/` (e.g. `work/apps/desktop/scripts/test-windows-installer.mjs`) and launches real installer tests on the build host.

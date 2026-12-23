@@ -12,7 +12,10 @@ export https_proxy = $(PROXY)
 export http_proxy = $(PROXY)
 export HTTPS_PROXY = $(PROXY)
 export HTTP_PROXY = $(PROXY)
+export NODE_USE_ENV_PROXY = 1
 endif
+
+VERSION ?= 0.1.0
 
 .DEFAULT_GOAL := help
 
@@ -35,6 +38,8 @@ help:
 	@echo "make win7-graph DIR=… ENTRY=… 沿 Win7 加载链解析导入"
 	@echo "make win7-runcheck DIR=… 在构建主机启动被改写的镜像"
 	@echo "make win7-hostprobe   通过 SSH 在真机 Win7 跑验证（支持隔离 PATH）"
+	@echo "make release-notes    按 VERSION=…（默认 0.1.0）生成发布说明与 release-meta.json"
+	@echo "make release-upload   上传本机已验证安装包到 GitHub Release 并核对服务端 sha256 digest（支持 PROXY=…）"
 	@echo "make test             运行维护工具自身 node --test 测试"
 	@echo "make clean            删除生成物（保留 .cache/toolchain 与 upstream.git）"
 
@@ -122,10 +127,16 @@ win7-runcheck:
 win7-hostprobe:
 	$(CLI) win7 hostprobe $(if $(STEP),--step $(STEP),)
 
+release-notes:
+	$(CLI) release prepare --version "$(VERSION)"
+
+release-upload:
+	$(CLI) release upload --version "$(VERSION)" $(if $(FILE),--file "$(FILE)",)
+
 test:
 	$(NODE) --test "tests/**/*.test.mjs"
 
 clean:
 	rm -rf work dist .cache/verify-work .cache/bump-series-check .cache/check-series compat/out
 
-.PHONY: help doctor toolchain vendor sync work clean-work patch-lint patch-verify check reroll overlay-check audit audit-baseline bump bump-next kit kit-smoke build-install build-app build-dist package-check package-install-check gate win7-imports win7-symbols win7-graph win7-runcheck win7-hostprobe test clean
+.PHONY: help doctor toolchain vendor sync work clean-work patch-lint patch-verify check reroll overlay-check audit audit-baseline bump bump-next kit kit-smoke build-install build-app build-dist package-check package-install-check gate win7-imports win7-symbols win7-graph win7-runcheck win7-hostprobe release-notes release-upload test clean
