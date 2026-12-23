@@ -2,7 +2,7 @@
 
 This repository is a **patch project** for [DeepSeek Harness (`dsh`)](https://github.com/deepseek-ai/deepseek-harness), making current upstream builds run on **bare Windows 7 SP1 x64**. It is modelled on [`kimi-code-win7`](https://github.com/yuunnn-w/kimi-code-win7) and uses the **same license: MITNC-1.0 (`MIT + NO CLAUDE`, `LicenseRef-MITNC-1.0`)** — `LICENSE` is byte-identical to kimi-code-win7's except for the project copyright line required by Section 1.
 
-Pin: `upstream.json` (`tracking.pin: "master"`, `tracking.commit` locked to an exact upstream commit; currently `9e7a0955611d0ce6ad198b8b750cbb90ee1d120b`, upstream `0.3.0-rc.4`, Electron `44.11.5` with embedded Node `24.22.3`).
+Pin: `upstream.json` (`tracking.pin: "master"`, `tracking.commit` locked to an exact upstream commit; currently `c6539ebc8944965a06ebcc78df817f79feaea9fb`, upstream `0.4.0-alpha.1`, Electron `44.11.5` with embedded Node `24.22.3`).
 
 ## Non-negotiable user requirements (read before changing anything)
 

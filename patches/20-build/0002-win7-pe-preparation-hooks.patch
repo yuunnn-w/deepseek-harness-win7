@@ -1,4 +1,4 @@
-From d76bfc9772b48daca644b4ac7c92036de2a77e07 Mon Sep 17 00:00:00 2001
+From 6ff64a0e0bbd3ad05f7c17eead15791bb99257df Mon Sep 17 00:00:00 2001
 From: deepseek-harness-win7 patchset <patchset@deepseek-harness-win7.invalid>
 Date: Wed, 23 Dec 2026 01:54:39 +0800
 Subject: [PATCH 09/11] 20-build/0002: run Win7 PE passes before runtime
@@ -32,7 +32,7 @@ index 3da96af2d6..6bf124d4a5 100644
    if (installation === '') throw new Error(`desktop native build: win32-${arch} needs Visual Studio C++ build tools (${component})`)
    const vcvarsall = join(installation, 'VC', 'Auxiliary', 'Build', 'vcvarsall.bat')
 diff --git a/apps/desktop/scripts/prepare-dsh.ts b/apps/desktop/scripts/prepare-dsh.ts
-index f1acddb8a8..e7d0d9e8e9 100644
+index a6ed321469..e2bdb7fad3 100644
 --- a/apps/desktop/scripts/prepare-dsh.ts
 +++ b/apps/desktop/scripts/prepare-dsh.ts
 @@ -2,9 +2,9 @@
@@ -47,7 +47,7 @@ index f1acddb8a8..e7d0d9e8e9 100644
  import { tmpdir } from 'node:os'
  import { delimiter, join, relative, resolve } from 'node:path'
  import { desktopNodeEnvironment } from '../src/node-environment.ts'
-@@ -188,6 +188,41 @@ async function main(): Promise<void> {
+@@ -190,6 +190,41 @@ async function main(): Promise<void> {
        await packagingStep(process.env.DSH_DESKTOP_PACKAGING_RUN_DIR, 'sign:dsh-native', () => signMacOSRuntime(DSH_OUTPUT_ROOT, resolveDesktopAppId(process.env), resolveMacOSSigningEnvironment(process.env), target.arch, cacheDirectory))
        await packagingStep(process.env.DSH_DESKTOP_PACKAGING_RUN_DIR, 'sign:primary-native', () => signMacOSRuntime(join(RUNTIME_ROOT, 'primary-runtime'), resolveDesktopAppId(process.env), resolveMacOSSigningEnvironment(process.env), target.arch, cacheDirectory, 'primary'))
      }

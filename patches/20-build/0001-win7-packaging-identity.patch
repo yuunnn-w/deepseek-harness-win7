@@ -1,4 +1,4 @@
-From 6ac221acf048dd0d8b83ee62f0a69065a590309b Mon Sep 17 00:00:00 2001
+From 2badad5579e69b907d5be6286624caf9f68e8e2c Mon Sep 17 00:00:00 2001
 From: deepseek-harness-win7 patchset <patchset@deepseek-harness-win7.invalid>
 Date: Wed, 23 Dec 2026 01:54:39 +0800
 Subject: [PATCH 08/11] 20-build/0001: configure Win7 unsigned packaging
@@ -95,7 +95,7 @@ index 48a66b457a..6674dd18ba 100644
    else resolveWindowsPackageSettings(environment)
    if (options.unsigned) return
 diff --git a/apps/desktop/scripts/electron-builder-config.mjs b/apps/desktop/scripts/electron-builder-config.mjs
-index 321fae7ee6..8d82454cfd 100644
+index 4e5119db8b..21e5dad53e 100644
 --- a/apps/desktop/scripts/electron-builder-config.mjs
 +++ b/apps/desktop/scripts/electron-builder-config.mjs
 @@ -2,7 +2,7 @@ import { readInstallerLocales, renderInstallerStrings } from './installer-locale
@@ -116,7 +116,7 @@ index 321fae7ee6..8d82454cfd 100644
    if (resolvedPlatform === 'win32') installWindowsDirectoryInstaller()
    const macOSSigning = packagesMacOS && !unsigned ? resolveMacOSSigningEnvironment(env) : undefined
    if (packagesMacOS && !unsigned && !skipNotarization) resolveMacOSNotarizationEnvironment(env)
-@@ -88,7 +88,7 @@ export function createElectronBuilderConfig(
+@@ -87,7 +87,7 @@ export function createElectronBuilderConfig(
      '**/node_modules/@deepseek-ai/dsh-cua-windows/native/bin/**/*',
      // The animator reads the files its build leaves beside it from disk: the border shader on macOS, and its
      // configuration file on Windows.
@@ -125,7 +125,7 @@ index 321fae7ee6..8d82454cfd 100644
    const windowsSigner = packagesWindows && !unsigned
      ? createWindowsTokenSigner({
          certificateFile: env.DSH_DESKTOP_WINDOWS_CER_FILE,
-@@ -117,19 +117,20 @@ export function createElectronBuilderConfig(
+@@ -116,19 +116,20 @@ export function createElectronBuilderConfig(
    const packaged = resolveDesktopBuildCommit(env)
    return {
      appId,
@@ -149,7 +149,7 @@ index 321fae7ee6..8d82454cfd 100644
      directories: { output: output.directory },
      asar: true,
      electronDist: buildPaths.electron,
-@@ -174,7 +175,9 @@ export function createElectronBuilderConfig(
+@@ -173,7 +174,9 @@ export function createElectronBuilderConfig(
        { from: fileURLToPath(new URL('../resources/icon-windows.png', import.meta.url)), to: 'icon.png' },
        // Windows tray bitmaps; macOS keeps the Dock and ships no menu bar icon.
        ...(packagesWindows ? [{ from: fileURLToPath(new URL('../resources/tray-windows.ico', import.meta.url)), to: 'tray.ico' }] : []),
@@ -159,7 +159,7 @@ index 321fae7ee6..8d82454cfd 100644
      mac: {
        icon: fileURLToPath(new URL('../resources/icon-macos.png', import.meta.url)),
        category: 'public.app-category.developer-tools',
-@@ -200,6 +203,32 @@ export function createElectronBuilderConfig(
+@@ -199,6 +202,32 @@ export function createElectronBuilderConfig(
        writeUpdateInfo: false,
      },
      beforePack: async context => {
@@ -192,7 +192,7 @@ index 321fae7ee6..8d82454cfd 100644
        await verifySharedTextureAddons(fileURLToPath(new URL('..', import.meta.url)), { platform: resolvedPlatform, arch: resolvedArch })
        const office = await officePackageDirectories(buildPaths.dsh, { platform: resolvedPlatform, arch: resolvedArch })
        const patterns = office.map(directory => `**/${relative(buildPaths.dsh, directory).split(sep).join('/')}/**/*`)
-@@ -224,6 +253,10 @@ export function createElectronBuilderConfig(
+@@ -223,6 +252,10 @@ export function createElectronBuilderConfig(
        await verifyDesktopRuntime(buildPaths.dsh, productVersion, { platform: resolvedPlatform, arch: resolvedArch })
        // Unsigned Windows builds skip electron-builder's afterSign hook.
        if (packagesWindows && unsigned) await verifyWindowsAsarUnpack(buildPaths.dsh, resourcesDir, windowsCode)
@@ -203,7 +203,7 @@ index 321fae7ee6..8d82454cfd 100644
      },
      afterSign: async context => {
        if (windowsSigner !== undefined) {
-@@ -275,7 +308,8 @@ export function createElectronBuilderConfig(
+@@ -274,7 +307,8 @@ export function createElectronBuilderConfig(
        target: ['AppImage'],
      },
      nsis: {
@@ -244,7 +244,7 @@ index 914554369e..8cb1c66e0e 100644
  !macroend
  
 diff --git a/apps/desktop/scripts/package-target.ts b/apps/desktop/scripts/package-target.ts
-index 0142f9d745..aec8fb8b03 100644
+index be51baa155..df608f3e1c 100644
 --- a/apps/desktop/scripts/package-target.ts
 +++ b/apps/desktop/scripts/package-target.ts
 @@ -1,6 +1,6 @@

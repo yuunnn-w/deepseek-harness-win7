@@ -6,22 +6,22 @@
 
 它**不是把上游源码整个 fork 进仓库**的项目：构建时由「精确 pin 的上游提交 + 增量 `overlay/` 文件 + 按顺序 `git am` 的 `patches/` 补丁序列」确定性地重建工作树，再对打包内二进制做 PE 导入/加载器兼容改写，最终生成内置全部运行环境的 per-user Windows 安装包。
 
-当前上游 pin（`upstream.json`）：`master` 分支提交 **`9e7a0955611d0ce6ad198b8b750cbb90ee1d120b`**（上游包版本 `0.3.0-rc.4`），内嵌 Electron **`44.11.5`**（内置 Node **`24.22.3`**）。
+当前上游 pin（`upstream.json`）：`master` 分支提交 **`c6539ebc8944965a06ebcc78df817f79feaea9fb`**（上游包版本 `0.4.0-alpha.1`，已包含 `0.3.0-rc.5`），内嵌 Electron **`44.11.5`**（内置 Node **`24.22.3`**）。
 
 [![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-red.svg)](./LICENSE)
 [![Release](https://img.shields.io/github/v/release/yuunnn-w/deepseek-harness-win7?color=blue)](https://github.com/yuunnn-w/deepseek-harness-win7/releases)
 
-GitHub 仓库：**https://github.com/yuunnn-w/deepseek-harness-win7** · 首个正式版本：**[`v0.1.0+upstream-0.3.0-rc.4`](https://github.com/yuunnn-w/deepseek-harness-win7/releases/tag/v0.1.0%2Bupstream-0.3.0-rc.4)**（补丁项目版本 `0.1.0`，基于上游 DeepSeek Harness `0.3.0-rc.4` 构建）。
+GitHub 仓库：**https://github.com/yuunnn-w/deepseek-harness-win7** · 最新正式版本：**[Latest Release (`releases/latest`)](https://github.com/yuunnn-w/deepseek-harness-win7/releases/latest)**（补丁项目 `0.1.0` 版本线，当前基于上游 DeepSeek Harness `0.4.0-alpha.1`；首个发布组合为 `0.1.0 + upstream 0.3.0-rc.4`）。GitHub 上只保留最新两份 Release，更早的 Release 与其 tag 会被自动清理。
 
 许可说明：本补丁项目采用 **MITNC-1.0（`MIT + NO CLAUDE`）** —— 这是与 `kimi-code-win7` 一致的 source-available 许可证（非 OSI 认证开源许可证，含对 Anthropic 及其管线的使用排除，全文见 [`LICENSE`](./LICENSE)）。许可证仅覆盖本仓库中的补丁、overlay、兼容层、工具与文档；上游 DeepSeek Harness 保持其 MIT 许可且不会提交进本仓库。
 
-## 下载安装（Release `v0.1.0+upstream-0.3.0-rc.4`，已在真机 Win7 上反复验证）
+## 下载安装（由 GitHub Actions CI 云端构建并发布）
 
-**永久有效的最新版下载入口（始终指向最新的两份 Release 之一）：** [https://github.com/yuunnn-w/deepseek-harness-win7/releases/latest](https://github.com/yuunnn-w/deepseek-harness-win7/releases/latest)
+**永久有效的最新版下载入口（始终指向最新两份已发布 Release 中最新的一份）：** [https://github.com/yuunnn-w/deepseek-harness-win7/releases/latest](https://github.com/yuunnn-w/deepseek-harness-win7/releases/latest)
 
-- **安装包**：[`deepseek-harness-win7-0.1.0+upstream-0.3.0-rc.4-win-x64.exe`](https://github.com/yuunnn-w/deepseek-harness-win7/releases/download/v0.1.0%2Bupstream-0.3.0-rc.4/deepseek-harness-win7-0.1.0%2Bupstream-0.3.0-rc.4-win-x64.exe) —— **502,388,581 字节（479.12 MiB）**
-- **SHA-256**：**`b41466baf4d2cef97fa7d313098e8b89e12229268121c4820a748816a56c26f8`**（Release 页同时提供 `SHA256SUMS.txt`）
-- 下载后校验（Windows 自带命令）：`certutil -hashfile deepseek-harness-win7-0.1.0+upstream-0.3.0-rc.4-win-x64.exe SHA256`
+- **当前上游构建**：Release tag **`v0.1.0+upstream-0.4.0-alpha.1`**（[Release 页面](https://github.com/yuunnn-w/deepseek-harness-win7/releases/tag/v0.1.0%2Bupstream-0.4.0-alpha.1)），安装包资产名 `deepseek-harness-win7-0.1.0+upstream-0.4.0-alpha.1-win-x64.exe` —— 由 `release.yml` 在 GitHub `windows-2022` 构建机上从 `upstream.json` + `overlay/` + `patches/series` 全自动构建并通过 REST API 发布（不上传本机二进制）。
+- **SHA-256 校验**：每个 Release 页面都写明该包精确 SHA-256 与字节数，并附 `SHA256SUMS.txt`。发布工具在上传前会核对 GitHub 服务端返回的资产 `size`、`state` 与 `digest`（sha256），并回读 `SHA256SUMS.txt` 逐字节比对。下载后用 `certutil -hashfile deepseek-harness-win7-0.1.0+upstream-0.4.0-alpha.1-win-x64.exe SHA256` 与该页 / `SHA256SUMS.txt` 的值核对即可。
+- **真机 Windows 7 验证记录**：首个基于 `0.3.0-rc.4` 的 `0.1.0` 安装包（`b41466ba…`）四套矩阵（`hostprobe` 13/13、`llmprobe`、`upgradeprobe` 15/15、`coexistprobe` 9/9）各连续两轮全过；当前新 pin `c6539eb`（`0.4.0-alpha.1`）的本地全量构建门禁与真机 `hostprobe` / `llmprobe` 实测结论记录在 [`reports/manual/win7-verdict.md`](./reports/manual/win7-verdict.md) 与 `reports/manual/` 下对应报告中（CI 构建包的发布说明也如实标明其通过的是自动构建/打包门禁）。
 - **未签名 per-user 安装包**：首次运行 Windows SmartScreen 可能提示未知发布者，核对上面 SHA-256 一致后点「仍要运行」即可。默认 per-user 安装到 `%LOCALAPPDATA%\Programs\DeepSeek-Harness-win7`（无需管理员/UAC），裸 Windows 7 SP1 x64 零预装环境直接运行。
 - **升级与官方共存**：以后出新版直接运行新安装包即可原地升级（也支持 `/D=` 换路径迁移和从首版默认目录原地升级）；与官方版全量隔离（独立 `appId`、`dsh-win7` 协议、`userData`、`~/.dsh-win7` home、`DSH_WIN7_HOME` 优先、独立 PATH 归属键与 updater 缓存）。真机两轮升级矩阵与真实官方 VxKex 版同机共存矩阵结论见 [`reports/manual/win7-verdict.md`](./reports/manual/win7-verdict.md)。
 - **Release 版本号与 tag 规则**：每个 Release 的 tag 都是 `v<补丁版本>+upstream-<上游版本>`（同时带补丁项目版本号与上游 DeepSeek Harness 版本号），标题为 `v<补丁版本> (DeepSeek Harness <上游版本>)`，安装包资产名为 `deepseek-harness-win7-<补丁版本>+upstream-<上游版本>-win-x64.exe`。

@@ -1,0 +1,96 @@
+{
+  "startedAt": "2026-12-23T12:47:53.061Z",
+  "host": {
+    "user": "azusa",
+    "bareHost": "192.168.0.107",
+    "target": "azusa@192.168.0.107",
+    "port": 22,
+    "dest": "D:\\Code\\deepseek-harness-win7-test"
+  },
+  "baseUrl": "http://192.168.0.110:8080/v1",
+  "model": "qwen3.8-flash-next-iq3_xxs",
+  "installer": "D:\\dsh-win7-bump-out\\deepseek-harness-win7-0.4.0-alpha.1-win-x64-unsigned.exe",
+  "installerSha256": "37a4297fac2899493d0340d164591c66360650501ce45664a577e54e031161af",
+  "steps": [
+    {
+      "name": "install",
+      "ok": true,
+      "elapsedMs": 14205,
+      "text": "installer rc=0 INSTALL_RC=0 MAIN_EXISTS=True",
+      "extra": null
+    },
+    {
+      "name": "llm-runtime",
+      "ok": true,
+      "elapsedMs": 14812,
+      "text": "ssh exit=0 modelsOk=true chatOk=true toolOk=true homeIsoOk=true\nstdout:\nLLM_PROBE_MODELS ok=true status=200 ids=[\"qwen3.8-flash-next-iq3_xxs\"]\nLLM_PROBE_CHAT ok=true exit=0 ms=5356 out=\"DSH_WIN7_LLM_OK\"\nLLM_PROBE_TOOL ok=true exit=0 ms=8617 canaryMatched=true\nLLM_PROBE_HOME_ISOLATION ok=true win7HomeExists=true officialTouched=false\n\n--- driver stderr tail ---\ndsh: reasoning:\nI'm going to read the file.\ndsh: reasoning:\nThe token is in the file, but the user asked for only the exact token. Wait — the token is \"CANARY_3bb7a3d50f66291b\". I need to determine what counts as the exact token. The file content appears to be \"CANARY_3bb7a3d50f66291b\". I'll just output the token.\n",
+      "extra": {
+        "hostModels": {
+          "ok": true,
+          "statusCode": 200,
+          "modelIds": [
+            "qwen3.8-flash-next-iq3_xxs"
+          ]
+        },
+        "remote": {
+          "startedAt": "2026-12-23T12:48:45.902Z",
+          "baseUrl": "http://192.168.0.110:8080/v1",
+          "model": "qwen3.8-flash-next-iq3_xxs",
+          "cleanPath": "C:\\Windows\\System32;C:\\Windows",
+          "appDir": "D:\\Code\\deepseek-harness-win7-test\\app",
+          "models": {
+            "ok": true,
+            "statusCode": 200,
+            "modelIds": [
+              "qwen3.8-flash-next-iq3_xxs"
+            ],
+            "elapsedMs": 118,
+            "bodySample": "{\"object\": \"list\", \"data\": [{\"id\": \"qwen3.8-flash-next-iq3_xxs\", \"object\": \"model\", \"created\": 1797575464, \"owned_by\": \"strata\", \"status\": {\"value\": \"loaded\"}, \"max_model_len\": 524288, \"context_length\": 524288, \"max_context_length\": 524288, \"limit\": {\"context\": 524288, \"output\": 524280}, \"meta\": {\"n_ctx\": 524288, \"llamaswap\": {\"max_output_tokens\": 524280}}, \"architecture\": {\"input_modalities\": [\"text\", \"image\"], \"output_modalities\": [\"text\"]}}]}"
+          },
+          "chat": {
+            "status": 0,
+            "signal": null,
+            "timedOut": false,
+            "error": null,
+            "elapsedMs": 5356,
+            "stdout": "DSH_WIN7_LLM_OK\n",
+            "stderrTail": "dsh: reasoning:\nThe user wants me to reply with exactly the token \"DSH_WIN7_LLM_OK\" and nothing else.\n",
+            "expected": "DSH_WIN7_LLM_OK",
+            "ok": true
+          },
+          "tool": {
+            "status": 0,
+            "signal": null,
+            "timedOut": false,
+            "error": null,
+            "elapsedMs": 8617,
+            "stdout": "CANARY_3bb7a3d50f66291b\n",
+            "stderrTail": "dsh: reasoning:\nI'm going to read the file.\ndsh: reasoning:\nThe token is in the file, but the user asked for only the exact token. Wait — the token is \"CANARY_3bb7a3d50f66291b\". I need to determine what counts as the exact token. The file content appears to be \"CANARY_3bb7a3d50f66291b\". I'll just output the token.\n",
+            "expectedCanary": "CANARY_3bb7a3d50f66291b",
+            "ok": true
+          },
+          "ok": true,
+          "homeIsolation": {
+            "win7HomeDir": "D:\\Code\\deepseek-harness-win7-test\\llm-probe\\dsh-home",
+            "win7HomeExists": true,
+            "win7HomeEntries": 4,
+            "officialDshHomeTouched": false,
+            "officialAgentsHomeTouched": false,
+            "ok": true
+          },
+          "finishedAt": "2026-12-23T12:48:59.996Z"
+        }
+      }
+    },
+    {
+      "name": "uninstall-cleanup",
+      "ok": true,
+      "elapsedMs": 2388,
+      "text": "exit=0 UNINSTALL_APP_LEFT=False ** WARNING: connection is not using a post-quantum key exchange algorithm.\r\n** This session may be vulnerable to \"store now, decrypt later\" attacks.\r\n** The server may need to be upgraded. See https://openssh.com/pq.html\r\n",
+      "extra": null
+    }
+  ],
+  "summary": {
+    "ok": true
+  }
+}

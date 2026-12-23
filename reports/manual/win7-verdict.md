@@ -1,8 +1,19 @@
 # Windows 7 兼容性验证结论（deepseek-harness-win7）
 
-本文件记录最终补丁集（上游 pin `9e7a0955611d0ce6ad198b8b750cbb90ee1d120b`，上游版本 `0.3.0-rc.4`，Electron `44.11.5` / 内嵌 Node `24.22.3`）对应的完整验证结论。`tools/release/prepare.mjs` 会提取下方 `## 当前结论` 段落写入 `dist/release-notes.md`。项目许可证与 `kimi-code-win7` 相同：**MITNC-1.0（`LicenseRef-MITNC-1.0`）**。
+本文件记录补丁集的验证结论。`tools/release/prepare.mjs` 会提取下方 `## 当前结论` 段落写入 `dist/release-notes.md`。项目许可证与 `kimi-code-win7` 相同：**MITNC-1.0（`LicenseRef-MITNC-1.0`）**。
 
-## 当前结论
+## 当前结论（上游 pin `c6539ebc8944965a06ebcc78df817f79feaea9fb`，上游版本 `0.4.0-alpha.1`）
+
+当前上游 pin：`upstream.json` `tracking.pin: "master"`、`tracking.commit: "c6539ebc8944965a06ebcc78df817f79feaea9fb"`（上游 `package.json` 版本 **`0.4.0-alpha.1`**，`master` 已合并 `0.3.0-rc.5`），Electron **`44.11.5`** / 内嵌 Node **`24.22.3`**（与上一 pin 相同）；`scripts/primary-runtime/lock.json` 逐字节未变（Node `24.22.3`、Python `3.12.14`、python-build-standalone `20260901` 均未变）。**11 条补丁全部 `git am --3way` 干净应用、`patch verify` 11 `exact`；重滚后补丁相对旧补丁的 `+`/`-` 代码行净变更为 0 行**（仅提交哈希、blob `index` 与 `@@` 行号偏移头变化），`compat/` 与 `overlay/` 源码未改动。
+
+本地候选安装包 `deepseek-harness-win7-0.4.0-alpha.1-win-x64-unsigned.exe`（构建输出 `D:\dsh-win7-bump-out\`，**502,490,070 字节**，SHA-256 **`37a4297fac2899493d0340d164591c66360650501ce45664a577e54e031161af`**）的实测结论：
+
+1. **真机 Windows 7 SP1 x64（`azusa@192.168.0.107:22`）`win7 hostprobe`：连续两轮 13/13 PASS**（报告 `reports/manual/win7-hostprobe-2026-12-23T12-32-09Z` 与 `win7-hostprobe-2026-12-23T12-35-17Z`，两轮均 `summary={"ok":true,"passed":13,"total":13}`、`installerSha256` 均为 `37a4297fac2899493d0340d164591c66360650501ce45664a577e54e031161af`；覆盖 `preconditions`/`install`/`kit-smoke`/`node`/`python`/`pwsh`/`posix`/`office`/`terminal`/`cli`/`web`/`gui`/`uninstall`；GUI 截图 `win7-hostprobe-2026-12-23T12-35-17Z-shots/gui-shot-2.png` 目视确认完整绘制 logo、标题与「登录 / 添加 API Key」按钮，无弹窗；轮间卸载完整）。
+2. **构建机全量门禁全过**：`build dist` **exit 0**（上游 `run-gates` 11 门全过、`smoke-packaged-runtime` Office 文档往返转换通过；`package check` **87 项断言**在解包树与静默安装目录 `.cache/ic` 各全过一遍；6 入口 `win7 graph` **0 unresolved**；导入审计 **1410 PE / 14175 导入 / 0 unhandled**；kit 26 个名称逐字节一致；`runcheck` **6/6**；宿主静默 per-user 安装/运行/卸载 `install-check` 通过）。静态门禁：`patch lint` **11 条 0 错误 0 警告**、`overlay check` **7 文件 0 错误**（对 `c6539eb` 仍满足 additive-only）、`patch verify --fetch=false` **11 exact / 0 conflict**、`check` **4/4**（Win7 面审计 **0 新增风险文件**、`statusFindings` 为空；`win7 symbols` 115 行与真实导出表 0 矛盾）。维护单测 **`53/53` 通过**；kit `kit-smoke` 两种模式（emulation / as-shipped）全 PASS。
+3. **上游聚焦 `vitest` 全过**（隔离 Node 24.22.3）：核心 15 个测试文件 **282 通过 / 2 跳过**（`home-paths`、`win32-process` 6 文件、`windows-job`、`update-coordinator`、`desktop-package-environment`、`desktop-build-paths`、`windows-package-preset`、`windows-directory-installer`、`installer-packaging`（12 过 / 2 跳过）、`prepare-package-set`）；另对上游本轮回改过的 `pwsh-local` 3 个测试文件实测 **48 通过 / 1 跳过**（共 3 文件全过）。
+4. **本地 OpenAI 模型 `win7 llmprobe`（按用户指定使用 `http://192.168.0.110:8080/v1`，模型 `qwen3.8-flash-next-iq3_xxs`）：连续两轮全 PASS**（报告 `win7-llmprobe-2026-12-23T12-46-19Z` 与 `win7-llmprobe-2026-12-23T12-47-52Z`，两轮均 `summary.ok=true`、`installerSha256` 均为 `37a4297f…`：模型列表 `/v1/models` 成功、精确 token 对话通过 `chatOk=true`、文件工具随机 canary 读取通过 `toolOk=true`、隔离 home 写入成功而官方 `DSH_HOME`/`DSH_AGENTS_HOME` 哨兵零触碰 `homeIsoOk=true`、静默卸载零残留 `UNINSTALL_APP_LEFT=False`；全程干净 `PATH=C:\Windows\System32;C:\Windows`）。补充透明记录：此前对旧模型地址 `.112:8080` 的两次尝试（`win7-llmprobe-2026-12-23T12-37-59Z` 与 `12-39-08Z`，报告文件一并保留在 `reports/manual/`）仅因 `.112` 主机 ping 通但 8080 端口当时未监听（构建机与 Win7 直连均 `connect ECONNREFUSED`）在 `/v1/models` 阶段失败，改用在线的 `.110:8080` 后连续两轮全过，说明新 pin（含上游 `pi-ai 1.11.0` 适配升级）的模型对话与工具调用链路工作正常。本次未重跑 `upgradeprobe`/`coexistprobe`（隔离/升级 NSIS 脚本与 overlay 未变，且补丁 `+/-` 代码行零变化），其上一轮 `0.3.0-rc.4` 真机矩阵结论完整保留如下。GitHub CI 云端构建发布的 Release 安装包由其 runner 独立构建（字节 sha256 与本机包不同属正常），发布前均通过服务端 `digest` 与 `SHA256SUMS.txt` 校验并在发布说明中如实标注自动门禁范围。
+
+## 历史结论（pin `9e7a0955611d0ce6ad198b8b750cbb90ee1d120b`，上游 `0.3.0-rc.4`）
 
 最终 Windows 7 安装包（`deepseek-harness-win7-0.3.0-rc.4-win-x64-unsigned.exe`，**502,388,581 字节 / 479.12 MiB**，SHA-256 **`b41466baf4d2cef97fa7d313098e8b89e12229268121c4820a748816a56c26f8`**）已在真实 **Windows 7 SP1 x64（`6.1.7601`）** 机器（`azusa@192.168.0.107:22`，系统 PowerShell 2.0，机器装有 VxKex-NEXT）上，用**同一个安装包、同一个最终 SHA-256** 把四套一键真机矩阵各自**连续跑通两轮、全部 PASS**：
 
@@ -13,7 +24,7 @@
 
 构建机侧同一补丁栈与安装包门禁也全部通过：`build dist` 完整构建退出码 0（上游 `run-gates` 与 `smoke-packaged-runtime` 全过；`package check` 在解包目录和静默安装目录各 **87 项断言全过**；6 入口 `win7 graph` **0 unresolved**；严格导入审计 **1410 PE / 14175 导入 / 0 unhandled**；kit 26 个名称字节一致；`runcheck` **6/6**；宿主静默 per-user 安装/运行/卸载通过）；补丁门禁 `patch lint` **11 项 0 错误 0 警告**（最大 `diffLines` 115）、`patch verify` **11 exact**、`overlay check` 7 文件 0 错误、`check` **4/4**；维护工具单测 `node --test "tests/**/*.test.mjs"` **53/53 通过**；最终补丁栈上游 vitest 聚焦套件 **15 个测试文件全过（282 通过 / 2 跳过）**。所有测试均在 per-user、无 UAC、干净 `PATH=C:\Windows\System32;C:\Windows`（模型/探针测试环境）、不依赖系统预装 Node/Python/Git/pwsh/.NET4.8/UCRT/VC/VxKex 的条件下运行。历史离线证据与各次中间失败迭代的报告均如实保留在 `reports/manual/` 供审计追溯。
 
-## 一、最终交付产物与指纹
+## 一、最终交付产物与指纹（历史首版 `0.3.0-rc.4` 详细记录；当前 pin `c6539eb` 结论见上方 `## 当前结论`）
 
 - 安装包路径（构建机）：`D:\dsh-win7-out\deepseek-harness-win7-0.3.0-rc.4-win-x64-unsigned.exe`
 - 大小：**`502,388,581` 字节（`479.12` MiB）**；`.blockmap` 同步生成（`release prepare` 也会在 `dist/release-meta.json` 记录）。

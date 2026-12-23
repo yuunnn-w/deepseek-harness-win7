@@ -30,7 +30,7 @@ Modifications by `deepseek-harness-win7 contributors`: rewritten for DeepSeek Ha
 ## 3. Upstream DeepSeek Harness (`dsh`)
 
 - Source: `https://github.com/deepseek-ai/deepseek-harness`
-- Pinned commit: `9e7a0955611d0ce6ad198b8b750cbb90ee1d120b` (branch `master`, package version `0.3.0-rc.4`)
+- Pinned commit: `c6539ebc8944965a06ebcc78df817f79feaea9fb` (branch `master`, package version `0.4.0-alpha.1`)
 - License: **MIT** — `Copyright (c) 2026 DeepSeek` (full verbatim text in `LICENSES/UPSTREAM-MIT.txt`; upstream repository `LICENSE`).
 - Upstream's own aggregated third-party notice file: upstream root `THIRD_PARTY_NOTICES.md`. Each workspace package's own `LICENSE` file is included in its npm tarball and packaged runtime (`apps/desktop` runs upstream `verify-dsh-package-licenses` and `verifyDesktopRuntime` integrity checks).
 

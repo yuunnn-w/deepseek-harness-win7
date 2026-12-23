@@ -1,0 +1,96 @@
+{
+  "startedAt": "2026-12-23T12:46:20.053Z",
+  "host": {
+    "user": "azusa",
+    "bareHost": "192.168.0.107",
+    "target": "azusa@192.168.0.107",
+    "port": 22,
+    "dest": "D:\\Code\\deepseek-harness-win7-test"
+  },
+  "baseUrl": "http://192.168.0.110:8080/v1",
+  "model": "qwen3.8-flash-next-iq3_xxs",
+  "installer": "D:\\dsh-win7-bump-out\\deepseek-harness-win7-0.4.0-alpha.1-win-x64-unsigned.exe",
+  "installerSha256": "37a4297fac2899493d0340d164591c66360650501ce45664a577e54e031161af",
+  "steps": [
+    {
+      "name": "install",
+      "ok": true,
+      "elapsedMs": 16068,
+      "text": "installer rc=0 INSTALL_RC=0 MAIN_EXISTS=True",
+      "extra": null
+    },
+    {
+      "name": "llm-runtime",
+      "ok": true,
+      "elapsedMs": 22042,
+      "text": "ssh exit=0 modelsOk=true chatOk=true toolOk=true homeIsoOk=true\nstdout:\nLLM_PROBE_MODELS ok=true status=200 ids=[\"qwen3.8-flash-next-iq3_xxs\"]\nLLM_PROBE_CHAT ok=true exit=0 ms=11402 out=\"DSH_WIN7_LLM_OK\"\nLLM_PROBE_TOOL ok=true exit=0 ms=8862 canaryMatched=true\nLLM_PROBE_HOME_ISOLATION ok=true win7HomeExists=true officialTouched=false\n\n--- driver stderr tail ---\ndsh: reasoning:\nI need to read the canary.txt file in the current working directory.\ndsh: reasoning:\nThe task was to reply with ONLY that exact token and nothing else.\n",
+      "extra": {
+        "hostModels": {
+          "ok": true,
+          "statusCode": 200,
+          "modelIds": [
+            "qwen3.8-flash-next-iq3_xxs"
+          ]
+        },
+        "remote": {
+          "startedAt": "2026-12-23T12:47:20.601Z",
+          "baseUrl": "http://192.168.0.110:8080/v1",
+          "model": "qwen3.8-flash-next-iq3_xxs",
+          "cleanPath": "C:\\Windows\\System32;C:\\Windows",
+          "appDir": "D:\\Code\\deepseek-harness-win7-test\\app",
+          "models": {
+            "ok": true,
+            "statusCode": 200,
+            "modelIds": [
+              "qwen3.8-flash-next-iq3_xxs"
+            ],
+            "elapsedMs": 1024,
+            "bodySample": "{\"object\": \"list\", \"data\": [{\"id\": \"qwen3.8-flash-next-iq3_xxs\", \"object\": \"model\", \"created\": 1797575464, \"owned_by\": \"strata\", \"status\": {\"value\": \"loaded\"}, \"max_model_len\": 524288, \"context_length\": 524288, \"max_context_length\": 524288, \"limit\": {\"context\": 524288, \"output\": 524280}, \"meta\": {\"n_ctx\": 524288, \"llamaswap\": {\"max_output_tokens\": 524280}}, \"architecture\": {\"input_modalities\": [\"text\", \"image\"], \"output_modalities\": [\"text\"]}}]}"
+          },
+          "chat": {
+            "status": 0,
+            "signal": null,
+            "timedOut": false,
+            "error": null,
+            "elapsedMs": 11402,
+            "stdout": "DSH_WIN7_LLM_OK\n",
+            "stderrTail": "dsh: reasoning:\nThe user wants me to reply with exactly \"DSH_WIN7_LLM_OK\" and nothing else.\n",
+            "expected": "DSH_WIN7_LLM_OK",
+            "ok": true
+          },
+          "tool": {
+            "status": 0,
+            "signal": null,
+            "timedOut": false,
+            "error": null,
+            "elapsedMs": 8862,
+            "stdout": "CANARY_9a2a7cc3fce55928\n",
+            "stderrTail": "dsh: reasoning:\nI need to read the canary.txt file in the current working directory.\ndsh: reasoning:\nThe task was to reply with ONLY that exact token and nothing else.\n",
+            "expectedCanary": "CANARY_9a2a7cc3fce55928",
+            "ok": true
+          },
+          "ok": true,
+          "homeIsolation": {
+            "win7HomeDir": "D:\\Code\\deepseek-harness-win7-test\\llm-probe\\dsh-home",
+            "win7HomeExists": true,
+            "win7HomeEntries": 4,
+            "officialDshHomeTouched": false,
+            "officialAgentsHomeTouched": false,
+            "ok": true
+          },
+          "finishedAt": "2026-12-23T12:47:41.892Z"
+        }
+      }
+    },
+    {
+      "name": "uninstall-cleanup",
+      "ok": true,
+      "elapsedMs": 2185,
+      "text": "exit=0 UNINSTALL_APP_LEFT=False ** WARNING: connection is not using a post-quantum key exchange algorithm.\r\n** This session may be vulnerable to \"store now, decrypt later\" attacks.\r\n** The server may need to be upgraded. See https://openssh.com/pq.html\r\n",
+      "extra": null
+    }
+  ],
+  "summary": {
+    "ok": true
+  }
+}

@@ -1,4 +1,4 @@
-From 449031aed2bcbdc85136bddd79ac10acc7b229fc Mon Sep 17 00:00:00 2001
+From 69f980b3a4da54d09af35b8d302f6683b5b681ba Mon Sep 17 00:00:00 2001
 From: deepseek-harness-win7 patchset <patchset@deepseek-harness-win7.invalid>
 Date: Wed, 23 Dec 2026 01:54:38 +0800
 Subject: [PATCH 06/11] 10-win7/0006: bootstrap bundled runtime environment in
@@ -60,7 +60,7 @@ index 10757b7ab1..1183919102 100644
      manageDesktopProfile: true,
      packageManager: {
 diff --git a/apps/desktop-host/src/index.ts b/apps/desktop-host/src/index.ts
-index 5e6fea219f..c84262bcdb 100644
+index e38d10c84a..fce46303d2 100644
 --- a/apps/desktop-host/src/index.ts
 +++ b/apps/desktop-host/src/index.ts
 @@ -1,6 +1,7 @@
@@ -71,7 +71,7 @@ index 5e6fea219f..c84262bcdb 100644
  import { parseArgs } from 'node:util'
  import { randomUUID } from 'node:crypto'
  import type { PluginOperationRunId } from '@deepseek-ai/dsh-plugin-manager/diagnostic'
-@@ -21,6 +22,7 @@ import { DesktopAuthenticationEnd, receiveDesktopSecret } from './authentication
+@@ -22,6 +23,7 @@ import { DesktopAuthenticationEnd, receiveDesktopSecret } from './authentication
  import * as DesktopAuthentication from '@deepseek-ai/dsh-host-authentication-desktop'
  
  async function main(): Promise<void> {
@@ -80,7 +80,7 @@ index 5e6fea219f..c84262bcdb 100644
    const authentication = receiveDesktopSecret(process)
    if (process.connected) process.send?.({ type: 'starting', runId }, (error) => {
 diff --git a/apps/desktop/src/main.ts b/apps/desktop/src/main.ts
-index 67f9487135..def70ff233 100644
+index 5d5d267fdd..50e8fa1b0e 100644
 --- a/apps/desktop/src/main.ts
 +++ b/apps/desktop/src/main.ts
 @@ -1,5 +1,6 @@
@@ -90,7 +90,7 @@ index 67f9487135..def70ff233 100644
  import { installFileActions } from './file-actions.ts'
  import { configurationFailure, channelSaveFailure, configurationMessage } from './update-configuration.ts'
  import type { DesktopChannelState, DesktopChannelChangeResult } from '@deepseek-ai/dsh-client-ui-settings-general/types'
-@@ -75,6 +76,7 @@ import { hasLinuxTrayHost, hasLinuxTrayItem } from './linux-tray.ts'
+@@ -76,6 +77,7 @@ import { hasLinuxTrayHost, hasLinuxTrayItem } from './linux-tray.ts'
  import { DesktopTray } from './tray.ts'
  import { DesktopBackgroundNotice } from './background-notice.ts'
  
@@ -98,7 +98,7 @@ index 67f9487135..def70ff233 100644
  let appImageWork = Promise.resolve()
  let canMoveImage = (): boolean => true
  
-@@ -1690,7 +1692,9 @@ async function main(): Promise<void> {
+@@ -1699,7 +1701,9 @@ async function main(): Promise<void> {
        console.warn('Could not register the Linux AppImage desktop entry. Check desktop-file-utils (update-desktop-database) and XDG data directory permissions.', error)
      })
      await appImageWork
@@ -109,7 +109,7 @@ index 67f9487135..def70ff233 100644
  
    focusPrimaryWindow = (secondLaunch = false) => {
      if (quitting) return
-@@ -1721,7 +1725,7 @@ async function main(): Promise<void> {
+@@ -1730,7 +1734,7 @@ async function main(): Promise<void> {
  
    app.on('open-url', (event, url) => {
      event.preventDefault()

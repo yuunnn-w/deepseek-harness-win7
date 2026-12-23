@@ -1,0 +1,73 @@
+{
+  "startedAt": "2026-12-23T12:39:09.208Z",
+  "host": {
+    "user": "azusa",
+    "bareHost": "192.168.0.107",
+    "target": "azusa@192.168.0.107",
+    "port": 22,
+    "dest": "D:\\Code\\deepseek-harness-win7-test"
+  },
+  "baseUrl": "http://192.168.0.112:8080/v1",
+  "model": "qwen3.8-flash-next-iq3_s",
+  "installer": "D:\\dsh-win7-bump-out\\deepseek-harness-win7-0.4.0-alpha.1-win-x64-unsigned.exe",
+  "installerSha256": "37a4297fac2899493d0340d164591c66360650501ce45664a577e54e031161af",
+  "steps": [
+    {
+      "name": "install",
+      "ok": true,
+      "elapsedMs": 16836,
+      "text": "installer rc=0 INSTALL_RC=0 MAIN_EXISTS=True",
+      "extra": null
+    },
+    {
+      "name": "llm-runtime",
+      "ok": false,
+      "elapsedMs": 1785,
+      "text": "ssh exit=1 modelsOk=false chatOk=undefined toolOk=undefined homeIsoOk=true\nstdout:\nLLM_PROBE_MODELS ok=false status=null ids=[]\nLLM_PROBE_HOME_ISOLATION ok=true win7HomeExists=true officialTouched=false\n\n--- driver stderr tail ---\n",
+      "extra": {
+        "hostModels": {
+          "ok": false,
+          "statusCode": null,
+          "modelIds": [],
+          "error": "connect ECONNREFUSED 192.168.0.112:8080"
+        },
+        "remote": {
+          "startedAt": "2026-12-23T12:40:11.662Z",
+          "baseUrl": "http://192.168.0.112:8080/v1",
+          "model": "qwen3.8-flash-next-iq3_s",
+          "cleanPath": "C:\\Windows\\System32;C:\\Windows",
+          "appDir": "D:\\Code\\deepseek-harness-win7-test\\app",
+          "models": {
+            "ok": false,
+            "statusCode": null,
+            "modelIds": [],
+            "elapsedMs": 1173,
+            "error": "connect ECONNREFUSED 192.168.0.112:8080"
+          },
+          "chat": null,
+          "tool": null,
+          "ok": false,
+          "homeIsolation": {
+            "win7HomeDir": "D:\\Code\\deepseek-harness-win7-test\\llm-probe\\dsh-home",
+            "win7HomeExists": true,
+            "win7HomeEntries": 4,
+            "officialDshHomeTouched": false,
+            "officialAgentsHomeTouched": false,
+            "ok": true
+          },
+          "finishedAt": "2026-12-23T12:40:12.836Z"
+        }
+      }
+    },
+    {
+      "name": "uninstall-cleanup",
+      "ok": true,
+      "elapsedMs": 2178,
+      "text": "exit=0 UNINSTALL_APP_LEFT=False ** WARNING: connection is not using a post-quantum key exchange algorithm.\r\n** This session may be vulnerable to \"store now, decrypt later\" attacks.\r\n** The server may need to be upgraded. See https://openssh.com/pq.html\r\n",
+      "extra": null
+    }
+  ],
+  "summary": {
+    "ok": false
+  }
+}

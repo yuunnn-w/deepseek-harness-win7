@@ -1,4 +1,4 @@
-From ccabafb0bfcf8a0bf74f465dea19373e2baf3a2e Mon Sep 17 00:00:00 2001
+From 6fe22111548b2b48c75259e67e4373351552cc6e Mon Sep 17 00:00:00 2001
 From: deepseek-harness-win7 patchset <patchset@deepseek-harness-win7.invalid>
 Date: Wed, 23 Dec 2026 01:54:39 +0800
 Subject: [PATCH 10/11] 20-build/0003: make NSIS frame and cleanup compatible

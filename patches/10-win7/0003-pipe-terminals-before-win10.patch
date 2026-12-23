@@ -1,4 +1,4 @@
-From ada9847f937d2e959cb6f4c3382ae0140a3ffe2d Mon Sep 17 00:00:00 2001
+From 50d29047cb80900cdd5b9211a1eee12954777239 Mon Sep 17 00:00:00 2001
 From: deepseek-harness-win7 patchset <patchset@deepseek-harness-win7.invalid>
 Date: Wed, 23 Dec 2026 01:54:37 +0800
 Subject: [PATCH 03/11] 10-win7/0003: use pipe-backed interactive terminals on
