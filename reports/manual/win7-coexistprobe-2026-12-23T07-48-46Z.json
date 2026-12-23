@@ -1,0 +1,460 @@
+{
+  "startedAt": "2026-12-23T07:48:49.074Z",
+  "host": {
+    "user": "azusa",
+    "bareHost": "192.168.0.107",
+    "target": "azusa@192.168.0.107",
+    "port": 22,
+    "dest": "D:\\Code\\deepseek-harness-win7-test",
+    "upDir": "D:\\Code\\deepseek-harness-win7-test\\coexist-probe"
+  },
+  "baseUrl": "http://192.168.0.112:8080/v1",
+  "model": "qwen3.8-flash-next-iq3_s",
+  "plan": [
+    "precheck-official-installer",
+    "install-official",
+    "adapt-vxkex-and-test-official",
+    "official-active-baseline",
+    "win7-install-default",
+    "coexist-env-and-model",
+    "coexist-gui-side-by-side",
+    "coexist-upgrade-win7",
+    "coexist-uninstall-win7-verify-official"
+  ],
+  "officialInstallerSha256": "3fecf421897df50603e2a559ca900212b5274d629ab2621dba8c64478a5d2e0f",
+  "officialSignature": {
+    "status": "Valid",
+    "subject": "CN=\"Hangzhou DeepSeek Artificial Intelligence Co., Ltd.\", O=\"Hangzhou DeepSeek Artificial Intelligence Co., Ltd.\", L=Hangzhou, S=Zhejiang, C=CN, OID.1.3.6.1.4.1.311.60.2.1.1=Hangzhou, OID.1.3.6.1.4.1.311.60.2.1.2=Zhejiang, OID.1.3.6.1.4.1.311.60.2.1.3=CN, SERIALNUMBER=91330105MACPN4X08Y, OID.2.5.4.15=Private Organization",
+    "exitCode": 0,
+    "ok": true
+  },
+  "newWin7InstallerSha256": "b41466baf4d2cef97fa7d313098e8b89e12229268121c4820a748816a56c26f8",
+  "oldWin7InstallerSha256": "340ec249bff927274d4ce115e1bc254be13dda9f95da3fefa4ba49f61cd4abf7",
+  "officialDownloadUrl": "https://download.deepseek.com/desktop/dsh-latest-windows-x64.exe",
+  "steps": [
+    {
+      "name": "precheck-official-installer",
+      "script": "coexist_official_setup.ps1",
+      "ok": true,
+      "sshExit": 0,
+      "elapsedMs": 1096,
+      "detail": "bad=0 kexdllExists=True ifeoInstPre=False ifeoOffExePre=False officialAlreadyInstalled=False ramGiB=63.8",
+      "extra": {
+        "bad": [],
+        "officialExeIfeoRootPreExisted": false,
+        "installerIfeoRootPreExisted": false,
+        "officialAlreadyInstalled": false,
+        "officialDesktopLnkPreExisted": false,
+        "ramBytes": 68520034304
+      }
+    },
+    {
+      "name": "install-official",
+      "script": "coexist_official_setup.ps1",
+      "ok": true,
+      "sshExit": 0,
+      "elapsedMs": 11258,
+      "detail": "officialInstalled=True skippedInstall=False attempts=1 installDir=C:\\Users\\azusa\\AppData\\Local\\Programs\\DeepSeek Harness",
+      "extra": {
+        "version": "0.3.0-rc.4",
+        "attempts": [
+          {
+            "rc": 0,
+            "strongSpoof": 0,
+            "spoof": 4,
+            "ok": true,
+            "verifierFlagsHex": "80000000",
+            "vFlagsOk": true,
+            "installDir": "C:\\Users\\azusa\\AppData\\Local\\Programs\\DeepSeek Harness",
+            "timedOut": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "adapt-vxkex-and-test-official",
+      "script": "coexist_official_setup.ps1",
+      "ok": false,
+      "sshExit": 1,
+      "elapsedMs": 223788,
+      "detail": "officialVxKexWindowOk=False workingSpoof= workingStrongSpoof= dshPointsToOfficial=False dshCmd=\"D:\\Code\\deepseek-harness-win7-test\\app\\DeepSeek Harness Win7.exe\" \"%1\" lnkCreatedByUs=False",
+      "extra": {
+        "expectedAppDataAlt": "C:\\Users\\azusa\\AppData\\Roaming\\DeepSeek Harness",
+        "officialUserDataAltExists": false,
+        "dshCmd": "\"D:\\Code\\deepseek-harness-win7-test\\app\\DeepSeek Harness Win7.exe\" \"%1\"",
+        "officialHomeExists": false,
+        "desktopShortcutPath": "C:\\Users\\azusa\\Desktop\\DeepSeek Harness.lnk",
+        "expectedAppDataPrimary": "C:\\Users\\azusa\\AppData\\Roaming\\@deepseek-ai\\dsh-desktop",
+        "officialUserDataExpectedExists": false,
+        "attempts": [
+          {
+            "vxKexModules": [],
+            "strongSpoof": 0,
+            "spoof": 4,
+            "windowsSeen": [],
+            "screenshot1": "D:\\Code\\deepseek-harness-win7-test\\coexist-probe\\out\\official-spoof-4-strong-0-shot-1.png",
+            "ok": false,
+            "vFlagsOk": true,
+            "screenshot2": "D:\\Code\\deepseek-harness-win7-test\\coexist-probe\\out\\official-spoof-4-strong-0-shot-2.png",
+            "windowsCount": 0,
+            "ifeoSubRel": "Software\\Microsoft\\Windows NT\\CurrentVersion\\Image File Execution Options\\DeepSeek Harness.exe\\VxKex_8B6B31EC0389E7BE",
+            "vxKexModuleCount": 0
+          },
+          {
+            "vxKexModules": [],
+            "strongSpoof": 1,
+            "spoof": 4,
+            "windowsSeen": [],
+            "screenshot1": "D:\\Code\\deepseek-harness-win7-test\\coexist-probe\\out\\official-spoof-4-strong-1-shot-1.png",
+            "ok": false,
+            "vFlagsOk": true,
+            "screenshot2": "D:\\Code\\deepseek-harness-win7-test\\coexist-probe\\out\\official-spoof-4-strong-1-shot-2.png",
+            "windowsCount": 0,
+            "ifeoSubRel": "Software\\Microsoft\\Windows NT\\CurrentVersion\\Image File Execution Options\\DeepSeek Harness.exe\\VxKex_8B6B31EC0389E7BE",
+            "vxKexModuleCount": 0
+          },
+          {
+            "vxKexModules": [],
+            "strongSpoof": 0,
+            "spoof": 5,
+            "windowsSeen": [],
+            "screenshot1": "D:\\Code\\deepseek-harness-win7-test\\coexist-probe\\out\\official-spoof-5-strong-0-shot-1.png",
+            "ok": false,
+            "vFlagsOk": true,
+            "screenshot2": "D:\\Code\\deepseek-harness-win7-test\\coexist-probe\\out\\official-spoof-5-strong-0-shot-2.png",
+            "windowsCount": 0,
+            "ifeoSubRel": "Software\\Microsoft\\Windows NT\\CurrentVersion\\Image File Execution Options\\DeepSeek Harness.exe\\VxKex_8B6B31EC0389E7BE",
+            "vxKexModuleCount": 0
+          },
+          {
+            "vxKexModules": [],
+            "strongSpoof": 1,
+            "spoof": 5,
+            "windowsSeen": [],
+            "screenshot1": "D:\\Code\\deepseek-harness-win7-test\\coexist-probe\\out\\official-spoof-5-strong-1-shot-1.png",
+            "ok": false,
+            "vFlagsOk": true,
+            "screenshot2": "D:\\Code\\deepseek-harness-win7-test\\coexist-probe\\out\\official-spoof-5-strong-1-shot-2.png",
+            "windowsCount": 0,
+            "ifeoSubRel": "Software\\Microsoft\\Windows NT\\CurrentVersion\\Image File Execution Options\\DeepSeek Harness.exe\\VxKex_8B6B31EC0389E7BE",
+            "vxKexModuleCount": 0
+          },
+          {
+            "vxKexModules": [],
+            "strongSpoof": 0,
+            "spoof": 0,
+            "windowsSeen": [],
+            "screenshot1": "D:\\Code\\deepseek-harness-win7-test\\coexist-probe\\out\\official-spoof-0-strong-0-shot-1.png",
+            "ok": false,
+            "vFlagsOk": true,
+            "screenshot2": "D:\\Code\\deepseek-harness-win7-test\\coexist-probe\\out\\official-spoof-0-strong-0-shot-2.png",
+            "windowsCount": 0,
+            "ifeoSubRel": "Software\\Microsoft\\Windows NT\\CurrentVersion\\Image File Execution Options\\DeepSeek Harness.exe\\VxKex_8B6B31EC0389E7BE",
+            "vxKexModuleCount": 0
+          }
+        ]
+      }
+    },
+    {
+      "name": "official-active-baseline",
+      "script": "coexist_matrix.ps1",
+      "ok": false,
+      "sshExit": 1,
+      "elapsedMs": 10097,
+      "detail": "officialBaselineReady=False dshPointsToOfficial=False officialDir=C:\\Users\\azusa\\AppData\\Local\\Programs\\DeepSeek Harness homeDigestEntries=1",
+      "extra": {
+        "mismatches": [],
+        "officialUserDataAltExists": false,
+        "officialHomeExists": false,
+        "officialVersion": "0.3.0-rc.4",
+        "dshCmd": "\"D:\\Code\\deepseek-harness-win7-test\\app\\DeepSeek Harness Win7.exe\" \"%1\"",
+        "officialDir": "C:\\Users\\azusa\\AppData\\Local\\Programs\\DeepSeek Harness",
+        "officialUserDataPrimaryExists": false
+      }
+    },
+    {
+      "name": "win7-install-default",
+      "script": "coexist_matrix.ps1",
+      "ok": true,
+      "sshExit": 0,
+      "elapsedMs": 24383,
+      "detail": "win7Installed=True rc=0 locOk=True shimsOk=True officialFullUnchanged=True ourIfeoClean=True",
+      "extra": {
+        "defDir": "C:\\Users\\azusa\\AppData\\Local\\Programs\\DeepSeek-Harness-win7",
+        "stderr": "",
+        "mismatches": [],
+        "win7DesktopShortcut": "C:\\Users\\azusa\\Desktop\\DeepSeek Harness Win7.lnk"
+      }
+    },
+    {
+      "name": "coexist-env-and-model",
+      "script": "coexist_matrix.ps1",
+      "ok": true,
+      "sshExit": 0,
+      "elapsedMs": 22100,
+      "detail": "dshWin7VersionOk=True ambientOfficialDshIgnoredModelOk=True dedicatedWin7HomeModelOk=True envRestored=True officialFullUnchanged=True",
+      "extra": {
+        "mismatches": [],
+        "versionOut": "0.3.0-rc.4",
+        "caseB": {
+          "stdoutSample": "DSH_COEX_DEDICATED_OVERRIDE_OK",
+          "checks": {
+            "exitCodeZero": true,
+            "exactTokenStdout": true,
+            "win7HomeWritten": true,
+            "dotDshNotCreated": true,
+            "win7DefaultNotCreatedWhenExpected": true,
+            "officialDshHomeUntouched": true,
+            "officialAgentsHomeUntouched": true
+          },
+          "ok": true,
+          "stderrTail": "dsh: reasoning:\nThe user is asking for a reply consisting of exactly a specific token, and nothing else.\ndsh: reasoning:\nThe command failed due to a sandbox setup issue. However, the task is trivial: I just need to reply with exactly that token and nothing else. No tool call is needed. I'll just answer.\n",
+          "homeFiles": 7
+        },
+        "caseA": {
+          "stdoutSample": "DSH_COEX_AMBIENT_OFFICIAL_OK",
+          "checks": {
+            "exitCodeZero": true,
+            "exactTokenStdout": true,
+            "win7HomeWritten": true,
+            "dotDshNotCreated": true,
+            "win7DefaultNotCreatedWhenExpected": true,
+            "officialDshHomeUntouched": true,
+            "officialAgentsHomeUntouched": true
+          },
+          "ok": true,
+          "stderrTail": "dsh: reasoning:\nThe user wants exactly the token: DSH_COEX_AMBIENT_OFFICIAL_OK\n",
+          "homeFiles": 7
+        }
+      }
+    },
+    {
+      "name": "coexist-gui-side-by-side",
+      "script": "coexist_matrix.ps1",
+      "ok": false,
+      "sshExit": 1,
+      "elapsedMs": 1053,
+      "detail": "EXCEPTION: Exception calling \"ReadAllText\" with \"2\" argument(s): \"Could not find file 'D:\\Code\\deepseek-harness-win7-test\\coexist-probe\\official-adapt.json'.\"",
+      "extra": {
+        "position": "\nAt D:\\Code\\deepseek-harness-win7-test\\coexist-probe\\ps-common.ps1:210 char:41\n+     $txt = [System.IO.File]::ReadAllText <<<< ($path, (New-Object System.Text.UTF8Encoding($false)))",
+        "stack": "System.Management.Automation.MethodInvocationException: Exception calling \"ReadAllText\" with \"2\" argument(s): \"Could not find file 'D:\\Code\\deepseek-harness-win7-test\\coexist-probe\\official-adapt.json'.\" ---> System.IO.FileNotFoundException: Could not find file 'D:\\Code\\deepseek-harness-win7-test\\coexist-probe\\official-adapt.json'.\r\nFile name: 'D:\\Code\\deepseek-harness-win7-test\\coexist-probe\\official-adapt.json'\r\n   at System.IO.__Error.WinIOError(Int32 errorCode, String maybeFullPath)\r\n   at System.IO.FileStream.Init(String path, FileMode mode, FileAccess access, Int32 rights, Boolean useRights, FileShare share, Int32 bufferSize, FileOptions options, SECURITY_ATTRIBUTES secAttrs, String msgPath, Boolean bFromProxy)\r\n   at System.IO.FileStream..ctor(String path, FileMode mode, FileAccess access, FileShare share, Int32 bufferSize, FileOptions options, String msgPath, Boolean bFromProxy)\r\n   at System.IO.FileStream..ctor(String path, FileMode mode, FileAccess access, FileShare share, Int32 bufferSize, FileOptions options)\r\n   at System.IO.StreamReader..ctor(String path, Encoding encoding, Boolean detectEncodingFromByteOrderMarks, Int32 bufferSize)\r\n   at System.IO.StreamReader..ctor(String path, Encoding encoding)\r\n   at System.IO.File.ReadAllText(String path, Encoding encoding)\r\n   at ReadAllText(Object , Object[] )\r\n   at System.Management.Automation.DotNetAdapter.AuxiliaryMethodInvoke(Object target, Object[] arguments, MethodInformation methodInformation, Object[] originalArguments)\r\n   --- End of inner exception stack trace ---\r\n   at System.Management.Automation.DotNetAdapter.AuxiliaryMethodInvoke(Object target, Object[] arguments, MethodInformation methodInformation, Object[] originalArguments)\r\n   at System.Management.Automation.DotNetAdapter.MethodInvokeDotNet(String methodName, Object target, MethodInformation[] methodInformation, Object[] arguments)\r\n   at System.Management.Automation.Adapter.BaseMethodInvoke(PSMethod method, Object[] arguments)\r\n   at System.Management.Automation.ParserOps.CallMethod(Token token, Object target, String methodName, Object[] paramArray, Boolean callStatic, Object valueToSet)\r\n   at System.Management.Automation.MethodCallNode.InvokeMethod(Object target, Object[] arguments, Object value)\r\n   at System.Management.Automation.MethodCallNode.Execute(Array input, Pipe outputPipe, ExecutionContext context)\r\n   at System.Management.Automation.AssignmentStatementNode.Execute(Array input, Pipe outputPipe, ExecutionContext context)\r\n   at System.Management.Automation.StatementListNode.ExecuteStatement(ParseTreeNode statement, Array input, Pipe outputPipe, ArrayList& resultList, ExecutionContext context)"
+      }
+    },
+    {
+      "name": "coexist-upgrade-win7",
+      "script": "coexist_matrix.ps1",
+      "ok": true,
+      "sshExit": 0,
+      "elapsedMs": 49189,
+      "detail": "preUninstallOk=True oldInstalled=True newUpgradeRc=0 asarChanged=True newShim=True keepOk=True win7UnKeys=1 officialFullUnchanged=True",
+      "extra": {
+        "oldStderr": "",
+        "newStderr": "",
+        "mismatches": []
+      }
+    },
+    {
+      "name": "coexist-uninstall-win7-verify-official",
+      "script": "coexist_matrix.ps1",
+      "ok": false,
+      "sshExit": 1,
+      "elapsedMs": 9668,
+      "detail": "EXCEPTION: Exception calling \"ReadAllText\" with \"2\" argument(s): \"Could not find file 'D:\\Code\\deepseek-harness-win7-test\\coexist-probe\\official-adapt.json'.\"",
+      "extra": {
+        "position": "\nAt D:\\Code\\deepseek-harness-win7-test\\coexist-probe\\ps-common.ps1:210 char:41\n+     $txt = [System.IO.File]::ReadAllText <<<< ($path, (New-Object System.Text.UTF8Encoding($false)))",
+        "stack": "System.Management.Automation.MethodInvocationException: Exception calling \"ReadAllText\" with \"2\" argument(s): \"Could not find file 'D:\\Code\\deepseek-harness-win7-test\\coexist-probe\\official-adapt.json'.\" ---> System.IO.FileNotFoundException: Could not find file 'D:\\Code\\deepseek-harness-win7-test\\coexist-probe\\official-adapt.json'.\r\nFile name: 'D:\\Code\\deepseek-harness-win7-test\\coexist-probe\\official-adapt.json'\r\n   at System.IO.__Error.WinIOError(Int32 errorCode, String maybeFullPath)\r\n   at System.IO.FileStream.Init(String path, FileMode mode, FileAccess access, Int32 rights, Boolean useRights, FileShare share, Int32 bufferSize, FileOptions options, SECURITY_ATTRIBUTES secAttrs, String msgPath, Boolean bFromProxy)\r\n   at System.IO.FileStream..ctor(String path, FileMode mode, FileAccess access, FileShare share, Int32 bufferSize, FileOptions options, String msgPath, Boolean bFromProxy)\r\n   at System.IO.FileStream..ctor(String path, FileMode mode, FileAccess access, FileShare share, Int32 bufferSize, FileOptions options)\r\n   at System.IO.StreamReader..ctor(String path, Encoding encoding, Boolean detectEncodingFromByteOrderMarks, Int32 bufferSize)\r\n   at System.IO.StreamReader..ctor(String path, Encoding encoding)\r\n   at System.IO.File.ReadAllText(String path, Encoding encoding)\r\n   at ReadAllText(Object , Object[] )\r\n   at System.Management.Automation.DotNetAdapter.AuxiliaryMethodInvoke(Object target, Object[] arguments, MethodInformation methodInformation, Object[] originalArguments)\r\n   --- End of inner exception stack trace ---\r\n   at System.Management.Automation.DotNetAdapter.AuxiliaryMethodInvoke(Object target, Object[] arguments, MethodInformation methodInformation, Object[] originalArguments)\r\n   at System.Management.Automation.ParserOps.CallMethod(Token token, Object target, String methodName, Object[] paramArray, Boolean callStatic, Object valueToSet)\r\n   at System.Management.Automation.MethodCallNode.InvokeMethod(Object target, Object[] arguments, Object value)\r\n   at System.Management.Automation.MethodCallNode.Execute(Array input, Pipe outputPipe, ExecutionContext context)\r\n   at System.Management.Automation.AssignmentStatementNode.Execute(Array input, Pipe outputPipe, ExecutionContext context)\r\n   at System.Management.Automation.StatementListNode.ExecuteStatement(ParseTreeNode statement, Array input, Pipe outputPipe, ArrayList& resultList, ExecutionContext context)"
+      }
+    },
+    {
+      "name": "cleanup-coexist-staging",
+      "script": "coexist_matrix.ps1",
+      "ok": false,
+      "sshExit": 1,
+      "elapsedMs": 1766,
+      "detail": "officialLeftInstalled=True officialDesktopShortcutKept=False officialVxKexIfeoKept=True dshProtocolStillOfficial=False win7TestInstallRemoved=True",
+      "extra": {
+        "notes": [
+          "user Path and DSH_HOME/DSH_AGENTS_HOME restored from baseline",
+          "installer VxKex IFEO probe entry removed; official exe IFEO left intact"
+        ]
+      }
+    }
+  ],
+  "guiSummaries": {
+    "gui-sample-official-spoof-0-strong-0.json": {
+      "ok": false,
+      "apps": [
+        {
+          "name": "official",
+          "expectKind": "official-vxkex",
+          "ok": false,
+          "lastMain": 1,
+          "maxRenderers": 0,
+          "uniqueWindows": 0,
+          "windowsSeen": [],
+          "vxKexSeen": false,
+          "vxKexModuleCount": 0,
+          "kitFromOwnDir": false,
+          "windowsSample": []
+        }
+      ]
+    },
+    "gui-sample-official-spoof-4-strong-0.json": {
+      "ok": false,
+      "apps": [
+        {
+          "name": "official",
+          "expectKind": "official-vxkex",
+          "ok": false,
+          "lastMain": 1,
+          "maxRenderers": 0,
+          "uniqueWindows": 0,
+          "windowsSeen": [],
+          "vxKexSeen": false,
+          "vxKexModuleCount": 0,
+          "kitFromOwnDir": false,
+          "windowsSample": []
+        }
+      ]
+    },
+    "gui-sample-official-spoof-4-strong-1.json": {
+      "ok": false,
+      "apps": [
+        {
+          "name": "official",
+          "expectKind": "official-vxkex",
+          "ok": false,
+          "lastMain": 1,
+          "maxRenderers": 0,
+          "uniqueWindows": 0,
+          "windowsSeen": [],
+          "vxKexSeen": false,
+          "vxKexModuleCount": 0,
+          "kitFromOwnDir": false,
+          "windowsSample": []
+        }
+      ]
+    },
+    "gui-sample-official-spoof-5-strong-0.json": {
+      "ok": false,
+      "apps": [
+        {
+          "name": "official",
+          "expectKind": "official-vxkex",
+          "ok": false,
+          "lastMain": 1,
+          "maxRenderers": 0,
+          "uniqueWindows": 0,
+          "windowsSeen": [],
+          "vxKexSeen": false,
+          "vxKexModuleCount": 0,
+          "kitFromOwnDir": false,
+          "windowsSample": []
+        }
+      ]
+    },
+    "gui-sample-official-spoof-5-strong-1.json": {
+      "ok": false,
+      "apps": [
+        {
+          "name": "official",
+          "expectKind": "official-vxkex",
+          "ok": false,
+          "lastMain": 1,
+          "maxRenderers": 0,
+          "uniqueWindows": 0,
+          "windowsSeen": [],
+          "vxKexSeen": false,
+          "vxKexModuleCount": 0,
+          "kitFromOwnDir": false,
+          "windowsSample": []
+        }
+      ]
+    }
+  },
+  "cleanup": {
+    "name": "cleanup-coexist-staging",
+    "script": "coexist_matrix.ps1",
+    "ok": false,
+    "sshExit": 1,
+    "elapsedMs": 1766,
+    "detail": "officialLeftInstalled=True officialDesktopShortcutKept=False officialVxKexIfeoKept=True dshProtocolStillOfficial=False win7TestInstallRemoved=True",
+    "extra": {
+      "notes": [
+        "user Path and DSH_HOME/DSH_AGENTS_HOME restored from baseline",
+        "installer VxKex IFEO probe entry removed; official exe IFEO left intact"
+      ]
+    }
+  },
+  "stagingRemoved": true,
+  "downloads": [
+    {
+      "file": "official-spoof-0-strong-0-shot-1.png",
+      "ok": true
+    },
+    {
+      "file": "official-spoof-0-strong-0-shot-2.png",
+      "ok": true
+    },
+    {
+      "file": "official-spoof-4-strong-0-shot-1.png",
+      "ok": true
+    },
+    {
+      "file": "official-spoof-4-strong-0-shot-2.png",
+      "ok": true
+    },
+    {
+      "file": "official-spoof-4-strong-1-shot-1.png",
+      "ok": true
+    },
+    {
+      "file": "official-spoof-4-strong-1-shot-2.png",
+      "ok": true
+    },
+    {
+      "file": "official-spoof-5-strong-0-shot-1.png",
+      "ok": true
+    },
+    {
+      "file": "official-spoof-5-strong-0-shot-2.png",
+      "ok": true
+    },
+    {
+      "file": "official-spoof-5-strong-1-shot-1.png",
+      "ok": true
+    },
+    {
+      "file": "official-spoof-5-strong-1-shot-2.png",
+      "ok": true
+    },
+    {
+      "file": "official-adapt.json",
+      "ok": false
+    },
+    {
+      "file": "official-active-baseline.json",
+      "ok": true
+    },
+    {
+      "file": "official-locations.json",
+      "ok": true
+    },
+    {
+      "file": "results\\gui-sample-coexist-side-by-side.json",
+      "ok": false
+    }
+  ],
+  "summary": {
+    "ok": false,
+    "passed": 5,
+    "totalPlanned": 9,
+    "skipped": 0,
+    "cleanupOk": false,
+    "stagingRemoved": true,
+    "officialLeftInstalled": true,
+    "officialShortcutKept": false,
+    "officialDshKept": false,
+    "aborted": false
+  }
+}

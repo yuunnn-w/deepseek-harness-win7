@@ -1,7 +1,7 @@
-From 8080e19388ff8d48c0cc759ecd64f7068a0ac213 Mon Sep 17 00:00:00 2001
+From 355d797a9729462a05866bb7f259b1a47f8535d7 Mon Sep 17 00:00:00 2001
 From: deepseek-harness-win7 patchset <patchset@deepseek-harness-win7.invalid>
 Date: Wed, 23 Dec 2026 01:54:38 +0800
-Subject: [PATCH 07/10] 10-win7/0007: disable official auto-update source in
+Subject: [PATCH 07/11] 10-win7/0007: disable official auto-update source in
  Windows 7 builds
 
 Official update packages do not carry the Win7 compatibility layer and must never overwrite this build.

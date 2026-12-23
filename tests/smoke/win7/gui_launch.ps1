@@ -54,6 +54,7 @@ $pidMain = 0
 try {
     $envExtra = @(
         ('DSH_HOME=' + $Root + '\gui-dsh-home'),
+        ('DSH_WIN7_HOME=' + $Root + '\gui-dsh-home'),
         ('DSH_WIN7_RESOURCES=' + (Join-Path $InstallDir 'resources'))
     )
     $cleanEnv = Env-Clean $Root '' $envExtra
@@ -125,6 +126,8 @@ try {
         screenshots = $screens
         samples = $samples
         stderrHighlights = $errLines
+        stderrTail = $(if ($stderrSnapshot) { $stderrSnapshot.Substring([Math]::Max(0, $stderrSnapshot.Length - 3000)) } else { '' })
+        stdoutTail = $(if ($stdoutSnapshot) { $stdoutSnapshot.Substring([Math]::Max(0, $stdoutSnapshot.Length - 1500)) } else { '' })
     }
     Write-DshJsonFile $resFile @{ ok = $ok; detail = ("mainAlive=" + $mainAlive + " maxRenderers=" + $maxRenderers + " visibleWindows=" + $windowsSeen.Count + " kitOk=" + $kitOk + " ucrtOk=" + $ucrtOk); extra = $extra }
 } catch {

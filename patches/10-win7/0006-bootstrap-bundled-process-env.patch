@@ -1,7 +1,7 @@
-From 6cda7d3ab002cc4dd6840954747396e822198cb5 Mon Sep 17 00:00:00 2001
+From 449031aed2bcbdc85136bddd79ac10acc7b229fc Mon Sep 17 00:00:00 2001
 From: deepseek-harness-win7 patchset <patchset@deepseek-harness-win7.invalid>
 Date: Wed, 23 Dec 2026 01:54:38 +0800
-Subject: [PATCH 06/10] 10-win7/0006: bootstrap bundled runtime environment in
+Subject: [PATCH 06/11] 10-win7/0006: bootstrap bundled runtime environment in
  entry points
 
 Desktop main, desktop host, desktop CLI and npm dsh entry must see bundled kit, bash, git and pwsh before plugins boot.
@@ -11,11 +11,13 @@ Upstream: not-required
 Topic: 10-win7
 Verified: 2026-12-23 9e7a095561
 ---
- apps/cli/src/bin.ts            | 2 ++
- apps/desktop-host/src/cli.ts   | 2 ++
- apps/desktop-host/src/index.ts | 2 ++
- apps/desktop/src/main.ts       | 2 ++
- 4 files changed, 8 insertions(+)
+ apps/cli/src/bin.ts                           |  2 +
+ apps/desktop-host/src/cli.ts                  |  2 +
+ apps/desktop-host/src/index.ts                |  2 +
+ apps/desktop/src/main.ts                      |  8 +++-
+ packages/util/home-paths/src/index.ts         | 41 ++++++++++++-------
+ .../util/home-paths/tests/home-paths.spec.ts  | 18 ++++++++
+ 6 files changed, 56 insertions(+), 17 deletions(-)
 
 diff --git a/apps/cli/src/bin.ts b/apps/cli/src/bin.ts
 index 614355f7ae..f55516816e 100644
@@ -78,7 +80,7 @@ index 5e6fea219f..c84262bcdb 100644
    const authentication = receiveDesktopSecret(process)
    if (process.connected) process.send?.({ type: 'starting', runId }, (error) => {
 diff --git a/apps/desktop/src/main.ts b/apps/desktop/src/main.ts
-index 67f9487135..5eb6a0b2e3 100644
+index 67f9487135..def70ff233 100644
 --- a/apps/desktop/src/main.ts
 +++ b/apps/desktop/src/main.ts
 @@ -1,5 +1,6 @@
@@ -96,3 +98,135 @@ index 67f9487135..5eb6a0b2e3 100644
  let appImageWork = Promise.resolve()
  let canMoveImage = (): boolean => true
  
+@@ -1690,7 +1692,9 @@ async function main(): Promise<void> {
+       console.warn('Could not register the Linux AppImage desktop entry. Check desktop-file-utils (update-desktop-database) and XDG data directory permissions.', error)
+     })
+     await appImageWork
+-  } else if (app.isPackaged || process.env.DSH_DESKTOP_DEV_APP === '1') app.setAsDefaultProtocolClient('dsh')
++  } else if (app.isPackaged || process.env.DSH_DESKTOP_DEV_APP === '1') {
++    app.setAsDefaultProtocolClient(process.env.DSH_WIN7_COMPAT === '1' ? 'dsh-win7' : 'dsh')
++  }
+ 
+   focusPrimaryWindow = (secondLaunch = false) => {
+     if (quitting) return
+@@ -1721,7 +1725,7 @@ async function main(): Promise<void> {
+ 
+   app.on('open-url', (event, url) => {
+     event.preventDefault()
+-    if (url === 'dsh://open' || url === 'dsh://open/') focusPrimaryWindow()
++    if (url === 'dsh://open' || url === 'dsh://open/' || url === 'dsh-win7://open' || url === 'dsh-win7://open/') focusPrimaryWindow()
+   })
+ 
+   app.on('activate', (_event, hasVisibleWindows) => {
+diff --git a/packages/util/home-paths/src/index.ts b/packages/util/home-paths/src/index.ts
+index 9f9351d03e..81b9a0128e 100644
+--- a/packages/util/home-paths/src/index.ts
++++ b/packages/util/home-paths/src/index.ts
+@@ -63,20 +63,24 @@ export async function canonicalizeWatchPath(path: string): Promise<string> {
+   }
+ }
+ 
++function win7HomeMode(): boolean {
++  return process.env.DSH_WIN7_COMPAT === '1'
++}
++
+ /**
+- * Resolve the default DeepSeek Harness home using Node's platform path rules.
++ * Resolve the default DeepSeek Harness home using Node's platform path rules (`~/.dsh-win7` in Win7 builds).
+  * @returns the absolute default harness home path.
+  */
+ export function defaultDshHome(): string {
+-  return join(homedir(), DSH_HOME_DIR_NAME)
++  return join(homedir(), win7HomeMode() ? '.dsh-win7' : DSH_HOME_DIR_NAME)
+ }
+ 
+ /**
+- * Resolve the default shared agent configuration root using Node's platform path rules.
++ * Resolve the default shared agent configuration root using Node's platform path rules (`~/.agents-win7` in Win7 builds).
+  * @returns the absolute default shared agent configuration root.
+  */
+ export function defaultAgentsHome(): string {
+-  return join(homedir(), AGENTS_HOME_DIR_NAME)
++  return join(homedir(), win7HomeMode() ? '.agents-win7' : AGENTS_HOME_DIR_NAME)
+ }
+ 
+ /**
+@@ -124,31 +128,38 @@ function rootDisplay(resolvedRoot: string, defaultRoot: string, defaultLabel: st
+ /**
+  * Resolve the single-root DeepSeek Harness home.
+  *
+- * Precedence, highest first: an explicit configured path, `$DSH_HOME`, then
+- * `~/.dsh`. The harness keeps all user data under one root. An empty or
+- * whitespace-only `$DSH_HOME` is treated as unset, so a blank override never
+- * resolves the home to the current working directory.
++ * Standard builds: configured path, `$DSH_HOME`, then `~/.dsh`. In Win7 builds
++ * (`DSH_WIN7_COMPAT=1`): configured path, `$DSH_WIN7_HOME`, `$DSH_HOME` (ambient persistent
++ * registry `DSH_HOME` already filtered to isolated default by entry bootstrap),
++ * then `~/.dsh-win7`. Blank env overrides are treated as unset.
+  * @param configured - explicit harness-home override, which has highest precedence.
+- * @param env - environment mapping used to read `DSH_HOME`.
++ * @param env - environment mapping used to read home overrides.
+  * @returns the normalized absolute harness home path.
+  */
+ export function resolveDshHome(configured?: string, env: Record<string, string | undefined> = process.env): string {
++  if (win7HomeMode()) {
++    const override = env.DSH_WIN7_HOME !== undefined && env.DSH_WIN7_HOME.trim().length > 0 ? env.DSH_WIN7_HOME : env.DSH_HOME
++    return resolveRoot(configured, { DSH_WIN7_HOME: override }, 'DSH_WIN7_HOME', defaultDshHome)
++  }
+   return resolveRoot(configured, env, DSH_HOME_ENV, defaultDshHome)
+ }
+ 
+ /**
+  * Resolve the shared agent configuration root.
+  *
+- * Precedence, highest first: an explicit configured path, `$DSH_AGENTS_HOME`,
+- * then `~/.agents`. The root holds configuration shared with other agent tools,
+- * so it stays independent of the DeepSeek Harness home. An empty or
+- * whitespace-only `$DSH_AGENTS_HOME` is treated as unset, so a blank override
+- * never resolves the root to the current working directory.
++ * Standard builds: configured path, `$DSH_AGENTS_HOME`, then `~/.agents`. In Win7 builds
++ * (`DSH_WIN7_COMPAT=1`): configured path, `$DSH_WIN7_AGENTS_HOME`, `$DSH_AGENTS_HOME`
++ * (ambient persistent registry `DSH_AGENTS_HOME` filtered by entry bootstrap),
++ * then `~/.agents-win7`. Blank env overrides are treated as unset.
+  * @param configured - explicit shared-root override, which has highest precedence.
+- * @param env - environment mapping used to read `DSH_AGENTS_HOME`.
++ * @param env - environment mapping used to read agents-home overrides.
+  * @returns the normalized absolute shared agent configuration root.
+  */
+ export function resolveAgentsHome(configured?: string, env: Record<string, string | undefined> = process.env): string {
++  if (win7HomeMode()) {
++    const override = env.DSH_WIN7_AGENTS_HOME !== undefined && env.DSH_WIN7_AGENTS_HOME.trim().length > 0 ? env.DSH_WIN7_AGENTS_HOME : env.DSH_AGENTS_HOME
++    return resolveRoot(configured, { DSH_WIN7_AGENTS_HOME: override }, 'DSH_WIN7_AGENTS_HOME', defaultAgentsHome)
++  }
+   return resolveRoot(configured, env, AGENTS_HOME_ENV, defaultAgentsHome)
+ }
+ 
+diff --git a/packages/util/home-paths/tests/home-paths.spec.ts b/packages/util/home-paths/tests/home-paths.spec.ts
+index 5c838a6fb3..0b5895edc6 100644
+--- a/packages/util/home-paths/tests/home-paths.spec.ts
++++ b/packages/util/home-paths/tests/home-paths.spec.ts
+@@ -31,6 +31,24 @@ describe('dsh path helpers', () => {
+     expect(defaultDshHome()).toBe(join(homedir(), '.dsh'))
+   })
+ 
++  it('resolves Win7 default homes and env precedence in Win7 mode', () => {
++    vi.stubEnv('DSH_WIN7_COMPAT', '1')
++    expect(defaultDshHome()).toBe(join(homedir(), '.dsh-win7'))
++    expect(defaultAgentsHome()).toBe(join(homedir(), '.agents-win7'))
++    expect(resolveDshHome(undefined, {})).toBe(join(homedir(), '.dsh-win7'))
++    expect(resolveAgentsHome(undefined, {})).toBe(join(homedir(), '.agents-win7'))
++    expect(resolveDshHome(undefined, { DSH_HOME: '/process-dsh' })).toBe(resolve('/process-dsh'))
++    expect(resolveAgentsHome(undefined, { DSH_AGENTS_HOME: '/process-agents' })).toBe(resolve('/process-agents'))
++    const both: Record<string, string | undefined> = {
++      DSH_HOME: '/process-dsh', DSH_WIN7_HOME: '~/win7-custom',
++      DSH_AGENTS_HOME: '/process-agents', DSH_WIN7_AGENTS_HOME: '~/win7-agents-custom',
++    }
++    expect(resolveDshHome(undefined, both)).toBe(resolve(expandHomePath('~/win7-custom')))
++    expect(resolveAgentsHome(undefined, both)).toBe(resolve(expandHomePath('~/win7-agents-custom')))
++    expect(resolveDshHome('/explicit-home', both)).toBe(resolve('/explicit-home'))
++    expect(resolveAgentsHome('/explicit-agents', both)).toBe(resolve('/explicit-agents'))
++  })
++
+   it('expands tilde paths without changing non-tilde paths', () => {
+     expect(expandHomePath('~')).toBe(homedir())
+     expect(expandHomePath('~/.dsh')).toBe(join(homedir(), '.dsh'))

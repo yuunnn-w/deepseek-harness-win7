@@ -1,0 +1,212 @@
+From 50b9e00f4f433060d64e58026fc322fcda724c94 Mon Sep 17 00:00:00 2001
+From: deepseek-harness-win7 patchset <patchset@deepseek-harness-win7.invalid>
+Date: Wed, 23 Dec 2026 14:30:46 +0800
+Subject: [PATCH 11/11] 10-win7/0008: fall back from Job containment inside
+ Win7 outer Jobs
+
+Windows 7 has no nested Job Objects and spawnCurrentTokenJobProcess omits CREATE_BREAKAWAY_FROM_JOB, so children spawned from a host inside an outer Job (OpenSSH session, Task Scheduler, CI) fail AssignProcessToJobObject with Win32 5. Upstream only probed CreateJobObjectW and then failed every spawn. On NT 6.1 probe IsProcessInJob in addition to the kill-on-close Job check so subprocess-local selects its first-class fallback channel inside outer Jobs and keeps native windows-job containment on normal desktop launches and Win8+.
+
+Upstream: not-required
+
+Topic: 10-win7
+
+Verified: 2026-12-23 9e7a095561
+---
+ .../tests/windows-job.spec.ts                 |  6 ++
+ packages/subprocess/win32-process/src/abi.ts  |  2 +
+ packages/subprocess/win32-process/src/ffi.ts  |  4 ++
+ .../subprocess/win32-process/src/process.ts   | 29 +++++++-
+ .../tests/ordinary-process.spec.ts            | 72 +++++++++++++++++--
+ 5 files changed, 107 insertions(+), 6 deletions(-)
+
+diff --git a/packages/subprocess/subprocess-local/tests/windows-job.spec.ts b/packages/subprocess/subprocess-local/tests/windows-job.spec.ts
+index 869f7b89b0..ab0072c672 100644
+--- a/packages/subprocess/subprocess-local/tests/windows-job.spec.ts
++++ b/packages/subprocess/subprocess-local/tests/windows-job.spec.ts
+@@ -140,6 +140,12 @@ describe('Windows Job capability', () => {
+       runnerAvailable: () => true,
+       loadWin32ProcessBindings: () => { throw new Error('bindings missing') },
+     })).toBe(false)
++    expect(probeWindowsJob({
++      runnerInvocation: ['C:/node.exe'],
++      runnerAvailable: () => true,
++      loadWin32ProcessBindings: () => ({}) as never,
++      probeCurrentTokenJobSupport: () => { throw new Error('AssignProcessToJobObject Win32 5') },
++    })).toBe(false)
+   })
+ })
+ 
+diff --git a/packages/subprocess/win32-process/src/abi.ts b/packages/subprocess/win32-process/src/abi.ts
+index 8372e637fd..b2f3dcd3f9 100644
+--- a/packages/subprocess/win32-process/src/abi.ts
++++ b/packages/subprocess/win32-process/src/abi.ts
+@@ -32,6 +32,8 @@ export const ERROR_INSUFFICIENT_BUFFER = 122
+ export const ERROR_BROKEN_PIPE = 109
+ /** Win32 code reporting that a pipe has no remaining data. */
+ export const ERROR_NO_DATA = 232
++/** Win32 code reporting denied access, including Job assignment into an already-assigned process on Win7. */
++export const ERROR_ACCESS_DENIED = 5
+ /** Job limit that terminates every member when the final Job handle closes. */
+ export const JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE = 0x00002000
+ /** Job limit that lets a child created with CREATE_BREAKAWAY_FROM_JOB leave the Job. */
+diff --git a/packages/subprocess/win32-process/src/ffi.ts b/packages/subprocess/win32-process/src/ffi.ts
+index b785016023..538c4541ed 100644
+--- a/packages/subprocess/win32-process/src/ffi.ts
++++ b/packages/subprocess/win32-process/src/ffi.ts
+@@ -107,6 +107,8 @@ export interface Win32ProcessBindings {
+   ): number
+   waitForSingleObject(handle: NativePtr, milliseconds: number): number
+   getExitCodeProcess(process: NativePtr, exitCode: NativePtr): number
++  getCurrentProcess(): NativePtr
++  isProcessInJob(process: NativePtr, job: NativePtr | null, result: Buffer): number
+   createJobObjectW(attributes: null, name: null): NativePtr
+   setInformationJobObject(job: NativePtr, cls: number, information: Buffer, length: number): number
+   queryInformationJobObject(
+@@ -298,6 +300,8 @@ function bindings(): CurrentTokenProcessBindings {
+     ]),
+     waitForSingleObject: bind(kernel32, 'WaitForSingleObject', 'uint32', [PVOID, 'uint32']),
+     getExitCodeProcess: bind(kernel32, 'GetExitCodeProcess', 'int', [PVOID, koffi.pointer('uint32')]),
++    getCurrentProcess: bind(kernel32, 'GetCurrentProcess', PVOID, []),
++    isProcessInJob: bind(kernel32, 'IsProcessInJob', 'int', [PVOID, PVOID, PVOID]),
+     createJobObjectW: bind(kernel32, 'CreateJobObjectW', PVOID, [PVOID, 'str16']),
+     setInformationJobObject: bind(kernel32, 'SetInformationJobObject', 'int', [PVOID, 'int', PVOID, 'uint32']),
+     queryInformationJobObject: bind(kernel32, 'QueryInformationJobObject', 'int', [
+diff --git a/packages/subprocess/win32-process/src/process.ts b/packages/subprocess/win32-process/src/process.ts
+index 25abf95476..ab83f5555f 100644
+--- a/packages/subprocess/win32-process/src/process.ts
++++ b/packages/subprocess/win32-process/src/process.ts
+@@ -1,5 +1,6 @@
+ /** Typed Win32 process operations over the shared binding table. */
+ 
++import * as os from 'node:os'
+ import * as abi from './abi.ts'
+ import { inheritedControlStdio } from './control-stdio.ts'
+ import {
+@@ -573,10 +574,34 @@ export function spawnCurrentTokenJobProcess(
+ }
+ 
+ /**
+- * Verify that an unnamed kill-on-close Job can be created and released now.
++ * Verify that a new kill-on-close Job can contain a child of the current process now.
++ * Windows 7 (NT 6.1) has no nested Job Objects and spawnCurrentTokenJobProcess does not pass
++ * CREATE_BREAKAWAY_FROM_JOB: inside any outer Job (OpenSSH session, Task Scheduler, CI host)
++ * AssignProcessToJobObject always fails with Win32 5. Check membership with IsProcessInJob on
++ * NT 6.1 instead of spawning a probe child on every per-spawn capability check; outside an outer
++ * Job and on kernels with nested Jobs, fall through to the kill-on-close Job creation probe.
++ * Throws when Job containment is unavailable so callers select non-Job spawning.
+  * @param api - active binding table.
++ * @param releaseVersion - operating system release string selecting the NT 6.1 check (defaults to os.release()).
+  */
+-export function probeCurrentTokenJobSupport(api: CurrentTokenProcessBindings): void {
++export function probeCurrentTokenJobSupport(
++  api: CurrentTokenProcessBindings,
++  releaseVersion: string = os.release(),
++): void {
++  if (releaseVersion.startsWith('6.1')) {
++    const inJob = Buffer.alloc(4)
++    if (api.isProcessInJob(api.getCurrentProcess(), null, inJob) === 0) {
++      throwLastError(api, 'IsProcessInJob')
++    }
++    if (inJob.readUInt32LE(0) !== 0) {
++      throwWin32(
++        api,
++        'AssignProcessToJobObject',
++        abi.ERROR_ACCESS_DENIED,
++        'current process belongs to an outer Job on Windows 7 (nested Jobs unsupported)',
++      )
++    }
++  }
+   const job = createKillOnCloseJob(api)
+   closeHandleChecked(api, job, 'current-token Job capability probe')
+ }
+diff --git a/packages/subprocess/win32-process/tests/ordinary-process.spec.ts b/packages/subprocess/win32-process/tests/ordinary-process.spec.ts
+index 8d184e117b..2810b5b5f8 100644
+--- a/packages/subprocess/win32-process/tests/ordinary-process.spec.ts
++++ b/packages/subprocess/win32-process/tests/ordinary-process.spec.ts
+@@ -40,6 +40,11 @@ function options(
+ 
+ function api(overrides: Partial<CurrentTokenProcessBindings> = {}): CurrentTokenProcessBindings {
+   return {
++    getCurrentProcess: vi.fn(() => 999n as NativePtr),
++    isProcessInJob: vi.fn((_process: NativePtr, _job: NativePtr | null, result: Buffer) => {
++      result.writeUInt32LE(0, 0)
++      return 1
++    }),
+     createJobObjectW: vi.fn(() => 50n),
+     setInformationJobObject: vi.fn(() => 1),
+     queryInformationJobObject: vi.fn((_job: NativePtr, _cls: number, information: Buffer) => {
+@@ -260,11 +265,70 @@ describe('ordinary Job process operations', () => {
+     expect(() => { closeHandleChecked(closeFailure, 50n as NativePtr, 'test Job') }).toThrow(Win32Error)
+   })
+ 
+-  it('probes an unnamed Job and closes its handle', () => {
++  it('probes Job creation without spawning a child on Win7 outside an outer Job', () => {
++    const closeHandle = vi.fn(() => 1)
++    const createJobObjectW = vi.fn(() => 50n as NativePtr)
++    const isProcessInJob = vi.fn((_process: NativePtr, _job: NativePtr | null, result: Buffer) => {
++      result.writeUInt32LE(0, 0)
++      return 1
++    })
++    const createProcessW = vi.fn(() => 1)
++    const bindings = api({ closeHandle, createJobObjectW, isProcessInJob, createProcessW })
++    expect(() => { probeCurrentTokenJobSupport(bindings, '6.1.7601') }).not.toThrow()
++    expect(isProcessInJob).toHaveBeenCalledWith(999n, null, expect.any(Buffer))
++    expect(createJobObjectW).toHaveBeenCalledOnce()
++    expect(closeHandle).toHaveBeenCalledWith(50n)
++    expect(createProcessW).not.toHaveBeenCalled()
++  })
++
++  it('fails Win7 Job probe with AssignProcessToJobObject Win32 5 inside an outer Job without creating a Job', () => {
++    const closeHandle = vi.fn(() => 1)
++    const createJobObjectW = vi.fn(() => 50n as NativePtr)
++    const isProcessInJob = vi.fn((_process: NativePtr, _job: NativePtr | null, result: Buffer) => {
++      result.writeUInt32LE(1, 0)
++      return 1
++    })
++    const createProcessW = vi.fn(() => 1)
++    const bindings = api({ closeHandle, createJobObjectW, isProcessInJob, createProcessW })
++    let failure: unknown
++    try {
++      probeCurrentTokenJobSupport(bindings, '6.1.7601')
++    } catch (error) {
++      failure = error
++    }
++    expect(failure).toBeInstanceOf(Win32Error)
++    expect((failure as Win32Error).api).toBe('AssignProcessToJobObject')
++    expect((failure as Win32Error).win32Code).toBe(5)
++    expect(createJobObjectW).not.toHaveBeenCalled()
++    expect(closeHandle).not.toHaveBeenCalled()
++    expect(createProcessW).not.toHaveBeenCalled()
++  })
++
++  it('propagates IsProcessInJob failure during the Win7 Job probe', () => {
++    const createJobObjectW = vi.fn(() => 50n as NativePtr)
++    const isProcessInJob = vi.fn(() => 0)
++    const bindings = api({ createJobObjectW, isProcessInJob, getLastError: vi.fn(() => 87) })
++    let failure: unknown
++    try {
++      probeCurrentTokenJobSupport(bindings, '6.1.7601')
++    } catch (error) {
++      failure = error
++    }
++    expect(failure).toBeInstanceOf(Win32Error)
++    expect((failure as Win32Error).api).toBe('IsProcessInJob')
++    expect((failure as Win32Error).win32Code).toBe(87)
++    expect(createJobObjectW).not.toHaveBeenCalled()
++  })
++
++  it('keeps Job creation probe on nested-Job kernels even inside an outer Job', () => {
++    const createJobObjectW = vi.fn(() => 50n as NativePtr)
++    const isProcessInJob = vi.fn(() => 1)
+     const closeHandle = vi.fn(() => 1)
+-    const bindings = api({ closeHandle })
+-    expect(() => { probeCurrentTokenJobSupport(bindings) }).not.toThrow()
+-    expect(closeHandle).toHaveBeenCalledExactlyOnceWith(50n)
++    const bindings = api({ createJobObjectW, isProcessInJob, closeHandle })
++    expect(() => { probeCurrentTokenJobSupport(bindings, '10.0.22631') }).not.toThrow()
++    expect(isProcessInJob).not.toHaveBeenCalled()
++    expect(createJobObjectW).toHaveBeenCalledOnce()
++    expect(closeHandle).toHaveBeenCalledWith(50n)
+   })
+ 
+   it('rejects invalid carrier handles before target creation', () => {

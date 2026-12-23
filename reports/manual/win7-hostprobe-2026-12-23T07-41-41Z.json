@@ -1,0 +1,683 @@
+{
+  "generatedAt": "2026-12-23T07:44:23.898Z",
+  "host": {
+    "user": "azusa",
+    "bareHost": "192.168.0.107",
+    "target": "azusa@192.168.0.107",
+    "port": 22,
+    "dest": "D:\\Code\\deepseek-harness-win7-test",
+    "connectTimeoutSec": 10
+  },
+  "installer": "D:/dsh-win7-out/deepseek-harness-win7-0.3.0-rc.4-win-x64-unsigned.exe",
+  "installerSha256": "b41466baf4d2cef97fa7d313098e8b89e12229268121c4820a748816a56c26f8",
+  "summary": {
+    "ok": true,
+    "passed": 13,
+    "total": 13
+  },
+  "stepResults": [
+    {
+      "name": "preconditions",
+      "ok": true,
+      "detail": "OS=6.1.7601 SP=1 arch=AMD64 ifeoHits=0 selfKex=0",
+      "exit": 0,
+      "resultJson": {
+        "detail": "OS=6.1.7601 SP=1 arch=AMD64 ifeoHits=0 selfKex=0",
+        "name": "preconditions",
+        "ok": true,
+        "extra": {
+          "osVersion": "6.1.7601",
+          "sp": 1,
+          "filteredIfeoOutsideInstall": [
+            "bash.exe subkey VxKex_168C0C8C38115BD6 FilterFullPath=C:\\Program Files\\Kimi Code\\resources\\windows-bash\\bin\\bash.exe (outside test install dir)",
+            "pwsh.exe subkey VxKex_3C4428120E363638 FilterFullPath=C:\\Program Files\\PowerShell\\PowerShell-7.5.2-win-x64\\pwsh.exe (outside test install dir)"
+          ],
+          "selfKex": [],
+          "ifeoHits": []
+        },
+        "time": "2026-12-23T15:42:43.6920511+08:00"
+      }
+    },
+    {
+      "name": "install",
+      "ok": true,
+      "detail": "missing=0 uninstallKey=HKEY_CURRENT_USER\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\e0f68cf3-0f6d-54ca-ae26-44167b38c760",
+      "exit": 0,
+      "resultJson": {
+        "detail": "missing=0 uninstallKey=HKEY_CURRENT_USER\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\e0f68cf3-0f6d-54ca-ae26-44167b38c760",
+        "name": "install",
+        "ok": true,
+        "extra": {
+          "regSeen": true,
+          "uninstKey": "HKEY_CURRENT_USER\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\e0f68cf3-0f6d-54ca-ae26-44167b38c760",
+          "missing": [],
+          "uninstaller": "D:\\Code\\deepseek-harness-win7-test\\app\\Uninstall DeepSeek Harness Win7.exe"
+        },
+        "time": "2026-12-23T15:42:58.4029001+08:00"
+      }
+    },
+    {
+      "name": "kit-smoke",
+      "ok": true,
+      "detail": "delegation=True emulation=True",
+      "exit": 0,
+      "resultJson": {
+        "detail": "delegation=True emulation=True",
+        "name": "kit-smoke",
+        "ok": true,
+        "extra": {
+          "run1": {
+            "pid": 5468,
+            "exitCode": 0,
+            "timedOut": false,
+            "stderr": "",
+            "stdout": "PASS kit-smoke: win7fixups semantics correct (address-wait timeout+wakeup, clocks monotonic, ProcessPrng, stack limits, HSTRING/RoInitialize, GetHostNameW, GetProcessMitigationPolicy, DuplicateHandle read-only guard, UpdateProcThreadAttribute, ProcessHandleTable class 58, PathCchSkipRoot/CombineEx, CopyFile2 flags+cancel, Pss process info, AddDllDirectory + LoadLibraryExW 0x1000 user-dir load, XState context init/locate/mask)\r\n"
+          },
+          "run2": {
+            "pid": 2156,
+            "exitCode": 0,
+            "timedOut": false,
+            "stderr": "",
+            "stdout": "PASS kit-smoke: win7fixups semantics correct (address-wait timeout+wakeup, clocks monotonic, ProcessPrng, stack limits, HSTRING/RoInitialize, GetHostNameW, GetProcessMitigationPolicy, DuplicateHandle read-only guard, UpdateProcThreadAttribute, ProcessHandleTable class 58, PathCchSkipRoot/CombineEx, CopyFile2 flags+cancel, Pss process info, AddDllDirectory + LoadLibraryExW 0x1000 user-dir load, XState context init/locate/mask)\r\n"
+          }
+        },
+        "time": "2026-12-23T15:42:59.7289045+08:00"
+      }
+    },
+    {
+      "name": "node",
+      "ok": true,
+      "detail": "node=True electronNode=True koffiDir=D:\\Code\\deepseek-harness-win7-test\\app\\resources\\app.asar.unpacked\\dsh\\node_modules\\koffi",
+      "exit": 0,
+      "resultJson": {
+        "detail": "node=True electronNode=True koffiDir=D:\\Code\\deepseek-harness-win7-test\\app\\resources\\app.asar.unpacked\\dsh\\node_modules\\koffi",
+        "name": "node",
+        "ok": true,
+        "extra": {
+          "nodeRun": {
+            "pid": 3368,
+            "exitCode": 0,
+            "timedOut": false,
+            "stderr": "",
+            "stdout": "NODE_PROBE_OK node {\"execPath\":\"D:\\\\Code\\\\deepseek-harness-win7-test\\\\app\\\\resources\\\\runtime\\\\primary-runtime\\\\dependencies\\\\node\\\\bin\\\\node.exe\",\"nodeVersion\":\"24.22.3\",\"electronVersion\":null,\"hostname\":\"azusa-PC\",\"ok\":true,\"sqlite\":true,\"koffiFfi\":\"GetCurrentProcessId via koffi=3368\",\"sharedObjectsCount\":50,\"kitModules\":[\"D:\\\\Code\\\\deepseek-harness-win7-test\\\\app\\\\resources\\\\runtime\\\\primary-runtime\\\\dependencies\\\\node\\\\bin\\\\win7fixups.dll\"],\"ucrtModules\":[],\"kitFromInstall\":true,\"ucrtFromInstall\":false,\"ucrtOutsideInstall\":[],\"ucrtFromSystem32\":false,\"isWin7\":true,\"kexModules\":[]}\r\n"
+          },
+          "electronRun": {
+            "pid": 5492,
+            "exitCode": 0,
+            "timedOut": false,
+            "stderr": "",
+            "stdout": "NODE_PROBE_OK electron-node {\"execPath\":\"D:\\\\Code\\\\deepseek-harness-win7-test\\\\app\\\\DeepSeek Harness Win7.exe\",\"nodeVersion\":\"24.22.3\",\"electronVersion\":\"44.11.5\",\"hostname\":\"azusa-PC\",\"ok\":true,\"sqlite\":true,\"koffiFfi\":\"GetCurrentProcessId via koffi=5492\",\"sharedObjectsCount\":47,\"kitModules\":[\"D:\\\\Code\\\\deepseek-harness-win7-test\\\\app\\\\win7fixups.dll\"],\"ucrtModules\":[],\"kitFromInstall\":true,\"ucrtFromInstall\":false,\"ucrtOutsideInstall\":[],\"ucrtFromSystem32\":false,\"isWin7\":true,\"kexModules\":[]}\r\n"
+          },
+          "node": {
+            "execPath": "D:\\Code\\deepseek-harness-win7-test\\app\\resources\\runtime\\primary-runtime\\dependencies\\node\\bin\\node.exe",
+            "nodeVersion": "24.22.3",
+            "electronVersion": null,
+            "hostname": "azusa-PC",
+            "ok": true,
+            "sqlite": true,
+            "koffiFfi": "GetCurrentProcessId via koffi=3368",
+            "sharedObjectsCount": 50,
+            "kitModules": [
+              "D:\\Code\\deepseek-harness-win7-test\\app\\resources\\runtime\\primary-runtime\\dependencies\\node\\bin\\win7fixups.dll"
+            ],
+            "ucrtModules": [],
+            "kitFromInstall": true,
+            "ucrtFromInstall": false,
+            "ucrtOutsideInstall": [],
+            "ucrtFromSystem32": false,
+            "isWin7": true,
+            "kexModules": []
+          },
+          "electron": {
+            "execPath": "D:\\Code\\deepseek-harness-win7-test\\app\\DeepSeek Harness Win7.exe",
+            "nodeVersion": "24.22.3",
+            "electronVersion": "44.11.5",
+            "hostname": "azusa-PC",
+            "ok": true,
+            "sqlite": true,
+            "koffiFfi": "GetCurrentProcessId via koffi=5492",
+            "sharedObjectsCount": 47,
+            "kitModules": [
+              "D:\\Code\\deepseek-harness-win7-test\\app\\win7fixups.dll"
+            ],
+            "ucrtModules": [],
+            "kitFromInstall": true,
+            "ucrtFromInstall": false,
+            "ucrtOutsideInstall": [],
+            "ucrtFromSystem32": false,
+            "isWin7": true,
+            "kexModules": []
+          }
+        },
+        "time": "2026-12-23T15:43:01.0237088+08:00"
+      }
+    },
+    {
+      "name": "python",
+      "ok": true,
+      "detail": "exit=0 ucrtFromInstall=True kitLoaded=True",
+      "exit": 0,
+      "resultJson": {
+        "detail": "exit=0 ucrtFromInstall=True kitLoaded=True",
+        "name": "python",
+        "ok": true,
+        "extra": {
+          "stderr": "",
+          "py": {
+            "pythonVersion": "3.12.14",
+            "executable": "D:\\Code\\deepseek-harness-win7-test\\app\\resources\\runtime\\primary-runtime\\dependencies\\python\\python.exe",
+            "executableInInstall": true,
+            "getppid": 5004,
+            "relpath": "..\\b",
+            "copyfile": "ok",
+            "dllDirectories": "lifo-remove-restore-ok",
+            "sslVersion": "OpenSSL 3.5.8 25 Aug 2026",
+            "numpy": "2.3.5",
+            "pandas": "3.0.1",
+            "officeFixture": "D:\\Code\\deepseek-harness-win7-test\\in\\sample.docx"
+          },
+          "ucrt": {
+            "bad": [],
+            "all": [
+              "D:\\Code\\deepseek-harness-win7-test\\app\\resources\\runtime\\primary-runtime\\dependencies\\python\\ucrtbase.DLL"
+            ],
+            "count": 1
+          },
+          "kitModules": [
+            "D:\\Code\\deepseek-harness-win7-test\\app\\resources\\runtime\\primary-runtime\\dependencies\\python\\win7fixups.DLL"
+          ],
+          "stdout": "PY_WIN7_PROBE_OK {\"pythonVersion\": \"3.12.14\", \"executable\": \"D:\\\\Code\\\\deepseek-harness-win7-test\\\\app\\\\resources\\\\runtime\\\\primary-runtime\\\\dependencies\\\\python\\\\python.exe\", \"executableInInstall\": true, \"getppid\": 5004, \"relpath\": \"..\\\\b\", \"copyfile\": \"ok\", \"dllDirectories\": \"lifo-remove-restore-ok\", \"sslVersion\": \"OpenSSL 3.5.8 25 Aug 2026\", \"numpy\": \"2.3.5\", \"pandas\": \"3.0.1\", \"officeFixture\": \"D:\\\\Code\\\\deepseek-harness-win7-test\\\\in\\\\sample.docx\"}\r\n"
+        },
+        "time": "2026-12-23T15:43:07.0141287+08:00"
+      }
+    },
+    {
+      "name": "pwsh",
+      "ok": true,
+      "detail": "exit=0 pwshOk=True",
+      "exit": 0,
+      "resultJson": {
+        "detail": "exit=0 pwshOk=True",
+        "name": "pwsh",
+        "ok": true,
+        "extra": {
+          "run": {
+            "pid": 3236,
+            "exitCode": 0,
+            "timedOut": false,
+            "stderr": "",
+            "stdout": "PWSH_PROBE_OK 7.2.24\r\n"
+          },
+          "pwsh": {
+            "kexModules": [],
+            "ok": true,
+            "version": "7.2.24",
+            "json": "{\"text\":\"utf8-ok\",\"a\":1}",
+            "ucrt": [
+              "D:\\Code\\deepseek-harness-win7-test\\app\\resources\\runtime\\pwsh\\ucrtbase.DLL"
+            ],
+            "pid": 3236
+          }
+        },
+        "time": "2026-12-23T15:43:08.4649335+08:00"
+      }
+    },
+    {
+      "name": "posix",
+      "ok": true,
+      "detail": "bash=True ver=5.3.20(1)-release git=True",
+      "exit": 0,
+      "resultJson": {
+        "detail": "bash=True ver=5.3.20(1)-release git=True",
+        "name": "posix",
+        "ok": true,
+        "extra": {
+          "bashRun": {
+            "pid": 4132,
+            "exitCode": 0,
+            "timedOut": false,
+            "stderr": "",
+            "stdout": ""
+          },
+          "awk": "42",
+          "gitCommit": {
+            "pid": 4400,
+            "exitCode": 0,
+            "timedOut": false,
+            "stderr": "",
+            "stdout": "[master (root-commit) fc60482] init\r\n 1 file changed, 1 insertion(+)\r\n create mode 100644 a.txt\r\n"
+          },
+          "gitInit": {
+            "pid": 5500,
+            "exitCode": 0,
+            "timedOut": false,
+            "stderr": "hint: Using 'master' as the name for the initial branch. This default branch name\r\nhint: will change to \"main\" in Git 3.0. To configure the initial branch name\r\nhint: to use in all of your new repositories, which will suppress this warning,\r\nhint: call:\r\nhint:\r\nhint: \tgit config --global init.defaultBranch <name>\r\nhint:\r\nhint: Names commonly chosen instead of 'master' are 'main', 'trunk' and\r\nhint: 'development'. The just-created branch can be renamed via this command:\r\nhint:\r\nhint: \tgit branch -m <name>\r\nhint:\r\nhint: Disable this message with \"git config set advice.defaultBranchName false\"\r\n",
+            "stdout": "Initialized empty Git repository in D:/Code/deepseek-harness-win7-test/git-repo/.git/\r\n"
+          },
+          "sed": "ALPHA",
+          "gitLog": "fc60482 init\r\n",
+          "pipe": "alpha beta"
+        },
+        "time": "2026-12-23T15:43:09.8221380+08:00"
+      }
+    },
+    {
+      "name": "office",
+      "ok": true,
+      "detail": "capabilitiesExit=0 convertExit=0 pdfBytes=32906",
+      "exit": 0,
+      "resultJson": {
+        "detail": "capabilitiesExit=0 convertExit=0 pdfBytes=32906",
+        "name": "office",
+        "ok": true,
+        "extra": {
+          "cli": "D:\\Code\\deepseek-harness-win7-test\\app\\resources\\app.asar.unpacked\\dsh\\node_modules\\@deepseek-ai\\libreoffice-kit\\lib\\cli.js",
+          "conv": {
+            "pid": 3708,
+            "exitCode": 0,
+            "timedOut": false,
+            "stderr": "",
+            "stdout": "{\"backend\":\"native\",\"missingFonts\":[\"Courier\"],\"pageCount\":1,\"outputPath\":\"D:\\\\Code\\\\deepseek-harness-win7-test\\\\out\\\\sample.pdf\"}\r\n"
+          },
+          "cap": {
+            "pid": 5072,
+            "exitCode": 0,
+            "timedOut": false,
+            "stderr": "",
+            "stdout": "{\"runtime\":{\"version\":\"0.2.5\",\"backend\":\"native\",\"nativePreview\":true,\"cliPath\":\"D:\\\\Code\\\\deepseek-harness-win7-test\\\\app\\\\resources\\\\app.asar.unpacked\\\\dsh\\\\node_modules\\\\@deepseek-ai\\\\libreoffice-kit\\\\lib\\\\cli.js\",\"nodeApiPath\":\"D:\\\\Code\\\\deepseek-harness-win7-test\\\\app\\\\resources\\\\app.asar.unpacked\\\\dsh\\\\node_modules\\\\@deepseek-ai\\\\libreoffice-kit\\\\lib\\\\index.js\"},\"conversions\":[{\"inputs\":[\"doc\",\"docx\",\"odt\"],\"outputs\":[\"pdf\",\"docx\",\"odt\",\"txt\"]},{\"inputs\":[\"xls\",\"xlsx\",\"ods\"],\"outputs\":[\"pdf\",\"xlsx\",\"ods\",\"csv\"]},{\"inputs\":[\"ppt\",\"pptx\",\"odp\"],\"outputs\":[\"pdf\",\"pptx\",\"odp\"]}],\"imageRendering\":{\"inputs\":[\"doc\",\"docx\",\"odt\",\"xls\",\"xlsx\",\"ods\",\"ppt\",\"pptx\",\"odp\",\"pdf\"],\"output\":\"png\",\"officeBackend\":\"libreoffice\",\"pdfBackend\":\"pdfium\",\"pages\":\"one-based physical pages or slides; all by default\",\"worksheets\":\"exact sheet plus optional A1 range; all visible data areas by default\",\"maxPages\":100,\"maxPixels\":16777216,\"maxDimension\":8192},\"csv\":{\"sheet\":\"exact name; required when the input has multiple worksheets\",\"encoding\":\"UTF-8\",\"delimiter\":\",\"},\"recalculation\":{\"inputs\":[\"xls\",\"xlsx\",\"ods\"],\"outputs\":[\"xlsx\",\"ods\"],\"preservesFormulas\":true},\"options\":{\"limits\":[\"timeout-ms\",\"max-input-bytes\",\"max-output-bytes\",\"max-image-resolution\",\"max-archive-entries\",\"max-uncompressed-bytes\",\"max-font-files\",\"max-font-file-bytes\",\"max-loaded-font-bytes\"],\"fonts\":[\"font-directory\",\"initial-font-family\",\"font-fallbacks\"]}}\r\n"
+          }
+        },
+        "time": "2026-12-23T15:43:11.6317441+08:00"
+      }
+    },
+    {
+      "name": "terminal",
+      "ok": true,
+      "detail": "exit=0 termOk=True",
+      "exit": 0,
+      "resultJson": {
+        "detail": "exit=0 termOk=True",
+        "name": "terminal",
+        "ok": true,
+        "extra": {
+          "run": {
+            "pid": 1928,
+            "exitCode": 0,
+            "timedOut": false,
+            "stderr": "",
+            "stdout": "TERM_PROBE_OK {\"ok\":true,\"pid\":6032,\"ctor\":\"PipeTerminalSession\",\"hasTerminals\":true,\"sawExpectedOutput\":true,\"outputSample\":\"PIPE_MARK_42\\n\",\"outcome\":{\"exitCode\":1,\"signal\":null},\"runningAfterTerminate\":false}\r\n"
+          },
+          "terminal": {
+            "ok": true,
+            "pid": 6032,
+            "ctor": "PipeTerminalSession",
+            "hasTerminals": true,
+            "sawExpectedOutput": true,
+            "outputSample": "PIPE_MARK_42\n",
+            "outcome": {
+              "exitCode": 1,
+              "signal": null
+            },
+            "runningAfterTerminate": false
+          }
+        },
+        "time": "2026-12-23T15:43:19.4629701+08:00"
+      }
+    },
+    {
+      "name": "cli",
+      "ok": true,
+      "detail": "versionExit=0 webHelpExit=0 flagsFound=True",
+      "exit": 0,
+      "resultJson": {
+        "detail": "versionExit=0 webHelpExit=0 flagsFound=True",
+        "name": "cli",
+        "ok": true,
+        "extra": {
+          "versionOut": "0.3.0-rc.4\r\n",
+          "versionErr": "",
+          "dshCmd": "D:\\Code\\deepseek-harness-win7-test\\app\\dsh.cmd",
+          "webHelpErr": "",
+          "webHelpOut": "Usage: dsh --profile web [options]\r\n\r\nServe the DeepSeek Harness browser UI.\r\n\r\nOptions:\r\n  --host <host>                  bind address: one concrete IPv4 or IPv6 literal\r\n                                 of a local interface; wildcard addresses are\r\n                                 rejected\r\n  --no-open                      do not open the Web UI in the default browser\r\n  --port <port>                  listen port; pass 0 to let the OS pick a free\r\n                                 one\r\n  --public-url <url>             advertise this HTTP(S) root in the printed,\r\n                                 opened, runtime-context, and DSH_WEB_URL forms;\r\n                                 grants no trust\r\n  --trusted-host <authority...>  extra authority the /api browser-trust fence\r\n                                 accepts (host or host:port; repeatable)\r\n  --tls-cert <file>              PEM server certificate chain; requires\r\n                                 --tls-key\r\n  --tls-key <file>               unencrypted PEM private key; requires\r\n                                 --tls-cert\r\n  -h, --help                     show this help\r\n\r\nExamples:\r\n  dsh --profile web                          serve on the composed host and port\r\n  dsh --profile web --no-open                serve without opening a browser\r\n  dsh --profile web --port 8080              serve on another port\r\n  dsh --profile web --host 10.0.0.7          bind one local interface address\r\n  dsh --profile web --public-url https://app.example/ui/ --trusted-host app.example\r\n                                             advertise a prefix-stripping HTTPS proxy entry and admit its authority\r\n  dsh --profile web --tls-cert ./server-chain.pem --tls-key ./server-key.pem\r\n                                             serve HTTPS with an existing certificate and key\r\n\r\n"
+        },
+        "time": "2026-12-23T15:43:22.8793815+08:00"
+      }
+    },
+    {
+      "name": "web",
+      "ok": true,
+      "detail": "http=200 htmlOk=True urlSeen=http://127.0.0.1:50525/?token=rxAG5g14CsFEfcewujtubup5U4cZWt7iRgHxxmG1N6Q",
+      "exit": 0,
+      "resultJson": {
+        "detail": "http=200 htmlOk=True urlSeen=http://127.0.0.1:50525/?token=rxAG5g14CsFEfcewujtubup5U4cZWt7iRgHxxmG1N6Q",
+        "name": "web",
+        "ok": true,
+        "extra": {
+          "htmlSnippet": "<!doctype html>\n<html lang=\"en\">\n  <head><base href=\"./\"><style>:root{color-scheme:light}body{background-color:#fff;--dsh-boot-bg:#fff}@media(prefers-color-scheme:dark){:root{color-scheme:dark}body{background-color:#151517;--dsh-boot-bg:#15",
+          "pids": [
+            4008,
+            3192
+          ],
+          "stderr": "",
+          "httpErr": "WebException status=ConnectFailure msg=Unable to connect to the remote server",
+          "url": "http://127.0.0.1:50525/?token=rxAG5g14CsFEfcewujtubup5U4cZWt7iRgHxxmG1N6Q",
+          "stdout": "dsh web: http://127.0.0.1:50525/?token=rxAG5g14CsFEfcewujtubup5U4cZWt7iRgHxxmG1N6Q\r\n"
+        },
+        "time": "2026-12-23T15:43:30.5546070+08:00"
+      }
+    },
+    {
+      "name": "gui",
+      "ok": true,
+      "detail": "mainAlive=True maxRenderers=2 visibleWindows=1 kitOk=True ucrtOk=True",
+      "exit": 0,
+      "resultJson": {
+        "detail": "mainAlive=True maxRenderers=2 visibleWindows=1 kitOk=True ucrtOk=True",
+        "name": "gui",
+        "ok": true,
+        "extra": {
+          "runExit": 0,
+          "result": {
+            "detail": "mainAlive=True maxRenderers=2 visibleWindows=1 kitOk=True ucrtOk=True",
+            "ok": true,
+            "extra": {
+              "maxRenderers": 2,
+              "windows": [
+                "Chrome_WidgetWin_1|DeepSeek Harness|2163144"
+              ],
+              "mainAliveAtEnd": true,
+              "screenshots": [
+                "D:\\Code\\deepseek-harness-win7-test\\out\\gui-shot-1.png",
+                "D:\\Code\\deepseek-harness-win7-test\\out\\gui-shot-2.png"
+              ],
+              "samples": [
+                {
+                  "visibleWins": 0,
+                  "gpu": 1,
+                  "renderers": 1,
+                  "t": 0,
+                  "procs": 5,
+                  "responding": true
+                },
+                {
+                  "visibleWins": 0,
+                  "gpu": 1,
+                  "renderers": 1,
+                  "t": 2,
+                  "procs": 5,
+                  "responding": true
+                },
+                {
+                  "visibleWins": 1,
+                  "gpu": 1,
+                  "renderers": 2,
+                  "t": 4,
+                  "procs": 6,
+                  "responding": true
+                },
+                {
+                  "visibleWins": 1,
+                  "gpu": 1,
+                  "renderers": 2,
+                  "t": 6,
+                  "procs": 6,
+                  "responding": true
+                },
+                {
+                  "visibleWins": 1,
+                  "gpu": 1,
+                  "renderers": 2,
+                  "t": 8,
+                  "procs": 6,
+                  "responding": true
+                },
+                {
+                  "visibleWins": 1,
+                  "gpu": 1,
+                  "renderers": 2,
+                  "t": 10,
+                  "procs": 6,
+                  "responding": true
+                },
+                {
+                  "visibleWins": 1,
+                  "gpu": 1,
+                  "renderers": 2,
+                  "t": 12,
+                  "procs": 6,
+                  "responding": true
+                },
+                {
+                  "visibleWins": 1,
+                  "gpu": 1,
+                  "renderers": 2,
+                  "t": 14,
+                  "procs": 6,
+                  "responding": true
+                },
+                {
+                  "visibleWins": 1,
+                  "gpu": 1,
+                  "renderers": 2,
+                  "t": 16,
+                  "procs": 6,
+                  "responding": true
+                },
+                {
+                  "visibleWins": 1,
+                  "gpu": 1,
+                  "renderers": 2,
+                  "t": 18,
+                  "procs": 6,
+                  "responding": true
+                },
+                {
+                  "visibleWins": 1,
+                  "gpu": 1,
+                  "renderers": 2,
+                  "t": 20,
+                  "procs": 6,
+                  "responding": true
+                },
+                {
+                  "visibleWins": 1,
+                  "gpu": 1,
+                  "renderers": 2,
+                  "t": 22,
+                  "procs": 6,
+                  "responding": true
+                },
+                {
+                  "visibleWins": 1,
+                  "gpu": 1,
+                  "renderers": 2,
+                  "t": 24,
+                  "procs": 6,
+                  "responding": true
+                },
+                {
+                  "visibleWins": 1,
+                  "gpu": 1,
+                  "renderers": 2,
+                  "t": 26,
+                  "procs": 6,
+                  "responding": true
+                },
+                {
+                  "visibleWins": 1,
+                  "gpu": 1,
+                  "renderers": 2,
+                  "t": 28,
+                  "procs": 6,
+                  "responding": true
+                },
+                {
+                  "visibleWins": 1,
+                  "gpu": 1,
+                  "renderers": 2,
+                  "t": 30,
+                  "procs": 6,
+                  "responding": true
+                },
+                {
+                  "visibleWins": 1,
+                  "gpu": 1,
+                  "renderers": 2,
+                  "t": 32,
+                  "procs": 6,
+                  "responding": true
+                },
+                {
+                  "visibleWins": 1,
+                  "gpu": 1,
+                  "renderers": 2,
+                  "t": 34,
+                  "procs": 6,
+                  "responding": true
+                },
+                {
+                  "visibleWins": 1,
+                  "gpu": 1,
+                  "renderers": 2,
+                  "t": 36,
+                  "procs": 6,
+                  "responding": true
+                },
+                {
+                  "visibleWins": 1,
+                  "gpu": 1,
+                  "renderers": 2,
+                  "t": 38,
+                  "procs": 6,
+                  "responding": true
+                }
+              ],
+              "stderrTail": "[3688:1223/154332.208:ERROR:net\\dns\\dns_config_service_win.cc:528] DNS registry watch failed to start.\r\nError occurred in handler for 'dsh-desktop:mandatory-status': Error: No handler registered for 'dsh-desktop:mandatory-status'\r\n    at Session.<anonymous> (node:electron/js2c/browser_init:1:119221)\r\n    at Session.emit (node:events:514:28)\r\n",
+              "kitModule": "D:\\Code\\deepseek-harness-win7-test\\app\\win7fixups.dll",
+              "processCountAtEnd": 6,
+              "mainPid": 3688,
+              "ucrt": {
+                "bad": [],
+                "all": [],
+                "count": 0
+              },
+              "stdoutTail": "\r\ndsh web: http://127.0.0.1:50529/?token=DG4FpGY9SQ9rXEyRsuP2H1-HKczq3qZvB-PcQrVZxhw\r\n",
+              "kexModules": [],
+              "stderrHighlights": [
+                "[3688:1223/154332.208:ERROR:net\\dns\\dns_config_service_win.cc:528] DNS registry watch failed to start.",
+                "Error occurred in handler for 'dsh-desktop:mandatory-status': Error: No handler registered for 'dsh-desktop:mandatory-status'"
+              ]
+            }
+          },
+          "createExit": 0
+        },
+        "time": "2026-12-23T15:44:17.0858084+08:00"
+      }
+    },
+    {
+      "name": "uninstall",
+      "ok": true,
+      "detail": "uninstallExit=0 mainExeGone=True regLeft=0 protocolKeyLeft=False targetDirLeft=False",
+      "exit": 0,
+      "resultJson": {
+        "detail": "uninstallExit=0 mainExeGone=True regLeft=0 protocolKeyLeft=False targetDirLeft=False",
+        "name": "uninstall",
+        "ok": true,
+        "extra": {
+          "exeGone": true,
+          "targetDirLeft": false,
+          "regLeft": [],
+          "uninstallExit": 0,
+          "protocolKeyLeft": false
+        },
+        "time": "2026-12-23T15:44:23.1854287+08:00"
+      }
+    }
+  ],
+  "sections": [
+    {
+      "name": "push",
+      "ok": true,
+      "elapsedMs": 0,
+      "text": "Uploaded kit, scripts and installer to D:\\Code\\deepseek-harness-win7-test"
+    },
+    {
+      "name": "preconditions",
+      "ok": true,
+      "elapsedMs": 737,
+      "text": "verdict: PASS — OS=6.1.7601 SP=1 arch=AMD64 ifeoHits=0 selfKex=0\nssh exit=0 signal=none spawnError=none\nremote JSON: {\n  \"osVersion\": \"6.1.7601\",\n  \"sp\": 1,\n  \"filteredIfeoOutsideInstall\": [\n    \"bash.exe subkey VxKex_168C0C8C38115BD6 FilterFullPath=C:\\\\Program Files\\\\Kimi Code\\\\resources\\\\windows-bash\\\\bin\\\\bash.exe (outside test install dir)\",\n    \"pwsh.exe subkey VxKex_3C4428120E363638 FilterFullPath=C:\\\\Program Files\\\\PowerShell\\\\PowerShell-7.5.2-win-x64\\\\pwsh.exe (outside test install dir)\"\n  ],\n  \"selfKex\": [],\n  \"ifeoHits\": []\n}\n--- stdout ---\n﻿DSH_STEP_RESULT preconditions PASS OS=6.1.7601 SP=1 arch=AMD64 ifeoHits=0 selfKex=0\r\n\n--- stderr ---\n** WARNING: connection is not using a post-quantum key exchange algorithm.\r\n** This session may be vulnerable to \"store now, decrypt later\" attacks.\r\n** The server may need to be upgraded. See https://openssh.com/pq.html\r\n"
+    },
+    {
+      "name": "install",
+      "ok": true,
+      "elapsedMs": 14288,
+      "text": "verdict: PASS — missing=0 uninstallKey=HKEY_CURRENT_USER\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\e0f68cf3-0f6d-54ca-ae26-44167b38c760\nssh exit=0 signal=none spawnError=none\nremote JSON: {\n  \"regSeen\": true,\n  \"uninstKey\": \"HKEY_CURRENT_USER\\\\Software\\\\Microsoft\\\\Windows\\\\CurrentVersion\\\\Uninstall\\\\e0f68cf3-0f6d-54ca-ae26-44167b38c760\",\n  \"missing\": [],\n  \"uninstaller\": \"D:\\\\Code\\\\deepseek-harness-win7-test\\\\app\\\\Uninstall DeepSeek Harness Win7.exe\"\n}\n--- stdout ---\n﻿DSH_STEP_RESULT install PASS missing=0 uninstallKey=HKEY_CURRENT_USER\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\e0f68cf3-0f6d-54ca-ae26-44167b38c760\r\n\n--- stderr ---\n** WARNING: connection is not using a post-quantum key exchange algorithm.\r\n** This session may be vulnerable to \"store now, decrypt later\" attacks.\r\n** The server may need to be upgraded. See https://openssh.com/pq.html\r\n"
+    },
+    {
+      "name": "kit-smoke",
+      "ok": true,
+      "elapsedMs": 890,
+      "text": "verdict: PASS — delegation=True emulation=True\nssh exit=0 signal=none spawnError=none\nremote JSON: {\n  \"run1\": {\n    \"pid\": 5468,\n    \"exitCode\": 0,\n    \"timedOut\": false,\n    \"stderr\": \"\",\n    \"stdout\": \"PASS kit-smoke: win7fixups semantics correct (address-wait timeout+wakeup, clocks monotonic, ProcessPrng, stack limits, HSTRING/RoInitialize, GetHostNameW, GetProcessMitigationPolicy, DuplicateHandle read-only guard, UpdateProcThreadAttribute, ProcessHandleTable class 58, PathCchSkipRoot/CombineEx, CopyFile2 flags+cancel, Pss process info, AddDllDirectory + LoadLibraryExW 0x1000 user-dir load, XState context init/locate/mask)\\r\\n\"\n  },\n  \"run2\": {\n    \"pid\": 2156,\n    \"exitCode\": 0,\n    \"timedOut\": false,\n    \"stderr\": \"\",\n    \"stdout\": \"PASS kit-smoke: win7fixups semantics correct (address-wait timeout+wakeup, clocks monotonic, ProcessPrng, stack limits, HSTRING/RoInitialize, GetHostNameW, GetProcessMitigationPolicy, DuplicateHandle read-only guard, UpdateProcThreadAttribute, ProcessHandleTable class 58, PathCchSkipRoot/CombineEx, CopyFile2 flags+cancel, Pss process info, AddDllDirectory + LoadLibraryExW 0x1000 user-dir load, XState context init/locate/mask)\\r\\n\"\n  }\n}\n--- stdout ---\n﻿DSH_STEP_RESULT kit-smoke PASS delegation=True emulation=True\r\n\n--- stderr ---\n** WARNING: connection is not using a post-quantum key exchange algorithm.\r\n** This session may be vulnerable to \"store now, decrypt later\" attacks.\r\n** The server may need to be upgraded. See https://openssh.com/pq.html\r\n"
+    },
+    {
+      "name": "node",
+      "ok": true,
+      "elapsedMs": 885,
+      "text": "verdict: PASS — node=True electronNode=True koffiDir=D:\\Code\\deepseek-harness-win7-test\\app\\resources\\app.asar.unpacked\\dsh\\node_modules\\koffi\nssh exit=0 signal=none spawnError=none\nremote JSON: {\n  \"nodeRun\": {\n    \"pid\": 3368,\n    \"exitCode\": 0,\n    \"timedOut\": false,\n    \"stderr\": \"\",\n    \"stdout\": \"NODE_PROBE_OK node {\\\"execPath\\\":\\\"D:\\\\\\\\Code\\\\\\\\deepseek-harness-win7-test\\\\\\\\app\\\\\\\\resources\\\\\\\\runtime\\\\\\\\primary-runtime\\\\\\\\dependencies\\\\\\\\node\\\\\\\\bin\\\\\\\\node.exe\\\",\\\"nodeVersion\\\":\\\"24.22.3\\\",\\\"electronVersion\\\":null,\\\"hostname\\\":\\\"azusa-PC\\\",\\\"ok\\\":true,\\\"sqlite\\\":true,\\\"koffiFfi\\\":\\\"GetCurrentProcessId via koffi=3368\\\",\\\"sharedObjectsCount\\\":50,\\\"kitModules\\\":[\\\"D:\\\\\\\\Code\\\\\\\\deepseek-harness-win7-test\\\\\\\\app\\\\\\\\resources\\\\\\\\runtime\\\\\\\\primary-runtime\\\\\\\\dependencies\\\\\\\\node\\\\\\\\bin\\\\\\\\win7fixups.dll\\\"],\\\"ucrtModules\\\":[],\\\"kitFromInstall\\\":true,\\\"ucrtFromInstall\\\":false,\\\"ucrtOutsideInstall\\\":[],\\\"ucrtFromSystem32\\\":false,\\\"isWin7\\\":true,\\\"kexModules\\\":[]}\\r\\n\"\n  },\n  \"electronRun\": {\n    \"pid\": 5492,\n    \"exitCode\": 0,\n    \"timedOut\": false,\n    \"stderr\": \"\",\n    \"stdout\": \"NODE_PROBE_OK electron-node {\\\"execPath\\\":\\\"D:\\\\\\\\Code\\\\\\\\deepseek-harness-win7-test\\\\\\\\app\\\\\\\\DeepSeek Harness Win7.exe\\\",\\\"nodeVersion\\\":\\\"24.22.3\\\",\\\"electronVersion\\\":\\\"44.11.5\\\",\\\"hostname\\\":\\\"azusa-PC\\\",\\\"ok\\\":true,\\\"sqlite\\\":true,\\\"koffiFfi\\\":\\\"GetCurrentProcessId via koffi=5492\\\",\\\"sharedObjectsCount\\\":47,\\\"kitModules\\\":[\\\"D:\\\\\\\\Code\\\\\\\\deepseek-harness-win7-test\\\\\\\\app\\\\\\\\win7fixups.dll\\\"],\\\"ucrtModules\\\":[],\\\"kitFromInstall\\\":true,\\\"ucrtFromInstall\\\":false,\\\"ucrtOutsideInstall\\\":[],\\\"ucrtFromSystem32\\\":false,\\\"isWin7\\\":true,\\\"kexModules\\\":[]}\\r\\n\"\n  },\n  \"node\": {\n    \"execPath\": \"D:\\\\Code\\\\deepseek-harness-win7-test\\\\app\\\\resources\\\\runtime\\\\primary-runtime\\\\dependencies\\\\node\\\\bin\\\\node.exe\",\n    \"nodeVersion\": \"24.22.3\",\n    \"electronVersion\": null,\n    \"hostname\": \"azusa-PC\",\n    \"ok\": true,\n    \"sqlite\": true,\n    \"koffiFfi\": \"GetCurrentProcessId via koffi=3368\",\n    \"sharedObjectsCount\": 50,\n    \"kitModules\": [\n      \"D:\\\\Code\\\\deepseek-harness-win7-test\\\\app\\\\resources\\\\runtime\\\\primary-runtime\\\\dependencies\\\\node\\\\bin\\\\win7fixups.dll\"\n    ],\n    \"ucrtModules\": [],\n    \"kitFromInstall\": true,\n    \"ucrtFromInstall\": false,\n    \"ucrtOutsideInstall\": [],\n    \"ucrtFromSystem32\": false,\n    \"isWin7\": true,\n    \"kexModules\": []\n  },\n  \"electron\": {\n    \"execPath\": \"D:\\\\Code\\\\deepseek-harness-win7-test\\\\app\\\\DeepSeek Harness Win7.exe\",\n    \"nodeVersion\": \"24.22.3\",\n    \"electronVersion\": \"44.11.5\",\n    \"hostname\": \"azusa-PC\",\n    \"ok\": true,\n    \"sqlite\": true,\n    \"koffiFfi\": \"GetCurrentProcessId via koffi=5492\",\n    \"sharedObjectsCount\": 47,\n    \"kitModules\": [\n      \"D:\\\\Code\\\\deepseek-harness-win7-test\\\\app\\\\win7fixups.dll\"\n    ],\n    \"ucrtModules\": [],\n    \"kitFromInstall\": true,\n    \"ucrtFromInstall\": false,\n    \"ucrtOutsideInstall\": [],\n    \"ucrtFromSystem32\": false,\n    \"isWin7\": true,\n    \"kexModules\": []\n  }\n}\n--- stdout ---\n﻿DSH_STEP_RESULT node PASS node=True electronNode=True koffiDir=D:\\Code\\deepseek-harness-win7-test\\app\\resources\\app.asar.unpacked\\dsh\\node_modules\\koffi\r\n\n--- stderr ---\n** WARNING: connection is not using a post-quantum key exchange algorithm.\r\n** This session may be vulnerable to \"store now, decrypt later\" attacks.\r\n** The server may need to be upgraded. See https://openssh.com/pq.html\r\n"
+    },
+    {
+      "name": "python",
+      "ok": true,
+      "elapsedMs": 5566,
+      "text": "verdict: PASS — exit=0 ucrtFromInstall=True kitLoaded=True\nssh exit=0 signal=none spawnError=none\nremote JSON: {\n  \"stderr\": \"\",\n  \"py\": {\n    \"pythonVersion\": \"3.12.14\",\n    \"executable\": \"D:\\\\Code\\\\deepseek-harness-win7-test\\\\app\\\\resources\\\\runtime\\\\primary-runtime\\\\dependencies\\\\python\\\\python.exe\",\n    \"executableInInstall\": true,\n    \"getppid\": 5004,\n    \"relpath\": \"..\\\\b\",\n    \"copyfile\": \"ok\",\n    \"dllDirectories\": \"lifo-remove-restore-ok\",\n    \"sslVersion\": \"OpenSSL 3.5.8 25 Aug 2026\",\n    \"numpy\": \"2.3.5\",\n    \"pandas\": \"3.0.1\",\n    \"officeFixture\": \"D:\\\\Code\\\\deepseek-harness-win7-test\\\\in\\\\sample.docx\"\n  },\n  \"ucrt\": {\n    \"bad\": [],\n    \"all\": [\n      \"D:\\\\Code\\\\deepseek-harness-win7-test\\\\app\\\\resources\\\\runtime\\\\primary-runtime\\\\dependencies\\\\python\\\\ucrtbase.DLL\"\n    ],\n    \"count\": 1\n  },\n  \"kitModules\": [\n    \"D:\\\\Code\\\\deepseek-harness-win7-test\\\\app\\\\resources\\\\runtime\\\\primary-runtime\\\\dependencies\\\\python\\\\win7fixups.DLL\"\n  ],\n  \"stdout\": \"PY_WIN7_PROBE_OK {\\\"pythonVersion\\\": \\\"3.12.14\\\", \\\"executable\\\": \\\"D:\\\\\\\\Code\\\\\\\\deepseek-harness-win7-test\\\\\\\\app\\\\\\\\resources\\\\\\\\runtime\\\\\\\\primary-runtime\\\\\\\\dependencies\\\\\\\\python\\\\\\\\python.exe\\\", \\\"executableInInstall\\\": true, \\\"getppid\\\": 5004, \\\"relpath\\\": \\\"..\\\\\\\\b\\\", \\\"copyfile\\\": \\\"ok\\\", \\\"dllDirectories\\\": \\\"lifo-remove-restore-ok\\\", \\\"sslVersion\\\": \\\"OpenSSL 3.5.8 25 Aug 2026\\\", \\\"numpy\\\": \\\"2.3.5\\\", \\\"pandas\\\": \\\"3.0.1\\\", \\\"officeFixture\\\": \\\"D:\\\\\\\\Code\\\\\\\\deepseek-harness-win7-test\\\\\\\\in\\\\\\\\sample.docx\\\"}\\r\\n\"\n}\n--- stdout ---\n﻿DSH_STEP_RESULT python PASS exit=0 ucrtFromInstall=True kitLoaded=True\r\n\n--- stderr ---\n** WARNING: connection is not using a post-quantum key exchange algorithm.\r\n** This session may be vulnerable to \"store now, decrypt later\" attacks.\r\n** The server may need to be upgraded. See https://openssh.com/pq.html\r\n"
+    },
+    {
+      "name": "pwsh",
+      "ok": true,
+      "elapsedMs": 1009,
+      "text": "verdict: PASS — exit=0 pwshOk=True\nssh exit=0 signal=none spawnError=none\nremote JSON: {\n  \"run\": {\n    \"pid\": 3236,\n    \"exitCode\": 0,\n    \"timedOut\": false,\n    \"stderr\": \"\",\n    \"stdout\": \"PWSH_PROBE_OK 7.2.24\\r\\n\"\n  },\n  \"pwsh\": {\n    \"kexModules\": [],\n    \"ok\": true,\n    \"version\": \"7.2.24\",\n    \"json\": \"{\\\"text\\\":\\\"utf8-ok\\\",\\\"a\\\":1}\",\n    \"ucrt\": [\n      \"D:\\\\Code\\\\deepseek-harness-win7-test\\\\app\\\\resources\\\\runtime\\\\pwsh\\\\ucrtbase.DLL\"\n    ],\n    \"pid\": 3236\n  }\n}\n--- stdout ---\n﻿DSH_STEP_RESULT pwsh PASS exit=0 pwshOk=True\r\n\n--- stderr ---\n** WARNING: connection is not using a post-quantum key exchange algorithm.\r\n** This session may be vulnerable to \"store now, decrypt later\" attacks.\r\n** The server may need to be upgraded. See https://openssh.com/pq.html\r\n"
+    },
+    {
+      "name": "posix",
+      "ok": true,
+      "elapsedMs": 919,
+      "text": "verdict: PASS — bash=True ver=5.3.20(1)-release git=True\nssh exit=0 signal=none spawnError=none\nremote JSON: {\n  \"bashRun\": {\n    \"pid\": 4132,\n    \"exitCode\": 0,\n    \"timedOut\": false,\n    \"stderr\": \"\",\n    \"stdout\": \"\"\n  },\n  \"awk\": \"42\",\n  \"gitCommit\": {\n    \"pid\": 4400,\n    \"exitCode\": 0,\n    \"timedOut\": false,\n    \"stderr\": \"\",\n    \"stdout\": \"[master (root-commit) fc60482] init\\r\\n 1 file changed, 1 insertion(+)\\r\\n create mode 100644 a.txt\\r\\n\"\n  },\n  \"gitInit\": {\n    \"pid\": 5500,\n    \"exitCode\": 0,\n    \"timedOut\": false,\n    \"stderr\": \"hint: Using 'master' as the name for the initial branch. This default branch name\\r\\nhint: will change to \\\"main\\\" in Git 3.0. To configure the initial branch name\\r\\nhint: to use in all of your new repositories, which will suppress this warning,\\r\\nhint: call:\\r\\nhint:\\r\\nhint: \\tgit config --global init.defaultBranch <name>\\r\\nhint:\\r\\nhint: Names commonly chosen instead of 'master' are 'main', 'trunk' and\\r\\nhint: 'development'. The just-created branch can be renamed via this command:\\r\\nhint:\\r\\nhint: \\tgit branch -m <name>\\r\\nhint:\\r\\nhint: Disable this message with \\\"git config set advice.defaultBranchName false\\\"\\r\\n\",\n    \"stdout\": \"Initialized empty Git repository in D:/Code/deepseek-harness-win7-test/git-repo/.git/\\r\\n\"\n  },\n  \"sed\": \"ALPHA\",\n  \"gitLog\": \"fc60482 init\\r\\n\",\n  \"pipe\": \"alpha beta\"\n}\n--- stdout ---\n﻿DSH_STEP_RESULT posix PASS bash=True ver=5.3.20(1)-release git=True\r\n\n--- stderr ---\n** WARNING: connection is not using a post-quantum key exchange algorithm.\r\n** This session may be vulnerable to \"store now, decrypt later\" attacks.\r\n** The server may need to be upgraded. See https://openssh.com/pq.html\r\n"
+    },
+    {
+      "name": "office",
+      "ok": true,
+      "elapsedMs": 1381,
+      "text": "verdict: PASS — capabilitiesExit=0 convertExit=0 pdfBytes=32906\nssh exit=0 signal=none spawnError=none\nremote JSON: {\n  \"cli\": \"D:\\\\Code\\\\deepseek-harness-win7-test\\\\app\\\\resources\\\\app.asar.unpacked\\\\dsh\\\\node_modules\\\\@deepseek-ai\\\\libreoffice-kit\\\\lib\\\\cli.js\",\n  \"conv\": {\n    \"pid\": 3708,\n    \"exitCode\": 0,\n    \"timedOut\": false,\n    \"stderr\": \"\",\n    \"stdout\": \"{\\\"backend\\\":\\\"native\\\",\\\"missingFonts\\\":[\\\"Courier\\\"],\\\"pageCount\\\":1,\\\"outputPath\\\":\\\"D:\\\\\\\\Code\\\\\\\\deepseek-harness-win7-test\\\\\\\\out\\\\\\\\sample.pdf\\\"}\\r\\n\"\n  },\n  \"cap\": {\n    \"pid\": 5072,\n    \"exitCode\": 0,\n    \"timedOut\": false,\n    \"stderr\": \"\",\n    \"stdout\": \"{\\\"runtime\\\":{\\\"version\\\":\\\"0.2.5\\\",\\\"backend\\\":\\\"native\\\",\\\"nativePreview\\\":true,\\\"cliPath\\\":\\\"D:\\\\\\\\Code\\\\\\\\deepseek-harness-win7-test\\\\\\\\app\\\\\\\\resources\\\\\\\\app.asar.unpacked\\\\\\\\dsh\\\\\\\\node_modules\\\\\\\\@deepseek-ai\\\\\\\\libreoffice-kit\\\\\\\\lib\\\\\\\\cli.js\\\",\\\"nodeApiPath\\\":\\\"D:\\\\\\\\Code\\\\\\\\deepseek-harness-win7-test\\\\\\\\app\\\\\\\\resources\\\\\\\\app.asar.unpacked\\\\\\\\dsh\\\\\\\\node_modules\\\\\\\\@deepseek-ai\\\\\\\\libreoffice-kit\\\\\\\\lib\\\\\\\\index.js\\\"},\\\"conversions\\\":[{\\\"inputs\\\":[\\\"doc\\\",\\\"docx\\\",\\\"odt\\\"],\\\"outputs\\\":[\\\"pdf\\\",\\\"docx\\\",\\\"odt\\\",\\\"txt\\\"]},{\\\"inputs\\\":[\\\"xls\\\",\\\"xlsx\\\",\\\"ods\\\"],\\\"outputs\\\":[\\\"pdf\\\",\\\"xlsx\\\",\\\"ods\\\",\\\"csv\\\"]},{\\\"inputs\\\":[\\\"ppt\\\",\\\"pptx\\\",\\\"odp\\\"],\\\"outputs\\\":[\\\"pdf\\\",\\\"pptx\\\",\\\"odp\\\"]}],\\\"imageRendering\\\":{\\\"inputs\\\":[\\\"doc\\\",\\\"docx\\\",\\\"odt\\\",\\\"xls\\\",\\\"xlsx\\\",\\\"ods\\\",\\\"ppt\\\",\\\"pptx\\\",\\\"odp\\\",\\\"pdf\\\"],\\\"output\\\":\\\"png\\\",\\\"officeBackend\\\":\\\"libreoffice\\\",\\\"pdfBackend\\\":\\\"pdfium\\\",\\\"pages\\\":\\\"one-based physical pages or slides; all by default\\\",\\\"worksheets\\\":\\\"exact sheet plus optional A1 range; all visible data areas by default\\\",\\\"maxPages\\\":100,\\\"maxPixels\\\":16777216,\\\"maxDimension\\\":8192},\\\"csv\\\":{\\\"sheet\\\":\\\"exact name; required when the input has multiple worksheets\\\",\\\"encoding\\\":\\\"UTF-8\\\",\\\"delimiter\\\":\\\",\\\"},\\\"recalculation\\\":{\\\"inputs\\\":[\\\"xls\\\",\\\"xlsx\\\",\\\"ods\\\"],\\\"outputs\\\":[\\\"xlsx\\\",\\\"ods\\\"],\\\"preservesFormulas\\\":true},\\\"options\\\":{\\\"limits\\\":[\\\"timeout-ms\\\",\\\"max-input-bytes\\\",\\\"max-output-bytes\\\",\\\"max-image-resolution\\\",\\\"max-archive-entries\\\",\\\"max-uncompressed-bytes\\\",\\\"max-font-files\\\",\\\"max-font-file-bytes\\\",\\\"max-loaded-font-bytes\\\"],\\\"fonts\\\":[\\\"font-directory\\\",\\\"initial-font-family\\\",\\\"font-fallbacks\\\"]}}\\r\\n\"\n  }\n}\n--- stdout ---\n﻿DSH_STEP_RESULT office PASS capabilitiesExit=0 convertExit=0 pdfBytes=32906\r\n\n--- stderr ---\n** WARNING: connection is not using a post-quantum key exchange algorithm.\r\n** This session may be vulnerable to \"store now, decrypt later\" attacks.\r\n** The server may need to be upgraded. See https://openssh.com/pq.html\r\n"
+    },
+    {
+      "name": "terminal",
+      "ok": true,
+      "elapsedMs": 7379,
+      "text": "verdict: PASS — exit=0 termOk=True\nssh exit=0 signal=none spawnError=none\nremote JSON: {\n  \"run\": {\n    \"pid\": 1928,\n    \"exitCode\": 0,\n    \"timedOut\": false,\n    \"stderr\": \"\",\n    \"stdout\": \"TERM_PROBE_OK {\\\"ok\\\":true,\\\"pid\\\":6032,\\\"ctor\\\":\\\"PipeTerminalSession\\\",\\\"hasTerminals\\\":true,\\\"sawExpectedOutput\\\":true,\\\"outputSample\\\":\\\"PIPE_MARK_42\\\\n\\\",\\\"outcome\\\":{\\\"exitCode\\\":1,\\\"signal\\\":null},\\\"runningAfterTerminate\\\":false}\\r\\n\"\n  },\n  \"terminal\": {\n    \"ok\": true,\n    \"pid\": 6032,\n    \"ctor\": \"PipeTerminalSession\",\n    \"hasTerminals\": true,\n    \"sawExpectedOutput\": true,\n    \"outputSample\": \"PIPE_MARK_42\\n\",\n    \"outcome\": {\n      \"exitCode\": 1,\n      \"signal\": null\n    },\n    \"runningAfterTerminate\": false\n  }\n}\n--- stdout ---\n﻿DSH_STEP_RESULT terminal PASS exit=0 termOk=True\r\n\n--- stderr ---\n** WARNING: connection is not using a post-quantum key exchange algorithm.\r\n** This session may be vulnerable to \"store now, decrypt later\" attacks.\r\n** The server may need to be upgraded. See https://openssh.com/pq.html\r\n"
+    },
+    {
+      "name": "cli",
+      "ok": true,
+      "elapsedMs": 2997,
+      "text": "verdict: PASS — versionExit=0 webHelpExit=0 flagsFound=True\nssh exit=0 signal=none spawnError=none\nremote JSON: {\n  \"versionOut\": \"0.3.0-rc.4\\r\\n\",\n  \"versionErr\": \"\",\n  \"dshCmd\": \"D:\\\\Code\\\\deepseek-harness-win7-test\\\\app\\\\dsh.cmd\",\n  \"webHelpErr\": \"\",\n  \"webHelpOut\": \"Usage: dsh --profile web [options]\\r\\n\\r\\nServe the DeepSeek Harness browser UI.\\r\\n\\r\\nOptions:\\r\\n  --host <host>                  bind address: one concrete IPv4 or IPv6 literal\\r\\n                                 of a local interface; wildcard addresses are\\r\\n                                 rejected\\r\\n  --no-open                      do not open the Web UI in the default browser\\r\\n  --port <port>                  listen port; pass 0 to let the OS pick a free\\r\\n                                 one\\r\\n  --public-url <url>             advertise this HTTP(S) root in the printed,\\r\\n                                 opened, runtime-context, and DSH_WEB_URL forms;\\r\\n                                 grants no trust\\r\\n  --trusted-host <authority...>  extra authority the /api browser-trust fence\\r\\n                                 accepts (host or host:port; repeatable)\\r\\n  --tls-cert <file>              PEM server certificate chain; requires\\r\\n                                 --tls-key\\r\\n  --tls-key <file>               unencrypted PEM private key; requires\\r\\n                                 --tls-cert\\r\\n  -h, --help                     show this help\\r\\n\\r\\nExamples:\\r\\n  dsh --profile web                          serve on the composed host and port\\r\\n  dsh --profile web --no-open                serve without opening a browser\\r\\n  dsh --profile web --port 8080              serve on another port\\r\\n  dsh --profile web --host 10.0.0.7          bind one local interface address\\r\\n  dsh --profile web --public-url https://app.example/ui/ --trusted-host app.example\\r\\n                                             advertise a prefix-stripping HTTPS proxy entry and admit its authority\\r\\n  dsh --profile web --tls-cert ./server-chain.pem --tls-key ./server-key.pem\\r\\n                                             serve HTTPS with an existing certificate and key\\r\\n\\r\\n\"\n}\n--- stdout ---\n﻿DSH_STEP_RESULT cli PASS versionExit=0 webHelpExit=0 flagsFound=True\r\n\n--- stderr ---\n** WARNING: connection is not using a post-quantum key exchange algorithm.\r\n** This session may be vulnerable to \"store now, decrypt later\" attacks.\r\n** The server may need to be upgraded. See https://openssh.com/pq.html\r\n"
+    },
+    {
+      "name": "web",
+      "ok": true,
+      "elapsedMs": 7250,
+      "text": "verdict: PASS — http=200 htmlOk=True urlSeen=http://127.0.0.1:50525/?token=rxAG5g14CsFEfcewujtubup5U4cZWt7iRgHxxmG1N6Q\nssh exit=0 signal=none spawnError=none\nremote JSON: {\n  \"htmlSnippet\": \"<!doctype html>\\n<html lang=\\\"en\\\">\\n  <head><base href=\\\"./\\\"><style>:root{color-scheme:light}body{background-color:#fff;--dsh-boot-bg:#fff}@media(prefers-color-scheme:dark){:root{color-scheme:dark}body{background-color:#151517;--dsh-boot-bg:#15\",\n  \"pids\": [\n    4008,\n    3192\n  ],\n  \"stderr\": \"\",\n  \"httpErr\": \"WebException status=ConnectFailure msg=Unable to connect to the remote server\",\n  \"url\": \"http://127.0.0.1:50525/?token=rxAG5g14CsFEfcewujtubup5U4cZWt7iRgHxxmG1N6Q\",\n  \"stdout\": \"dsh web: http://127.0.0.1:50525/?token=rxAG5g14CsFEfcewujtubup5U4cZWt7iRgHxxmG1N6Q\\r\\n\"\n}\n--- stdout ---\n﻿DSH_STEP_RESULT web PASS http=200 htmlOk=True urlSeen=http://127.0.0.1:50525/?token=rxAG5g14CsFEfcewujtubup5U4cZWt7iRgHxxmG1N6Q\r\n\n--- stderr ---\n** WARNING: connection is not using a post-quantum key exchange algorithm.\r\n** This session may be vulnerable to \"store now, decrypt later\" attacks.\r\n** The server may need to be upgraded. See https://openssh.com/pq.html\r\n"
+    },
+    {
+      "name": "gui",
+      "ok": true,
+      "elapsedMs": 46066,
+      "text": "verdict: PASS — mainAlive=True maxRenderers=2 visibleWindows=1 kitOk=True ucrtOk=True\nssh exit=0 signal=none spawnError=none\nremote JSON: {\n  \"runExit\": 0,\n  \"result\": {\n    \"detail\": \"mainAlive=True maxRenderers=2 visibleWindows=1 kitOk=True ucrtOk=True\",\n    \"ok\": true,\n    \"extra\": {\n      \"maxRenderers\": 2,\n      \"windows\": [\n        \"Chrome_WidgetWin_1|DeepSeek Harness|2163144\"\n      ],\n      \"mainAliveAtEnd\": true,\n      \"screenshots\": [\n        \"D:\\\\Code\\\\deepseek-harness-win7-test\\\\out\\\\gui-shot-1.png\",\n        \"D:\\\\Code\\\\deepseek-harness-win7-test\\\\out\\\\gui-shot-2.png\"\n      ],\n      \"samples\": [\n        {\n          \"visibleWins\": 0,\n          \"gpu\": 1,\n          \"renderers\": 1,\n          \"t\": 0,\n          \"procs\": 5,\n          \"responding\": true\n        },\n        {\n          \"visibleWins\": 0,\n          \"gpu\": 1,\n          \"renderers\": 1,\n          \"t\": 2,\n          \"procs\": 5,\n          \"responding\": true\n        },\n        {\n          \"visibleWins\": 1,\n          \"gpu\": 1,\n          \"renderers\": 2,\n          \"t\": 4,\n          \"procs\": 6,\n          \"responding\": true\n        },\n        {\n          \"visibleWins\": 1,\n          \"gpu\": 1,\n          \"renderers\": 2,\n          \"t\": 6,\n          \"procs\": 6,\n          \"responding\": true\n        },\n        {\n          \"visibleWins\": 1,\n          \"gpu\": 1,\n          \"renderers\": 2,\n          \"t\": 8,\n          \"procs\": 6,\n          \"responding\": true\n        },\n        {\n          \"visibleWins\": 1,\n          \"gpu\": 1,\n          \"renderers\": 2,\n          \"t\": 10,\n          \"procs\": 6,\n          \"responding\": true\n        },\n        {\n          \"visibleWins\": 1,\n          \"gpu\": 1,\n          \"renderers\": 2,\n          \"t\": 12,\n          \"procs\": 6,\n          \"responding\": true\n        },\n        {\n          \"visibleWins\": 1,\n          \"gpu\": 1,\n          \"renderers\": 2,\n          \"t\": 14,\n          \"procs\": 6,\n          \"responding\": true\n        },\n        {\n          \"visibleWins\": 1,\n          \"gpu\": 1,\n          \"renderers\": 2,\n          \"t\": 16,\n          \"procs\": 6,\n          \"responding\": true\n        },\n        {\n          \"visibleWins\": 1,\n          \"gpu\": 1,\n          \"renderers\": 2,\n          \"t\": 18,\n          \"procs\": 6,\n          \"responding\": true\n        },\n        {\n          \"visibleWins\": 1,\n          \"gpu\": 1,\n          \"renderers\": 2,\n          \"t\": 20,\n          \"procs\": 6,\n          \"responding\": true\n        },\n        {\n          \"visibleWins\": 1,\n          \"gpu\": 1,\n          \"renderers\": 2,\n          \"t\": 22,\n          \"procs\": 6,\n          \"responding\": true\n        },\n        {\n          \"visibleWins\": 1,\n          \"gpu\": 1,\n          \"renderers\": 2,\n          \"t\": 24,\n          \"procs\": 6,\n          \"responding\": true\n        },\n        {\n          \"visibleWins\": 1,\n          \"gpu\": 1,\n          \"renderers\": 2,\n          \"t\": 26,\n          \"procs\": 6,\n          \"responding\": true\n        },\n        {\n          \"visibleWins\": 1,\n          \"gpu\": 1,\n          \"renderers\": 2,\n          \"t\": 28,\n          \"procs\": 6,\n          \"responding\": true\n        },\n        {\n          \"visibleWins\": 1,\n          \"gpu\": 1,\n          \"renderers\": 2,\n          \"t\": 30,\n          \"procs\": 6,\n          \"responding\": true\n        },\n        {\n          \"visibleWins\": 1,\n          \"gpu\": 1,\n          \"renderers\": 2,\n          \"t\": 32,\n          \"procs\": 6,\n          \"responding\": true\n        },\n        {\n          \"visibleWins\": 1,\n          \"gpu\": 1,\n          \"renderers\": 2,\n          \"t\": 34,\n          \"procs\": 6,\n          \"responding\": true\n        },\n        {\n          \"visibleWins\": 1,\n          \"gpu\": 1,\n          \"renderers\": 2,\n          \"t\": 36,\n          \"procs\": 6,\n          \"responding\": true\n        },\n        {\n          \"visibleWins\": 1,\n          \"gpu\": 1,\n          \"renderers\": 2,\n          \"t\": 38,\n          \"procs\": 6,\n          \"responding\": true\n        }\n      ],\n      \"stderrTail\": \"[3688:1223/154332.208:ERROR:net\\\\dns\\\\dns_config_service_win.cc:528] DNS registry watch failed to start.\\r\\nError occurred in handler for 'dsh-desktop:mandatory-status': Error: No handler registered for 'dsh-desktop:mandatory-status'\\r\\n    at Session.<anonymous> (node:electron/js2c/browser_init:1:119221)\\r\\n    at Session.emit (node:events:514:28)\\r\\n\",\n      \"kitModule\": \"D:\\\\Code\\\\deepseek-harness-win7-test\\\\app\\\\win7fixups.dll\",\n      \"processCountAtEnd\": 6,\n      \"mainPid\": 3688,\n      \"ucrt\": {\n        \"bad\": [],\n        \"all\": [],\n        \"count\": 0\n      },\n      \"stdoutTail\": \"\\r\\ndsh web: http://127.0.0.1:50529/?token=DG4FpGY9SQ9rXEyRsuP2H1-HKczq3qZvB-PcQrVZxhw\\r\\n\",\n      \"kexModules\": [],\n      \"stderrHighlights\": [\n        \"[3688:1223/154332.208:ERROR:net\\\\dns\\\\dns_config_service_win.cc:528] DNS registry watch failed to start.\",\n        \"Error occurred in handler for 'dsh-desktop:mandatory-status': Error: No handler registered for 'dsh-desktop:mandatory-status'\"\n      ]\n    }\n  },\n  \"createExit\": 0\n}\n--- stdout ---\n﻿DSH_STEP_RESULT gui PASS mainAlive=True maxRenderers=2 visibleWindows=1 kitOk=True ucrtOk=True\r\n\n--- stderr ---\n** WARNING: connection is not using a post-quantum key exchange algorithm.\r\n** This session may be vulnerable to \"store now, decrypt later\" attacks.\r\n** The server may need to be upgraded. See https://openssh.com/pq.html\r\n\n\nscreenshot saved locally: reports/manual/win7-hostprobe-2026-12-23T07-41-41Z-shots/gui-shot-1.png\n\n\nscreenshot saved locally: reports/manual/win7-hostprobe-2026-12-23T07-41-41Z-shots/gui-shot-2.png\n"
+    },
+    {
+      "name": "uninstall",
+      "ok": true,
+      "elapsedMs": 4272,
+      "text": "verdict: PASS — uninstallExit=0 mainExeGone=True regLeft=0 protocolKeyLeft=False targetDirLeft=False\nssh exit=0 signal=none spawnError=none\nremote JSON: {\n  \"exeGone\": true,\n  \"targetDirLeft\": false,\n  \"regLeft\": [],\n  \"uninstallExit\": 0,\n  \"protocolKeyLeft\": false\n}\n--- stdout ---\n﻿DSH_STEP_RESULT uninstall PASS uninstallExit=0 mainExeGone=True regLeft=0 protocolKeyLeft=False targetDirLeft=False\r\n\n--- stderr ---\n** WARNING: connection is not using a post-quantum key exchange algorithm.\r\n** This session may be vulnerable to \"store now, decrypt later\" attacks.\r\n** The server may need to be upgraded. See https://openssh.com/pq.html\r\n"
+    }
+  ]
+}

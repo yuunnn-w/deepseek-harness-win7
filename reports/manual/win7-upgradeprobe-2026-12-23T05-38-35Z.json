@@ -1,0 +1,230 @@
+{
+  "startedAt": "2026-12-23T05:38:36.394Z",
+  "host": {
+    "user": "azusa",
+    "bareHost": "192.168.0.107",
+    "target": "azusa@192.168.0.107",
+    "port": 22,
+    "dest": "D:\\Code\\deepseek-harness-win7-test",
+    "upDir": "D:\\Code\\deepseek-harness-win7-test\\upgrade-probe"
+  },
+  "baseUrl": "http://192.168.0.112:8080/v1",
+  "model": "qwen3.8-flash-next-iq3_s",
+  "skipOld": false,
+  "plan": [
+    "preconditions",
+    "default-install",
+    "env-isolation",
+    "ambient-registry-env",
+    "model-home",
+    "path-owner",
+    "gui-isolation",
+    "repeat-upgrade",
+    "relocate-upgrade",
+    "uninstall-relocated",
+    "old-custom-install",
+    "old-to-new-custom-upgrade",
+    "uninstall-upgraded-custom",
+    "old-default-to-new-default-upgrade",
+    "final-uninstall-audit"
+  ],
+  "installer": "deepseek-harness-win7-0.3.0-rc.4-win-x64-unsigned.exe",
+  "installerSha256": "8af8b66bf0c672bdb7439e570155a875206460a74f564398eb8e3afd83ed5c90",
+  "oldInstaller": "old-installer-340ec249.exe",
+  "oldInstallerSha256": "340ec249bff927274d4ce115e1bc254be13dda9f95da3fefa4ba49f61cd4abf7",
+  "steps": [
+    {
+      "name": "preconditions",
+      "ok": true,
+      "sshExit": 0,
+      "elapsedMs": 1177,
+      "detail": "sentinels ready; win7ShortcutPre=False mismatches=0",
+      "extra": {
+        "createdOfficialProto": false,
+        "osVersion": "6.1.7601.65536",
+        "createdOfficialHome": true,
+        "psVersion": "2.0",
+        "mismatches": []
+      }
+    },
+    {
+      "name": "default-install",
+      "ok": false,
+      "sshExit": 1,
+      "elapsedMs": 22953,
+      "detail": "rc=0 defDir=C:\\Users\\azusa\\AppData\\Local\\Programs\\DeepSeek-Harness-win7 leafOk=True locOk=True unOk=True protoOk=True officialOk=False pathSame=True",
+      "extra": {
+        "ownerDir": null,
+        "basics": {
+          "checks": {
+            "dshCmd": true,
+            "pwsh": true,
+            "mainExe": true,
+            "rootDshWin7Cmd": true,
+            "bash": true,
+            "binDshWin7Cmd": true
+          },
+          "ok": true
+        },
+        "installerStderr": "",
+        "protoCmd": null,
+        "mismatches": [
+          "dirDigest changed: officialUpdater"
+        ],
+        "uninstallKeys": [
+          "e0f68cf3-0f6d-54ca-ae26-44167b38c760"
+        ]
+      }
+    },
+    {
+      "name": "env-isolation",
+      "ok": false,
+      "skipped": true,
+      "elapsedMs": 0,
+      "detail": "skipped after earlier step failure (use --no-stop-on-failure to continue)"
+    },
+    {
+      "name": "ambient-registry-env",
+      "ok": false,
+      "skipped": true,
+      "elapsedMs": 0,
+      "detail": "skipped after earlier step failure (use --no-stop-on-failure to continue)"
+    },
+    {
+      "name": "model-home",
+      "ok": false,
+      "skipped": true,
+      "elapsedMs": 0,
+      "detail": "skipped after earlier step failure (use --no-stop-on-failure to continue)"
+    },
+    {
+      "name": "path-owner",
+      "ok": false,
+      "skipped": true,
+      "elapsedMs": 0,
+      "detail": "skipped after earlier step failure (use --no-stop-on-failure to continue)"
+    },
+    {
+      "name": "gui-isolation",
+      "ok": false,
+      "skipped": true,
+      "elapsedMs": 0,
+      "detail": "skipped after earlier step failure (use --no-stop-on-failure to continue)"
+    },
+    {
+      "name": "repeat-upgrade",
+      "ok": false,
+      "skipped": true,
+      "elapsedMs": 0,
+      "detail": "skipped after earlier step failure (use --no-stop-on-failure to continue)"
+    },
+    {
+      "name": "relocate-upgrade",
+      "ok": false,
+      "skipped": true,
+      "elapsedMs": 0,
+      "detail": "skipped after earlier step failure (use --no-stop-on-failure to continue)"
+    },
+    {
+      "name": "uninstall-relocated",
+      "ok": false,
+      "skipped": true,
+      "elapsedMs": 0,
+      "detail": "skipped after earlier step failure (use --no-stop-on-failure to continue)"
+    },
+    {
+      "name": "old-custom-install",
+      "ok": false,
+      "skipped": true,
+      "elapsedMs": 0,
+      "detail": "skipped after earlier step failure (use --no-stop-on-failure to continue)"
+    },
+    {
+      "name": "old-to-new-custom-upgrade",
+      "ok": false,
+      "skipped": true,
+      "elapsedMs": 0,
+      "detail": "skipped after earlier step failure (use --no-stop-on-failure to continue)"
+    },
+    {
+      "name": "uninstall-upgraded-custom",
+      "ok": false,
+      "skipped": true,
+      "elapsedMs": 0,
+      "detail": "skipped after earlier step failure (use --no-stop-on-failure to continue)"
+    },
+    {
+      "name": "old-default-to-new-default-upgrade",
+      "ok": false,
+      "skipped": true,
+      "elapsedMs": 0,
+      "detail": "skipped after earlier step failure (use --no-stop-on-failure to continue)"
+    },
+    {
+      "name": "final-uninstall-audit",
+      "ok": false,
+      "skipped": true,
+      "elapsedMs": 0,
+      "detail": "skipped after earlier step failure (use --no-stop-on-failure to continue)"
+    },
+    {
+      "name": "cleanup-sentinels",
+      "ok": false,
+      "sshExit": 1,
+      "elapsedMs": 3200,
+      "detail": "pathRestored=True syntheticSentinelsRemoved=True preCleanupOfficialBaselineOk=False win7DefaultDirsClean=False",
+      "extra": {
+        "preCleanupMismatches": [
+          "dirDigest changed: officialUpdater"
+        ],
+        "notes": [
+          "user Path restored to baseline"
+        ]
+      }
+    }
+  ],
+  "officialAudit": null,
+  "cleanup": {
+    "name": "cleanup-sentinels",
+    "ok": false,
+    "sshExit": 1,
+    "elapsedMs": 3200,
+    "detail": "pathRestored=True syntheticSentinelsRemoved=True preCleanupOfficialBaselineOk=False win7DefaultDirsClean=False",
+    "extra": {
+      "preCleanupMismatches": [
+        "dirDigest changed: officialUpdater"
+      ],
+      "notes": [
+        "user Path restored to baseline"
+      ]
+    }
+  },
+  "stagingRemoved": true,
+  "downloads": [
+    {
+      "remote": "official-audit.json",
+      "ok": false
+    },
+    {
+      "remote": "baseline.json",
+      "ok": true
+    },
+    {
+      "remote": "out\\gui-shot-1.png",
+      "ok": false
+    },
+    {
+      "remote": "out\\gui-shot-2.png",
+      "ok": false
+    }
+  ],
+  "summary": {
+    "ok": false,
+    "passed": 1,
+    "totalPlanned": 15,
+    "skipped": 13,
+    "cleanupOk": false,
+    "stagingRemoved": true,
+    "aborted": true
+  }
+}

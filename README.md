@@ -26,7 +26,7 @@ Official DeepSeek Harness for Windows targets Windows 10/11: Electron 44 / Chrom
 | System changes & hooks | Standard installer (per-user default) | **Per-user install by default, no UAC elevation required, nothing written to `System32`/`SysWOW64`, no IFEO keys, no AppInit, no DLL injection, no VxKex dependency.** Clean uninstaller |
 | Interactive terminals | ConPTY via `node-pty` | **Pipe-backed interactive terminals (`PipeTerminalHandle`)** on pre-Win10 kernels (ConPTY needs Win10 kernel `condrv.sys`). Interactive bash/cmd IO and process-tree termination work; screen-buffer resize/idle-probe facts are reported honestly rather than faked |
 | Computer Use (CUA Windows) | Enabled on supported Win10 19041+ machines | **Disabled cleanly on Win7** via upstream `cua.patch.yml` `disabled` + `DSH_WIN7_COMPAT=1`: upstream's own `dsh-cua-windows` binary hard-codes `Windows 10 build 19041 or later` and exits on Win7 (measured on real Win7). All non-CUA agent tools remain available |
-| Auto-update & user data | Official update feed, default `~/.dsh` home, protocol `dsh://` | **Official auto-update disabled** (prevents upstream overwriting Win7-patched binaries with Win10-only binaries). Independent product identity: exe `DeepSeek Harness Win7.exe`, appId `dev.deepseek-harness-win7.app`, protocol `dsh-win7`, default `DSH_HOME` **`~/.dsh-win7`** (an explicitly set `DSH_HOME` is always respected) |
+| Auto-update & isolation / user data | Official update feed, default `~/.dsh` home, `%APPDATA%` userData, protocol `dsh://` | **Official auto-update disabled** (prevents upstream overwriting Win7-patched binaries with Win10-only binaries). Fully isolated product identity: exe `DeepSeek Harness Win7.exe`, appId `dev.deepseek-harness-win7.app`, NSIS GUID `e0f68cf3-0f6d-54ca-ae26-44167b38c760`, AUMID `dev.deepseek-harness-win7.app`, protocol **`dsh-win7`** (never re-registers `dsh`), Electron userData `%APPDATA%\DeepSeek Harness Win7`, default Harness home **`~/.dsh-win7`** (custom override via **`DSH_WIN7_HOME`**; persistent registry official `DSH_HOME` ignored, explicit per-process `DSH_HOME` still honored), shared agents root **`~/.agents-win7`** (`DSH_WIN7_AGENTS_HOME`), default install dir **`%LOCALAPPDATA%\Programs\DeepSeek-Harness-win7`**, isolated PATH ownership key `Software\DeepSeekHarnessWin7\Command`. **Upgrades supported** (same-path in-place and relocation, plus older Win7 builds → newer). Coexists with official install |
 
 ### Non-negotiable design principles
 
@@ -45,7 +45,7 @@ Official DeepSeek Harness for Windows targets Windows 10/11: Electron 44 / Chrom
   `D:/dsh-win7-out/deepseek-harness-win7-<version>-win-x64-unsigned.exe`
 - Inside `win-unpacked` / installed `<install>` directory you get:
   - `DeepSeek Harness Win7.exe` (main GUI, Electron 44 patched for Win7);
-  - `dsh.cmd` (top-level command launcher forwarding to `resources\runtime\cli\bin\dsh.cmd`);
+  - `dsh.cmd` (top-level CLI launcher forwarding to `resources\runtime\cli\bin\dsh.cmd`) and **`dsh-win7.cmd`** (non-colliding CLI launcher forwarding to `dsh-win7.cmd` in the same `bin` directory, so an official `dsh` on `PATH` never shadows it);
   - `win7fixups.dll` + `api-ms-*.dll` forwarders + `ucrtbase.dll`/`api-ms-win-crt-*` + VC redist in the root and `resources\win7-kit\`;
   - `resources\runtime\pwsh\` (single portable PowerShell 7.2.24), `resources\runtime\posix\` (MinGit bash/git/coreutils), `resources\runtime\primary-runtime\` (Node 24.22.3 + CPython 3.12.14 + pnpm);
   - `LICENSE.electron.txt`, `LICENSES.chromium.html`, `UPSTREAM-THIRD_PARTY_NOTICES.txt` (upstream aggregated third-party notices, also under `resources/win7-kit/`), PowerShell/CPython/MinGit license texts (`LICENSE.txt`, `usr/share/licenses`, etc.) and LibreOffice `licenses/` + `sources/`.
@@ -53,31 +53,80 @@ Official DeepSeek Harness for Windows targets Windows 10/11: Electron 44 / Chrom
 ### GUI install (recommended)
 
 1. Double-click the `deepseek-harness-win7-...exe` installer.
-2. It installs **per-user by default** (`asInvoker` manifest — no administrator rights needed). Choose a path you have write access to (keeping the install path reasonably short and without spaces makes NSIS silent `/D=` and command-line use simplest).
+2. It installs **per-user by default** (`asInvoker` manifest — no administrator rights needed). On a **fresh** install (no previous Win7 installation registered and no `/D=`), the default install directory is **`%LOCALAPPDATA%\Programs\DeepSeek-Harness-win7`** (ends in `-win7`, no spaces). You can edit the path on the welcome page. When upgrading an already-registered Win7 installation, the installer reuses the registered `InstallLocation` automatically.
 3. Launch **DeepSeek Harness Win7** from Start Menu or `<install>\DeepSeek Harness Win7.exe`.
-   - Default data home is `%USERPROFILE%\.dsh-win7` (keeps Win7 build state separate from any official `~/.dsh` install). Set `DSH_HOME` environment variable before launching if you want a custom harness home.
-   - Configure your DeepSeek model credentials/settings inside the app the same way as upstream DeepSeek Harness.
+   - Default Harness data home is `%USERPROFILE%\.dsh-win7` (keeps Win7 state separate from official `~/.dsh`). Default shared agents root is `%USERPROFILE%\.agents-win7` (separate from `~/.agents`).
+   - **Dedicated Win7 override environment variables are `DSH_WIN7_HOME`** (and `DSH_WIN7_AGENTS_HOME` for the shared agents root). Precedence for a Win7 process: `DSH_WIN7_HOME` → an **explicit per-process** `DSH_HOME` (value set for this launch, different from persistent Windows user/system registry `DSH_HOME` or not in registry) → isolated default `~/.dsh-win7`. An **ambient official global `DSH_HOME`** inherited by Explorer from persistent `HKCU\Environment` / `HKLM` environment (where process `DSH_HOME` equals the registry value) is **ignored** in favor of `~/.dsh-win7` — so official system/user environment variables never hijack Win7 home, while intentional per-process `DSH_HOME=...` runs (and upstream smoke/tests) keep working. Bootstrap syncs `process.env.DSH_HOME` to the resolved home so upstream code reading `DSH_HOME` directly also gets the isolated value.
+   - Electron `userData` (cookies, cache, window settings, locale cache) lives at `%APPDATA%\DeepSeek Harness Win7` — never in official's Electron userData.
+   - Configure your DeepSeek model credentials/settings inside the app the same way as upstream DeepSeek Harness. (Nothing is implicitly imported from an official `~/.dsh`; if you want official settings, copy the config files you need into `~/.dsh-win7` yourself — same philosophy as `kimi-code-win7`.)
 
 ### Silent install / uninstall (scriptable)
 
 Upstream's NSIS installer has strict rules (verified in upstream `tests/windows-installer-smoke.ps1`):
 
 ```bat
-REM Silent per-user install to an empty directory whose path has NO spaces (/D= must be last and unquoted):
+REM Fresh silent per-user install to default path (%LOCALAPPDATA%\Programs\DeepSeek-Harness-win7):
+deepseek-harness-win7-0.3.0-rc.4-win-x64-unsigned.exe /S
+
+REM Or silent install / same-path upgrade into an explicit directory (/D= must be LAST and unquoted):
 deepseek-harness-win7-0.3.0-rc.4-win-x64-unsigned.exe /S /D=D:\Tools\dsh-win7
 ```
 
 - Exit code **0**: success.
-- Exit code **2** (by upstream installer design): `/allusers` requested (rejected — per-user only), destination is a **foreign non-empty directory**, or the application is **already running**. Close running instances first (`taskkill` only your own running app).
-- Uninstall silently:
+- Exit code **2** (by upstream installer design): `/allusers` requested (rejected — per-user only), destination is a **foreign non-empty directory**, or the application is **already running**. Close running Win7 app instances first.
+- Silent uninstall:
   ```bat
   "D:\Tools\dsh-win7\Uninstall DeepSeek Harness Win7.exe" /S
   ```
-  Uninstaller cleans installed files and uninstall registry entry and uses bundled `pwsh` for cleanup (falling back to system `powershell.exe` if pwsh was already removed). User data in `~/.dsh-win7` is left alone for you to keep or delete manually.
+  Uninstall uses bundled `pwsh` for registration cleanup and removes: installed payload, our uninstall registry entry (`HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\e0f68cf3-0f6d-54ca-ae26-44167b38c760`), our `HKCU\Software\e0f68cf3-0f6d-54ca-ae26-44167b38c760` key, our `dsh-win7` protocol key (when its command points to our exe), our owned PATH command entry, our desktop/start-menu shortcuts, our isolated Electron `userData` (`%APPDATA%\DeepSeek Harness Win7`) and our updater cache directory (`%LOCALAPPDATA%\DeepSeek-Harness-win7-updater`). It **never touches** your Harness home (`~/.dsh-win7` or `DSH_WIN7_HOME` — sessions/credentials/configs are yours to keep or delete manually), and it **never touches** official `~/.dsh`, `dsh://` registration, official Electron userData (`%APPDATA%\@deepseek-ai\dsh-desktop`), official updater cache, official `OwnerKey` or official shortcuts.
 
-### Command-line (`dsh`) and Web UI on Windows 7
+### Upgrading and coexisting with official DeepSeek Harness
 
-Use `<install>\dsh.cmd` (or `resources\runtime\cli\bin\dsh.cmd` directly). It invokes `<install>\DeepSeek Harness Win7.exe` in Electron-as-Node mode (`ELECTRON_RUN_AS_NODE=1`) against packaged `app.asar`, so **it does not need any `node.exe` on your system `PATH`**.
+**Q1: If a machine already has our Win7 package installed, does running a newer Win7 installer upgrade it properly? Yes.**
+
+Supported upgrade paths (all per-user, no UAC, official auto-update stays disabled so upgrades come from newer `deepseek-harness-win7` installers):
+
+| Starting state | Run | Behavior |
+| --- | --- | --- |
+| Our Win7 build already installed at path `X` | `new-installer.exe /S` (no `/D=`) | Uses registered `HKCU\Software\e0f68cf3-...\InstallLocation` = `X` and upgrades **in place at `X`** (atomic directory staging/rollback via `dshStageApplication`/`dshPromoteDirectories`: new payload extracted to `X.new-<guid>`, old renamed to `X.old-<guid>`, new promoted to `X`, `.old-*` deleted after commit). Exactly **one** uninstall entry afterwards. |
+| Same, explicit path | `new-installer.exe /S /D=X` (`/D=` last, unquoted) | Same in-place upgrade at `X`. |
+| Relocate to a different directory `Y` | `new-installer.exe /S /D=Y` | New payload installed at `Y`; old uninstaller runs `/S /KEEP_APP_DATA` (no `--updated`) so **user data (`userData` and Harness home) is kept**, old payload and old path registrations/PATH entry are cleaned, `InstallLocation` and the single uninstall entry point to `Y`. (An empty old directory shell may remain until manually deleted; no payload left inside it.) |
+| **Oldest Win7 build** installed to its old default `...\Programs\DeepSeek Harness Win7` | `new-installer.exe /S` | Sees registered `InstallLocation` and upgrades **in place at the registered old default path** — it does **not** create a second parallel install at `...\DeepSeek-Harness-win7`. |
+| **First Win7 build** had enabled command PATH registration under the then-shared `HKCU\Software\DeepSeekHarness\Command` `Directory` | Any upgrade installing the new build at that directory | If legacy `Directory` points to `...\resources\runtime\cli\bin` whose install root contains `DeepSeek Harness Win7.exe` (unmistakably a Win7 build, never an official one) and equals current `bin`, `Directory`/`PathWasAbsent`/`RetainedEntries` are migrated into `HKCU\Software\DeepSeekHarnessWin7\Command` and removed from legacy `OwnerKey`; user `Path` entry itself stays intact. |
+
+What upgrades **preserve**:
+- Harness home (`~/.dsh-win7` or `DSH_WIN7_HOME`): sessions, credentials, profiles, user instructions — outside `<install>`, never touched by upgrade or uninstall.
+- Electron `userData` (`%APPDATA%\DeepSeek Harness Win7`) on upgrades (both in-place and relocation `/KEEP_APP_DATA` upgrades).
+- PATH command entry on in-place upgrades (same `bin` path; ownership moved to the isolated Win7 `OwnerKey` if needed).
+
+What upgrades **replace**: the entire `<install>` directory payload. Files you manually dropped into `<install>` outside shipped payloads are removed by directory replacement — **do not store personal files inside `<install>`**. If an upgrade's silent preflight finds the app still running, it exits `2` without modifying the installation.
+
+**Q2: Can our Win7 build coexist with an official DeepSeek Harness installed on the same machine? Yes — fully separated product identities.**
+
+| Surface | Official DeepSeek Harness | This Win7 build |
+| --- | --- | --- |
+| `appId` | `com.deepseek.harness` | `dev.deepseek-harness-win7.app` |
+| NSIS `guid` / uninstall key (`HKCU\...\Uninstall\...`) | UUID v5 of official appId | `e0f68cf3-0f6d-54ca-ae26-44167b38c760` (explicitly pinned) |
+| Install registry (`InstallLocation`) | `HKCU\Software\<official guid>` | `HKCU\Software\e0f68cf3-0f6d-54ca-ae26-44167b38c760` |
+| Main exe / shortcuts / uninstall display name | `DeepSeek Harness.exe` / `DeepSeek Harness` | `DeepSeek Harness Win7.exe` / `DeepSeek Harness Win7` (`DeepSeek Harness Win7.lnk`) |
+| Default install dir (fresh install) | `<Programs>\DeepSeek Harness` | `%LOCALAPPDATA%\Programs\DeepSeek-Harness-win7` |
+| URL protocol & runtime `setAsDefaultProtocolClient` | `dsh://` (`HKCU\Software\Classes\dsh`) | `dsh-win7://` (`HKCU\Software\Classes\dsh-win7`) — **never** calls `setAsDefaultProtocolClient('dsh')` |
+| App User Model ID / single-instance lock | Official AUMID / official `userData` | `dev.deepseek-harness-win7.app` / isolated `userData` (`app.setName` + `app.setPath('userData', ...)` before `main.ts` first reads `userData`) |
+| Electron `userData` | Electron default package-name dir (`%APPDATA%\@deepseek-ai\dsh-desktop`) | `%APPDATA%\DeepSeek Harness Win7` (`extraMetadata.productName` also set; `un.CleanData` on Win7 skips `APP_PACKAGE_NAME` removal so official userData is never deleted) |
+| Harness home & env override | `~/.dsh`, `$DSH_HOME` | `~/.dsh-win7`, `$DSH_WIN7_HOME` (highest); explicit per-process `$DSH_HOME` honored when different from persistent registry `$DSH_HOME`; ambient registry `$DSH_HOME` ignored |
+| Shared agents home & env override | `~/.agents`, `$DSH_AGENTS_HOME` | `~/.agents-win7`, `$DSH_WIN7_AGENTS_HOME` (highest); explicit per-process `$DSH_AGENTS_HOME` differing from persistent registry honored; ambient registry `$DSH_AGENTS_HOME` ignored |
+| Child process `DSH_*` env (`childEnv`) | Ambient `DSH_*` scrubbed | `scrubbedParentEnv` scrubs ambient `DSH_*`, then `applyWin7BundledEnv` re-exports isolated `DSH_HOME`/`DSH_AGENTS_HOME` (+ `DSH_WIN7_*`) and bundled PATH; explicit caller `env` entries still honored |
+| PATH command `OwnerKey` & mutex | `Software\DeepSeekHarness\Command`, `Global\DeepSeekHarness.Command.<sid>` | `Software\DeepSeekHarnessWin7\Command`, `Global\DeepSeekHarnessWin7.Command.<sid>` |
+| Updater cache / installer log dir | `...\@deepseek-aidsh-desktop-updater` | `%LOCALAPPDATA%\DeepSeek-Harness-win7-updater` |
+
+Deliberate, documented boundaries of isolation:
+- **Terminal command name `dsh`:** we keep `dsh.cmd` for upstream script compatibility and additionally ship **`dsh-win7.cmd`** at `<install>\dsh-win7.cmd` and beside `dsh.cmd` in `resources\runtime\cli\bin\dsh-win7.cmd` (so enabling the command in our app also puts `dsh-win7` on PATH). If both products' command directories are on `PATH`, bare `dsh` resolves by `PATH` order — use **`dsh-win7`** (or `<install>\dsh-win7.cmd`) to unambiguously run the Win7 build.
+- **Project-local files** (`<project>/AGENTS.md`, `<project>/.agents/skills`) follow upstream's per-project cross-tool conventions inside a workspace; only the *global user* instruction/skill roots are isolated (`~/.dsh-win7`, `~/.agents-win7`).
+- **No implicit config migration:** installing the Win7 build never imports or overwrites official `~/.dsh`. Copy files yourself if desired.
+
+### Command-line (`dsh` / `dsh-win7`) and Web UI on Windows 7
+
+Use `<install>\dsh-win7.cmd` or `<install>\dsh.cmd` (or `resources\runtime\cli\bin\dsh-win7.cmd` / `dsh.cmd`). They invoke `<install>\DeepSeek Harness Win7.exe` in Electron-as-Node mode (`ELECTRON_RUN_AS_NODE=1`) against packaged `app.asar`, so **they do not need any `node.exe` on your system `PATH`**. Prefer `dsh-win7.cmd` when official `dsh` is also installed on `PATH`.
 
 ```bat
 set "INSTALL=D:\Tools\dsh-win7"
@@ -191,7 +240,7 @@ PNPM=.cache/toolchain/pnpm-11.28.5/bin/pnpm.cjs
   packages/telemetry/host-environment/tests)
 ```
 
-(Note: on Windows, upstream `vitest.config.ts` deliberately excludes `bash-local` and some `subprocess-local` suites such as `spawn.spec.ts`/`terminal.spec.ts` via `windowsUnsupportedTests` — they are POSIX lane tests. Our Windows-specific `bash-local` bundled-path selection and `childEnv` injection are additionally verified directly via `tsx` on source modules, and the pipe terminal handle is tested via `tests/smoke/win7/terminal_probe.mjs` with `DSH_WIN7_FORCE_PIPE_TERMINAL=1` on the host and by `hostprobe` `terminal` step on Win7. `file-applications-windows.spec.ts` can be run both with default `powershell.exe` and with `DSH_WIN7_PWSH_EXE` pointing at bundled `pwsh.exe`.)
+(Note: on Windows, upstream `vitest.config.ts` deliberately excludes `bash-local` and some `subprocess-local` suites such as `spawn.spec.ts`/`terminal.spec.ts` via `windowsUnsupportedTests` — they are POSIX lane tests. Our Windows-specific `bash-local` bundled-path selection and `childEnv` injection are additionally verified directly via `tsx` on source modules, and the pipe terminal handle is tested via `tests/smoke/win7/terminal_probe.mjs` with `DSH_WIN7_FORCE_PIPE_TERMINAL=1` on the host and by `hostprobe` `terminal` step on Win7. `file-applications-windows.spec.ts` can be run both with default `powershell.exe` and with `DSH_WIN7_PWSH_EXE` pointing at bundled `pwsh.exe`. For the Win7 outer-Job containment patch `10-win7/0008`, run `packages/subprocess/win32-process/tests` (all 7 files) plus `packages/subprocess/subprocess-local/tests/windows-job.spec.ts` explicitly with `--project thread-safe --exclude "**/__nonexistent_exclude__/**"` — all **81 tests across 7 files pass** on host, `tsc -b` (including `sandbox-windows-acl`) is clean and `oxlint` reports 0 warnings/0 errors; `probeCurrentTokenJobSupport(api, releaseVersion = os.release())` takes an explicit release string so tests exercise `'6.1.7601'` outer-Job rejection, non-Job acceptance, `IsProcessInJob` failure and `'10.0.22631'` nested-Job behavior without spying on read-only Node ESM builtin namespaces. Upstream `local.spec.ts` is explicitly in upstream's Windows exclusion list; bypassing that exclusion on host yields 31/32 with one pre-existing upstream disposal race failure unrelated to this probe.)
 
 ---
 
@@ -199,7 +248,7 @@ PNPM=.cache/toolchain/pnpm-11.28.5/bin/pnpm.cjs
 
 Real-machine verification is a **repeatable CLI command**, not a manual checklist. It SSHes to a Windows 7 machine (OpenSSH), uploads the installer, kit DLLs/`kit-smoke.exe` and test scripts, and runs 13 steps.
 
-**Current status**: the final `build dist` installer (`502,444,493` bytes, sha256 `340ec249bff927274d4ce115e1bc254be13dda9f95da3fefa4ba49f61cd4abf7`) passed **13/13 steps on real Windows 7 SP1 x64 (`6.1.7601`) twice consecutively** (clean install → all runtime/CLI/web/GUI checks → complete uninstall, then clean reinstall → 13/13 PASS → complete uninstall again on the same host and installer) — reports `reports/manual/win7-hostprobe-2026-12-23T03-11-00Z.md`/`.json` and `win7-hostprobe-2026-12-23T03-21-23Z.md`/`.json`, visually verified GUI screenshots in `win7-hostprobe-2026-12-23T03-11-00Z-shots/` and `win7-hostprobe-2026-12-23T03-21-23Z-shots/`, and consolidated report `reports/manual/win7-verdict.md`.
+**Current status**: the final `build dist` installer (`502,388,581` bytes, sha256 `b41466baf4d2cef97fa7d313098e8b89e12229268121c4820a748816a56c26f8`) passed **13/13 steps on real Windows 7 SP1 x64 (`6.1.7601`) twice consecutively** (clean install → all runtime/CLI/web/GUI checks → complete uninstall, then clean reinstall → 13/13 PASS → complete uninstall again on the same host and installer) — reports `reports/manual/win7-hostprobe-2026-12-23T07-38-19Z.md`/`.json` (wall ~163.2 s) and `win7-hostprobe-2026-12-23T07-41-41Z.md`/`.json` (wall ~162.9 s), both `summary: {"ok":true,"passed":13,"total":13}` with `installerSha256` matching the disk installer exactly and `APP_GONE` verified between rounds, visually verified GUI screenshots in `win7-hostprobe-2026-12-23T07-38-19Z-shots/` and `win7-hostprobe-2026-12-23T07-41-41Z-shots/`, and consolidated report `reports/manual/win7-verdict.md`.
 
 Defaults (override via env vars):
 - `WIN7_HOST` = `192.168.0.107`, `WIN7_USER` = `azusa` (or `WIN7_HOST=azusa@192.168.0.107`), `WIN7_PORT` = `22`;
@@ -218,7 +267,7 @@ node tools/cli.mjs win7 hostprobe reachability
 ```
 
 **How `hostprobe` proves bare-machine behavior without uninstalling tools from the test PC:**
-- Every test child process is started with `PATH=C:\Windows\System32;C:\Windows` only (never containing test-machine `Git`, `Python`, `PowerShell\7`, `node` directories) and isolated `APPDATA`/`LOCALAPPDATA`/`USERPROFILE`/`TEMP`/`HOME`/`DSH_HOME` inside `<WIN7_DEST>`, so it cannot borrow preinstalled software or pollute your personal profile.
+- Every test child process is started with `PATH=C:\Windows\System32;C:\Windows` only (never containing test-machine `Git`, `Python`, `PowerShell\7`, `node` directories) and isolated `APPDATA`/`LOCALAPPDATA`/`USERPROFILE`/`TEMP`/`HOME`/`DSH_WIN7_HOME` inside `<WIN7_DEST>`, so it cannot borrow preinstalled software or pollute your personal profile.
 - `preconditions` verifies OS version `6.1.7601` SP1, no VxKex `IFEO` interception applicable to our executable paths (honoring `UseFilter=1` and subkey `FilterFullPath` scope — keys filtered to other software directories are recorded informatively in `filteredIfeoOutsideInstall`), and zero `kexdll`/`verifier`/`vfbasics` modules loaded in the harness PowerShell process.
 - Processes report their **own loaded DLL paths** (`process.report.getReport().sharedObjects` for Node/Electron; `Process.Modules` inspection from PowerShell for Python; direct module enumeration inside pwsh and GUI): asserting `win7fixups.dll` loads from **inside the install directory**, and that **zero `ucrtbase.dll` modules load from `System32` or outside the install directory** (for dynamically linked UCRT consumers like `python.exe` and `pwsh.exe`, `ucrtbase.dll` must also be present from inside `<install>`; `node.exe` and Electron are built `/MT` static CRT and legitimately load 0 dynamic `ucrtbase.dll` modules).
 - GUI runs in **interactive Session 1** through a one-shot Scheduled Task (`/IT` + `schtasks /Run`) because SSH sessions run in non-interactive Session 0. It checks visible windows (`EnumWindows`), process `.Responding`, process/renderer survival over 40 seconds, module origins, and saves two desktop screenshots downloaded to `reports/manual/win7-hostprobe-<stamp>-shots/`.
@@ -235,17 +284,74 @@ node tools/cli.mjs win7 llmprobe --base-url http://192.168.0.112:8080/v1 --model
 
 A ready-to-edit `--patch` file for interactive/manual runs is included at `examples/local-openai.patch.yml` (after installing on Win7: `set LOCAL_QWEN_API_KEY=local-dummy` then `dsh.cmd --profile headless --patch examples/local-openai.patch.yml --approval-policy never "your task"`).
 
-It declares an upstream `llm-pi-ai` `openai-completions` route via `--patch` (no product change) and runs on Win7 with clean `PATH=C:\Windows\System32;C:\Windows` and isolated `DSH_HOME`: silent install → Win7 direct `/v1/models` HTTP 200 → headless exact-token chat (`DSH_WIN7_LLM_OK`) → model file-tool read of a random canary file (canary never in prompt; stdout must equal the random canary) → silent uninstall cleanup. Boolean flags `--skip-install` and `--keep-installed` skip install or leave the install in place for debugging.
+It declares an upstream `llm-pi-ai` `openai-completions` route via `--patch` (no product change) and runs on Win7 with clean `PATH=C:\Windows\System32;C:\Windows` and isolated home via `DSH_WIN7_HOME` (with `DSH_HOME`/`DSH_AGENTS_HOME` deliberately pointing at official-home sentinel directories that must remain uncreated/untouched): silent install → Win7 direct `/v1/models` HTTP 200 → headless exact-token chat (`DSH_WIN7_LLM_OK`) → model file-tool read of a random canary file (canary never in prompt; stdout must equal the random canary) → home isolation assertions (`win7HomeEntries > 0`, official sentinels untouched) → silent uninstall cleanup. Boolean flags `--skip-install` and `--keep-installed` skip install or leave the install in place for debugging.
 
-**Measured status**: passed **two consecutive full runs** on real Win7 SP1 x64 against `http://192.168.0.112:8080/v1` (`qwen3.8-flash-next-iq3_s`) — reports `reports/manual/win7-llmprobe-2026-12-23T03-35-15Z.md` and `win7-llmprobe-2026-12-23T03-37-52Z.md` (chat ~3.6–4.0 s, tool canary loop ~3.7–3.9 s, zero mismatches, clean uninstall each round).
+**Measured status**: passed **two consecutive full runs** on the final installer (`502,388,581` bytes, sha256 `b41466baf4d2cef97fa7d313098e8b89e12229268121c4820a748816a56c26f8`) on real Win7 SP1 x64 against `http://192.168.0.112:8080/v1` (`qwen3.8-flash-next-iq3_s`) — reports `reports/manual/win7-llmprobe-2026-12-23T07-44-40Z.md` and `win7-llmprobe-2026-12-23T07-46-02Z.md`, both `summary.ok=true` with `modelsOk=true chatOk=true toolOk=true homeIsoOk=true` (chat 3,516 ms / 3,603 ms exact `DSH_WIN7_LLM_OK`; random canary tool loop 5,127 ms / 3,544 ms; `win7HomeExists=true` with official `DSH_HOME`/`DSH_AGENTS_HOME` sentinels untouched; clean uninstall `UNINSTALL_APP_LEFT=False` each round). Also verified on the same final installer: `win7 upgradeprobe` **15/15 twice consecutively** (`win7-upgradeprobe-2026-12-23T07-26-42Z` and `win7-upgradeprobe-2026-12-23T07-32-23Z`) and native `windows-job` vs outer-Job `'fallback'` behavior directly on Win7.
+
+### Installer upgrade & official-isolation verification (`win7 upgradeprobe`)
+
+Dedicated real-Windows-7 verification for upgradeability and coexistence with an official installation:
+
+```sh
+# Full 15-step matrix + always-run cleanup-sentinels (needs previous Win7 installer for real old->new upgrade tests;
+# defaults to .cache/old-installer-340ec249.exe when present, otherwise pass --old-installer <exe>):
+node tools/cli.mjs win7 upgradeprobe \
+  --installer D:/dsh-win7-out/deepseek-harness-win7-<version>-win-x64-unsigned.exe \
+  --old-installer <previous-win7-installer>.exe \
+  --base-url http://192.168.0.112:8080/v1 --model qwen3.8-flash-next-iq3_s
+
+# Useful flags: --skip-old (coexistence/isolation/new-build upgrades only), --steps a,b (canonical order subset),
+# --no-stop-on-failure (keep running remaining steps after a failure; cleanup-sentinels always runs), --dest D:\Code\...
+```
+
+What it verifies on the real Win7 machine over SSH (writing incremental `reports/manual/win7-upgradeprobe-<stamp>.md`/`.json`):
+1. **Official traces protected & simulated**: snapshots SHA-256 tree digests and recursive registry values of `~/.dsh`, `HKCU`/`HKLM` `Software\Classes\dsh`, official uninstall key/guid key, official Electron userData (`%APPDATA%\@deepseek-ai\dsh-desktop`), official updater cache, legacy `OwnerKey`, `HKCU\Environment` `Path` (raw value + `REG_SZ`/`REG_EXPAND_SZ` kind via .NET Registry API, never `Set-ItemProperty` which downgrades to `REG_SZ`) and all existing `.lnk` shortcut hashes. Any official item absent on the test machine is created as a clearly marked synthetic sentinel (only after verifying absence), recorded in `owned.json`, and removed at cleanup **only if we created it and its sentinel marker is still intact** — pre-existing items are never written to.
+2. **Fresh default install** (no `/D=`) lands at `...\Programs\DeepSeek-Harness-win7`, registers only `dsh-win7`, keeps official traces and `Path` untouched.
+3. **Environment/home isolation**: runs a driver inside the installed main exe (`ELECTRON_RUN_AS_NODE=1`) importing the shipped `dsh-home-paths/lib` from ASAR (testing `defaultDshHome`/`defaultAgentsHome`/`resolveDshHome`/`resolveAgentsHome` against poisoned ambient `DSH_HOME`/`DSH_AGENTS_HOME` and `DSH_WIN7_*` overrides) and spawning real `bash.exe` through a real Cordis `LocalSubprocessRuntime` (`childEnv`) to check `$DSH_HOME`/`$DSH_AGENTS_HOME`/`$DSH_WIN7_COMPAT` and explicit env overrides. Then runs **real headless model sessions** (`llm-pi-ai` `--patch` against local OpenAI endpoint) with poisoned ambient `DSH_HOME`/`DSH_AGENTS_HOME` sentinels, asserting exact-token stdout, sessions written under the Win7 home, `~/.dsh` not created and official sentinels hash-unchanged. Also includes `ambient-registry-env`, which temporarily writes persistent user `DSH_HOME`/`DSH_AGENTS_HOME` values into the `HKCU Environment` key (restored to original value and kind in `finally`) and runs real model sessions proving persistent registry `DSH_HOME` is ignored (lands in `~/.dsh-win7` with sentinels untouched) while an explicit per-process `DSH_HOME` differing from registry is honored.
+4. **PATH `OwnerKey` & `dsh-win7` command**: drives `command-path.ps1` via bundled `pwsh.exe` with `DSH_WIN7_COMPAT=1` through `inspect → install → remove → install`, checking Win7 `OwnerKey` ownership, exact `Path` restoration on `remove`, and legacy `OwnerKey` non-interference; leaves the entry installed so uninstall later proves uninstall itself removes it.
+5. **GUI isolation**: runs `gui_launch.ps1` in Session 1 via Scheduled Task and asserts GUI healthy, isolated `userData` populated, `dsh-win7` protocol still points to our exe, official `dsh` protocol and official userData hashes unchanged (screenshots downloaded locally).
+6. **Upgrade matrix**: same-path repeat silent upgrade (user marker kept, manually dropped obsolete file removed, zero `.old-*`/`.new-*` leftovers, one uninstall key); relocation upgrade (`/D=` to a new dir); real previous Win7 installer → new installer upgrade (custom path and legacy `OwnerKey` migration + uninstall restoring `Path` while leaving official `OwnerKey` untouched); previous build's old default directory → new default installer (`/S` without `/D=`) in-place at registered path without duplicating a second install.
+7. **Final uninstall & cleanup audit**: verifies payload gone, Win7 uninstall/registry/protocol keys gone, `userData` cleaned, `Path` restored by uninstaller itself, shortcuts **byte-identical to baseline**, all official snapshots unchanged — then removes sentinels we created, deletes `<dest>\upgrade-probe` and verifies it is gone. Always runs `cleanup-sentinels` even if a step fails, and refuses to touch pre-existing default Win7 directories it does not own.
+
+**Measured status**: on the final installer (`502,388,581` bytes, sha256 `b41466baf4d2cef97fa7d313098e8b89e12229268121c4820a748816a56c26f8`) with real previous installer `.cache/old-installer-340ec249.exe` (`340ec249…`), passed **15/15 twice consecutively** on real Win7 SP1 x64 with `cleanupOk=true` and `stagingRemoved=true` — run 1 `reports/manual/win7-upgradeprobe-2026-12-23T07-26-42Z.{md,json}` (wall 325.5 s) and strict-mode run 2 `win7-upgradeprobe-2026-12-23T07-32-23Z.{md,json}` (wall 341.7 s), both `official-audit.json` with `officialBaselineMismatches=[]`, `shortcutsIdenticalToBaseline=true`, `pathRestoredByUninstaller=true`, `userDataClean=true`, `payloadLeft=[]`. GUI screenshots visually verified (`maxRenderers=2`, isolated `userData` populated, `dsh-win7` protocol ours, official `dsh` untouched).
 
 If the Windows 7 host is **offline/unreachable**, `hostprobe` touches nothing on that machine: it writes exact TCP + SSH failure evidence (timestamps, commands, exit codes, error codes like `ETIMEDOUT`/`ECONNREFUSED`) to `reports/manual/win7-unreachable-evidence.txt` and appends `win7-reachability-history.log`, exiting non-zero (`ok: false, unreachable: true`). Power on the Win7 machine and re-run `node tools/cli.mjs win7 hostprobe` to execute the matrix.
 
 ---
 
+### Side-by-side official (VxKex) vs Win7 (self-contained) coexistence (`win7 coexistprobe`)
+
+On a Windows 7 host that has **VxKex-NEXT installed** (our reference host `azusa@192.168.0.107` has it at `C:\Program Files\VxKex` with `C:\Windows\System32\kexdll.dll`), this probe verifies **real-world side-by-side coexistence** between:
+- **Official DeepSeek Harness** — downloaded from the official production URL `https://download.deepseek.com/desktop/dsh-latest-windows-x64.exe` (Authenticode signature verified locally on the build host before upload: signer `Hangzhou DeepSeek Artificial Intelligence Co., Ltd.`, version `0.3.0-rc.4`, sha256 `3fecf421897df50603e2a559ca900212b5274d629ab2621dba8c64478a5d2e0f`). It is installed with VxKex IFEO adaptation on the installer and adapted on Win7 using **VxKex's own native mechanisms without modifying any byte in official's installed files or PE headers**: (a) target-exe VxKex IFEO `UseFilter=1` and a `VxKex_<16hex>` subkey (matching the structure of VxKex-configured apps on the host and VxKex `KxCfgHlp/kxcfgp.c`/`setcfg.c`) with `FilterFullPath` = official exe path, `VerifierDlls = kexdll.dll`, `GlobalFlag = 0x100`, `VerifierFlags = 0x80000000`, `KEX_WinVerSpoof = 4` (Win10), `KEX_StrongVersionSpoof = 0`, `KEX_DisableForChild = 0`; (b) **official desktop shortcut adaptation** — `DeepSeek Harness.lnk` targets the official exe with working dir/icon and `Arguments` = `--disable-direct-composition --disable-gpu-compositing` (Chromium's DirectComposition path leaves an unpainted transparent client area on Win7); (c) official is launched by passing that desktop shortcut to **VxKex's own launcher `VxKexLdr.exe`** — the exact launcher VxKex registers for its right-click VxKex menu (`"VxKexLdr.exe" "%1"` in `KxCfgHlp/ctxmenu.c`), which calls `KexPatchCpiwSubsystemVersionCheck()` (`VxKexLdr/main.c`, `creaproc.c`) so `CreateProcess` accepts official Electron 44's PE `MajorSubsystemVersion = 10.0` (unpatched Win7 `CreateProcess` rejects it with Win32 `193` before IFEO injection can even happen).
+- **Our Win7 build** — self-contained inside its own default `...\Programs\DeepSeek-Harness-win7` folder, **without VxKex**, without any IFEO entries for our exes, and without loading `kexdll.dll` or any `\VxKex\` DLL.
+
+```sh
+node tools/cli.mjs win7 coexistprobe \
+  --installer D:/dsh-win7-out/deepseek-harness-win7-<version>-win-x64-unsigned.exe \
+  --official-installer .cache/official/dsh-latest-windows-x64.exe \
+  --old-installer .cache/old-installer-340ec249.exe \
+  --base-url http://192.168.0.112:8080/v1 --model qwen3.8-flash-next-iq3_s
+
+# Reuse official install already present on Win7 (still re-adapts and re-verifies official shortcut/VxKex launch):
+node tools/cli.mjs win7 coexistprobe --skip-official-install
+# Optional speed-up on slow links: --reuse-installers caches installers in <dest>\coexist-installer-cache and reuses
+# only after remote certutil SHA-256 exact match (default always uploads fresh and verifies byte size).
+```
+
+What it checks (9 functional steps + always-run `cleanup-coexist-staging`; reports `reports/manual/win7-coexistprobe-<stamp>.{md,json}`, downloads screenshots to `win7-coexistprobe-<stamp>-files/`):
+1. Official installed via VxKex-adapted official installer (tries installer `WinVerSpoof`/`StrongVersionSpoof` candidates and records which succeeded; reuses already-installed official when present); official `DeepSeek Harness.exe` VxKex IFEO applied; desktop shortcut `DeepSeek Harness.lnk` adapted to official exe with `Arguments` `--disable-direct-composition --disable-gpu-compositing`; official launched **via that desktop shortcut through VxKex's `VxKexLdr.exe`** in Session 1 (`schtasks /IT`) trying `(WinVerSpoof, StrongVersionSpoof)` candidates until official runs with **VxKex modules loaded (12 measured from `C:\Program Files\VxKex\Kex64\`), visible window(s), renderers and painted content (`maxDiffRatio > 0.3` vs pre-launch desktop)**; verifies `HKCU\Software\Classes\dsh` `dsh://` command points to official exe. Official install payload and PE bytes are never modified.
+2. `official-active-baseline` snapshots official `~/.dsh` home, official `userData` (`%APPDATA%\@deepseek-ai\dsh-desktop` and `%APPDATA%\DeepSeek Harness`), official exe/`app.asar` sha256, official uninstall/install registry keys, official VxKex IFEO recursive values, official desktop shortcut sha256, user `Path` raw value & kind, `HKCU\Environment` `DSH_HOME`/`DSH_AGENTS_HOME` originals and official `dsh` protocol key (after confirming all official processes are closed so hashes cannot race with official writes).
+3. Installs our Win7 build to default `/S` (no `/D=`) → lands in `...\DeepSeek-Harness-win7`, our shims present, official full hashes/registry/Path **unchanged**, and **no VxKex IFEO filter exists for our exe**.
+4. **Persistent official `DSH_HOME` environment variable test**: temporarily writes `HKCU\Environment` `DSH_HOME` pointing to **official's real `~/.dsh` home** (restored in `finally` and verified exact kind/value) and runs our real local-model headless sessions: ambient official `DSH_HOME` is ignored (home lands in `~/.dsh-win7`) and `DSH_WIN7_HOME` override wins; official real `~/.dsh` tree hashes **unchanged**, exact model tokens returned.
+5. **Side-by-side GUI proof**: first runs **our GUI alone via direct `Start-Process` on its `.lnk` (no launcher, no VxKex)** and asserts official home/userData hashes unchanged; then launches **both official (via `VxKexLdr.exe` + its VxKex desktop shortcut) and ours (directly via ours) simultaneously** in Session 1, tiles their windows left/right without overlap, captures two full-screen screenshots, and asserts: official main process has **VxKex modules** loaded (`maxDiffRatio > 0.3` painted window) **and** our GUI main processes have **`win7fixups.dll` from our install, zero VxKex modules and `maxDiffRatio > 0.3`**; `dsh://` still official and `dsh-win7://` ours. Both are closed afterwards and quiescent baseline refreshed.
+6. Real Win7 old→new in-place upgrade while official installed → payload replaced, user marker kept, one Win7 uninstall key, official full hashes unchanged.
+7. Full silent uninstall of our Win7 build → our dirs, Win7 uninstall/install/protocol keys, our `userData` and our `DeepSeek-Harness-win7-updater` cache all cleaned, `Path` restored by uninstaller itself, official full hashes unchanged; then **re-launches official via its adapted desktop shortcut (through `VxKexLdr.exe`)** and verifies official still starts with VxKex loaded and a painted window. At the end **official remains installed with its VxKex-adapted desktop shortcut (`Arguments` switches kept) and VxKex IFEO**, while probe-created installer IFEO entries and temporary test env values are removed.
+
+**Measured status**: passed **9/9 twice consecutively** in default strict mode on the final installer `b41466ba…` — reports `reports/manual/win7-coexistprobe-2026-12-23T08-34-59Z.{md,json}` (wall 432.8 s) and `win7-coexistprobe-2026-12-23T08-43-40Z.{md,json}` (wall 430.3 s), both with `summary.ok=true`, `cleanupOk=true`, `stagingRemoved=true`, all downloads `ok=true`, and official adaptation succeeding on the **first** candidate `(WinVerSpoof=4, StrongVersionSpoof=0)` on attempt 1 each time. Simultaneous side-by-side GUI metrics (identical in both runs): official GUI main = `1` GUI main, `2` renderers, `1` visible window, **13 VxKex modules loaded**, client pixel-diff `maxDiffRatio=0.9953`; our Win7 GUI main = `1` GUI main, `2` renderers, `1` visible window, **0 VxKex modules**, `win7fixups.dll` from our own install, `maxDiffRatio=0.9972`. Side-by-side screenshots (`win7-coexistprobe-2026-12-23T08-34-59Z-files/coexist-side-by-side-shot-1.png` and round-2 `-shot-2.png` — two windows side by side, two taskbar icons, both painted) and post-uninstall official screenshots were visually verified, and an independent SSH audit confirmed official remains installed with its adapted shortcut and IFEO (`WinVerSpoof=4, StrongVersionSpoof=0`), `dsh://` pointing to official exe, and **zero** remaining Win7 test installs/keys/home/userData/updater/env changes.
+
 ## Repository map & documentation
 
-- `upstream.json`, `patches/series`, `patches/`, `overlay/` — declarative patch input (`10-win7` runtime patches ×7, `20-build` build/installer patches ×3, 7 overlay helper files declared in `overlay/ALLOWED_PATHS.json`).
+- `upstream.json`, `patches/series`, `patches/`, `overlay/` — declarative patch input (`10-win7` runtime patches ×8, `20-build` build/installer patches ×3 = **11 patches** total, 7 overlay helper files declared in `overlay/ALLOWED_PATHS.json`).
 - `compat/` — `src/win7fixups.c` (compatibility DLL) and `tests/kit-smoke.c` (2-mode semantic smoke).
 - `tools/` — maintainer CLI (`node tools/cli.mjs --help` lists every command). Zero npm runtime dependencies for tools; upstream builds run under isolated Node 24.22.3/pnpm 11.28.5.
 - `config/` — API contract (`win7-missing.json`), exclusions, surface inventory (`win7-surface.json` + `reports/baseline/win7-surface.json`), run probes, package assertions, redist sha256 manifest, toolchain pins, build recipes.

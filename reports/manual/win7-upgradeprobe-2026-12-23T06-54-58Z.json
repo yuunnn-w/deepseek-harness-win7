@@ -1,0 +1,456 @@
+{
+  "startedAt": "2026-12-23T06:54:59.046Z",
+  "host": {
+    "user": "azusa",
+    "bareHost": "192.168.0.107",
+    "target": "azusa@192.168.0.107",
+    "port": 22,
+    "dest": "D:\\Code\\deepseek-harness-win7-test",
+    "upDir": "D:\\Code\\deepseek-harness-win7-test\\upgrade-probe"
+  },
+  "baseUrl": "http://192.168.0.112:8080/v1",
+  "model": "qwen3.8-flash-next-iq3_s",
+  "skipOld": false,
+  "plan": [
+    "preconditions",
+    "default-install",
+    "env-isolation",
+    "ambient-registry-env",
+    "model-home",
+    "path-owner",
+    "gui-isolation",
+    "repeat-upgrade",
+    "relocate-upgrade",
+    "uninstall-relocated",
+    "old-custom-install",
+    "old-to-new-custom-upgrade",
+    "uninstall-upgraded-custom",
+    "old-default-to-new-default-upgrade",
+    "final-uninstall-audit"
+  ],
+  "installer": "deepseek-harness-win7-0.3.0-rc.4-win-x64-unsigned.exe",
+  "installerSha256": "3868a8ed8a16fe47b38e5115d649ad51851102d0c654a74b22f15f18019e9ac0",
+  "oldInstaller": "old-installer-340ec249.exe",
+  "oldInstallerSha256": "340ec249bff927274d4ce115e1bc254be13dda9f95da3fefa4ba49f61cd4abf7",
+  "steps": [
+    {
+      "name": "preconditions",
+      "ok": true,
+      "sshExit": 0,
+      "elapsedMs": 1211,
+      "detail": "sentinels ready; win7ShortcutPre=False mismatches=0",
+      "extra": {
+        "createdOfficialProto": false,
+        "osVersion": "6.1.7601.65536",
+        "createdOfficialHome": true,
+        "psVersion": "2.0",
+        "mismatches": []
+      }
+    },
+    {
+      "name": "default-install",
+      "ok": true,
+      "sshExit": 0,
+      "elapsedMs": 20695,
+      "detail": "rc=0 defDir=C:\\Users\\azusa\\AppData\\Local\\Programs\\DeepSeek-Harness-win7 leafOk=True locOk=True unOk=True protoOk=True officialOk=True pathSame=True",
+      "extra": {
+        "ownerDir": null,
+        "basics": {
+          "checks": {
+            "dshCmd": true,
+            "pwsh": true,
+            "mainExe": true,
+            "rootDshWin7Cmd": true,
+            "bash": true,
+            "binDshWin7Cmd": true
+          },
+          "ok": true
+        },
+        "installerStderr": "",
+        "protoCmd": null,
+        "mismatches": [],
+        "uninstallKeys": [
+          "e0f68cf3-0f6d-54ca-ae26-44167b38c760"
+        ]
+      }
+    },
+    {
+      "name": "env-isolation",
+      "ok": true,
+      "sshExit": 0,
+      "elapsedMs": 4871,
+      "detail": "scenDefault=True scenOverride=True shimsOk=True officialOk=True",
+      "extra": {
+        "mismatches": [],
+        "s2Errors": [],
+        "s2Detail": "driver rc=0 driverOk=True sentinelsOk=True",
+        "shimVersions": [
+          "dsh-win7.cmd: rc=0 out=0.3.0-rc.4",
+          "dsh.cmd: rc=0 out=0.3.0-rc.4"
+        ],
+        "s1Errors": [],
+        "s1Detail": "driver rc=0 driverOk=True sentinelsOk=True"
+      }
+    },
+    {
+      "name": "ambient-registry-env",
+      "ok": true,
+      "sshExit": 0,
+      "elapsedMs": 11867,
+      "detail": "regSet=True ambientRegDshIgnoredUsedWin7Default=True explicitProcessDshHonored=True userEnvRestored=True officialBaselineOk=True",
+      "extra": {
+        "userEnvRestored": true,
+        "mismatches": [],
+        "caseB": {
+          "stdoutSample": "DSH_W7_REG_EXPLICIT_OK",
+          "checks": {
+            "exitCodeZero": true,
+            "exactTokenStdout": true,
+            "win7HomeWritten": true,
+            "dotDshNotCreated": true,
+            "win7DefaultNotCreatedWhenExpected": true,
+            "officialDshHomeUntouched": true,
+            "officialAgentsHomeUntouched": true
+          },
+          "ok": true,
+          "stderrTail": "dsh: reasoning:\nThe user wants exactly the token. Just reply with it.\n",
+          "homeFiles": 7
+        },
+        "caseA": {
+          "stdoutSample": "DSH_W7_REG_AMBIENT_OK",
+          "checks": {
+            "exitCodeZero": true,
+            "exactTokenStdout": true,
+            "win7HomeWritten": true,
+            "dotDshNotCreated": true,
+            "win7DefaultNotCreatedWhenExpected": true,
+            "officialDshHomeUntouched": true,
+            "officialAgentsHomeUntouched": true
+          },
+          "ok": true,
+          "stderrTail": "dsh: reasoning:\nThe user wants exactly the token.\n",
+          "homeFiles": 7
+        }
+      }
+    },
+    {
+      "name": "model-home",
+      "ok": false,
+      "sshExit": 1,
+      "elapsedMs": 11423,
+      "detail": "modelHomeScenariosOk=False officialBaselineOk=True",
+      "extra": {
+        "scenarios": {
+          "default": {
+            "stdoutSample": "DSH_W7_DEFAULT_OK",
+            "checks": {
+              "exitCodeZero": true,
+              "exactTokenStdout": true,
+              "win7HomeWritten": false,
+              "dotDshNotCreated": true,
+              "win7DefaultNotCreatedWhenExpected": true,
+              "officialDshHomeUntouched": false,
+              "officialAgentsHomeUntouched": true
+            },
+            "ok": false,
+            "stderrTail": "dsh: reasoning:\nThe user is asking for a reply that contains exactly this token and nothing else: DSH_W7_DEFAULT_OK\n",
+            "homeFiles": 0
+          },
+          "override": {
+            "stdoutSample": "DSH_W7_OVERRIDE_OK",
+            "checks": {
+              "exitCodeZero": true,
+              "exactTokenStdout": true,
+              "win7HomeWritten": true,
+              "dotDshNotCreated": true,
+              "win7DefaultNotCreatedWhenExpected": true,
+              "officialDshHomeUntouched": true,
+              "officialAgentsHomeUntouched": true
+            },
+            "ok": true,
+            "stderrTail": "dsh: reasoning:\nThe user wants exactly the token DSH_W7_OVERRIDE_OK and nothing else.\n",
+            "homeFiles": 7
+          }
+        },
+        "mismatches": []
+      }
+    },
+    {
+      "name": "path-owner",
+      "ok": true,
+      "sshExit": 0,
+      "elapsedMs": 5530,
+      "detail": "inspect1 rc=0 fpLen=64 ; install1 ok=True wOwner=C:\\Users\\azusa\\AppData\\Local\\Programs\\DeepSeek-Harness-win7\\resources\\runtime\\cli\\bin pathHasBin=True ; remove ok=True wOwnerRem= pathRestored=True ; reinstall-for-uninstall-test ok=True",
+      "extra": {
+        "stderr": "",
+        "notes": [
+          "inspect1 rc=0 fpLen=64",
+          "install1 ok=True wOwner=C:\\Users\\azusa\\AppData\\Local\\Programs\\DeepSeek-Harness-win7\\resources\\runtime\\cli\\bin pathHasBin=True",
+          "remove ok=True wOwnerRem= pathRestored=True",
+          "reinstall-for-uninstall-test ok=True"
+        ]
+      }
+    },
+    {
+      "name": "gui-isolation",
+      "ok": false,
+      "sshExit": 1,
+      "elapsedMs": 48554,
+      "detail": "gui=mainAlive=True maxRenderers=0 visibleWindows=1 kitOk=True ucrtOk=True userDataOk=False userDataEntries=0 protoStillOurs=False officialOk=True",
+      "extra": {
+        "win7UserDataCount": 0,
+        "hasScreens": true,
+        "protoCmd": null,
+        "win7UserDataDir": "C:\\Users\\azusa\\AppData\\Roaming\\DeepSeek Harness Win7",
+        "guiDetail": "mainAlive=True maxRenderers=0 visibleWindows=1 kitOk=True ucrtOk=True",
+        "mismatches": []
+      }
+    },
+    {
+      "name": "repeat-upgrade",
+      "ok": true,
+      "sshExit": 0,
+      "elapsedMs": 20441,
+      "detail": "rc=0 samePath=True junkGone=True markerKept=True ownerKept=True pathKept=True stale=0 officialOk=True",
+      "extra": {
+        "stale": [],
+        "stderr": "",
+        "mismatches": [],
+        "uninstallKeys": [
+          "e0f68cf3-0f6d-54ca-ae26-44167b38c760"
+        ]
+      }
+    },
+    {
+      "name": "relocate-upgrade",
+      "ok": false,
+      "sshExit": 1,
+      "elapsedMs": 23169,
+      "detail": "rc=0 locOk=True unKeys=1 oldMainGone=True oldResGone=True oldPathRemoved=False officialOk=True",
+      "extra": {
+        "newDir": "D:\\Code\\deepseek-harness-win7-test\\upgrade-probe\\relocated-app",
+        "oldDir": "C:\\Users\\azusa\\AppData\\Local\\Programs\\DeepSeek-Harness-win7",
+        "oldDirEntries": 0,
+        "oldDirStillExists": false,
+        "stderr": "",
+        "mismatches": []
+      }
+    },
+    {
+      "name": "uninstall-relocated",
+      "ok": false,
+      "sshExit": 1,
+      "elapsedMs": 5406,
+      "detail": "un=True pathSame=False regClean=False userDataCleaned=True officialOk=True",
+      "extra": {
+        "regClean": {
+          "ok": false,
+          "regKeyGone": true,
+          "protoGone": true,
+          "wOwnerDir": "C:\\Users\\azusa\\AppData\\Local\\Programs\\DeepSeek-Harness-win7\\resources\\runtime\\cli\\bin"
+        },
+        "uninstall": {
+          "targetDirLeft": false,
+          "exitCode": 0,
+          "uninstallKeysLeft": [],
+          "ok": true,
+          "installLocLeft": null,
+          "timedOut": false,
+          "mainExeGone": true
+        },
+        "mismatches": []
+      }
+    },
+    {
+      "name": "old-custom-install",
+      "ok": true,
+      "sshExit": 0,
+      "elapsedMs": 22286,
+      "detail": "oldInstaller rc=0 oldDir=D:\\Code\\deepseek-harness-win7-test\\upgrade-probe\\old-custom-app oldShimAbsent=True legacyInstallOk=True",
+      "extra": {
+        "legacyNote": "legacyDir=D:\\Code\\deepseek-harness-win7-test\\upgrade-probe\\old-custom-app\\resources\\runtime\\cli\\bin rc=0 err=",
+        "stderr": "",
+        "location": "D:\\Code\\deepseek-harness-win7-test\\upgrade-probe\\old-custom-app"
+      }
+    },
+    {
+      "name": "old-to-new-custom-upgrade",
+      "ok": true,
+      "sshExit": 0,
+      "elapsedMs": 21112,
+      "detail": "rc=0 asarChanged=True newShims=True keepOk=True legacyMigrated=True legacyRestored=True pathKept=True",
+      "extra": {
+        "legDirAfterMigration": null,
+        "stale": [],
+        "wOwner": "D:\\Code\\deepseek-harness-win7-test\\upgrade-probe\\old-custom-app\\resources\\runtime\\cli\\bin",
+        "basics": {
+          "checks": {
+            "dshCmd": true,
+            "pwsh": true,
+            "mainExe": true,
+            "rootDshWin7Cmd": true,
+            "bash": true,
+            "binDshWin7Cmd": true
+          },
+          "ok": true
+        },
+        "stderr": "",
+        "uninstallKeys": [
+          "e0f68cf3-0f6d-54ca-ae26-44167b38c760"
+        ]
+      }
+    },
+    {
+      "name": "uninstall-upgraded-custom",
+      "ok": false,
+      "sshExit": 1,
+      "elapsedMs": 7799,
+      "detail": "un=True pathRestoredByUninstaller=False legacyOwnerUntouched=True officialBaselineOk=False",
+      "extra": {
+        "uninstall": {
+          "targetDirLeft": false,
+          "exitCode": 0,
+          "uninstallKeysLeft": [],
+          "ok": true,
+          "installLocLeft": null,
+          "timedOut": false,
+          "mainExeGone": true
+        },
+        "mismatches": [
+          "dirDigest changed: officialUpdater"
+        ]
+      }
+    },
+    {
+      "name": "old-default-to-new-default-upgrade",
+      "ok": false,
+      "sshExit": 1,
+      "elapsedMs": 45262,
+      "detail": "oldInstalledAtOldDefault=True newInPlaceAtRegisteredPath=True noDuplicateNewDefault=True unKeys=1 officialOk=False",
+      "extra": {
+        "mismatches": [
+          "dirDigest changed: officialUpdater"
+        ],
+        "locAfterNew": "C:\\Users\\azusa\\AppData\\Local\\Programs\\DeepSeek Harness Win7",
+        "newDefaultDir": "C:\\Users\\azusa\\AppData\\Local\\Programs\\DeepSeek-Harness-win7",
+        "oldStderr": "",
+        "newStderr": "",
+        "locAfterOld": "C:\\Users\\azusa\\AppData\\Local\\Programs\\DeepSeek Harness Win7",
+        "oldDefaultDir": "C:\\Users\\azusa\\AppData\\Local\\Programs\\DeepSeek Harness Win7"
+      }
+    },
+    {
+      "name": "final-uninstall-audit",
+      "ok": false,
+      "sshExit": 1,
+      "elapsedMs": 7730,
+      "detail": "un=True pathRestoredByUninstaller=False shortcutsExactBaseline=True userDataClean=True officialMismatches=1 payloadLeft=0",
+      "extra": {
+        "officialBaselineMismatches": [
+          "dirDigest changed: officialUpdater"
+        ],
+        "shortcutsIdenticalToBaseline": true,
+        "uninstall": {
+          "targetDirLeft": false,
+          "exitCode": 0,
+          "uninstallKeysLeft": [],
+          "ok": true,
+          "installLocLeft": null,
+          "timedOut": false,
+          "mainExeGone": true
+        },
+        "regClean": {
+          "ok": false,
+          "regKeyGone": true,
+          "protoGone": true,
+          "wOwnerDir": "D:\\Code\\deepseek-harness-win7-test\\upgrade-probe\\old-custom-app\\resources\\runtime\\cli\\bin"
+        },
+        "pathRestoredByUninstaller": false,
+        "win7UserDataClean": true,
+        "payloadLeft": []
+      }
+    },
+    {
+      "name": "cleanup-sentinels",
+      "ok": false,
+      "sshExit": 1,
+      "elapsedMs": 4699,
+      "detail": "pathRestored=True syntheticSentinelsRemoved=True preCleanupOfficialBaselineOk=False win7DefaultDirsClean=True",
+      "extra": {
+        "preCleanupMismatches": [
+          "dirDigest changed: officialUpdater"
+        ],
+        "notes": [
+          "user Path restored to baseline"
+        ]
+      }
+    }
+  ],
+  "officialAudit": {
+    "officialBaselineMismatches": [
+      "dirDigest changed: officialUpdater"
+    ],
+    "shortcutsIdenticalToBaseline": true,
+    "uninstall": {
+      "targetDirLeft": false,
+      "exitCode": 0,
+      "uninstallKeysLeft": [],
+      "ok": true,
+      "installLocLeft": null,
+      "timedOut": false,
+      "mainExeGone": true
+    },
+    "regClean": {
+      "ok": false,
+      "regKeyGone": true,
+      "protoGone": true,
+      "wOwnerDir": "D:\\Code\\deepseek-harness-win7-test\\upgrade-probe\\old-custom-app\\resources\\runtime\\cli\\bin"
+    },
+    "pathRestoredByUninstaller": false,
+    "win7UserDataClean": true,
+    "payloadLeft": []
+  },
+  "cleanup": {
+    "name": "cleanup-sentinels",
+    "ok": false,
+    "sshExit": 1,
+    "elapsedMs": 4699,
+    "detail": "pathRestored=True syntheticSentinelsRemoved=True preCleanupOfficialBaselineOk=False win7DefaultDirsClean=True",
+    "extra": {
+      "preCleanupMismatches": [
+        "dirDigest changed: officialUpdater"
+      ],
+      "notes": [
+        "user Path restored to baseline"
+      ]
+    }
+  },
+  "stagingRemoved": true,
+  "downloads": [
+    {
+      "remote": "official-audit.json",
+      "ok": true
+    },
+    {
+      "remote": "baseline.json",
+      "ok": true
+    },
+    {
+      "remote": "out\\gui-shot-1.png",
+      "ok": true
+    },
+    {
+      "remote": "out\\gui-shot-2.png",
+      "ok": true
+    }
+  ],
+  "summary": {
+    "ok": false,
+    "passed": 8,
+    "totalPlanned": 15,
+    "skipped": 0,
+    "cleanupOk": false,
+    "stagingRemoved": true,
+    "aborted": false
+  }
+}

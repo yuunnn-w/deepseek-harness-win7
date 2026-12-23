@@ -361,6 +361,7 @@ function Do-web {
 
     $extraEnv = @(
         ('DSH_HOME=' + $Root + '\web-dsh-home'),
+        ('DSH_WIN7_HOME=' + $Root + '\web-dsh-home'),
         ('DSH_WIN7_RESOURCES=' + (Join-Path $install 'resources'))
     )
     $env = Env-Clean $Root '' $extraEnv

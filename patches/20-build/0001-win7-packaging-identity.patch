@@ -1,7 +1,7 @@
-From ef3a07b74932687f3e8542c66551d73d2197495a Mon Sep 17 00:00:00 2001
+From 6ac221acf048dd0d8b83ee62f0a69065a590309b Mon Sep 17 00:00:00 2001
 From: deepseek-harness-win7 patchset <patchset@deepseek-harness-win7.invalid>
 Date: Wed, 23 Dec 2026 01:54:39 +0800
-Subject: [PATCH 08/10] 20-build/0001: configure Win7 unsigned packaging
+Subject: [PATCH 08/11] 20-build/0001: configure Win7 unsigned packaging
  identity and paths
 
 Win7 builds must not read signing-only .env.windows or require mandatory update origins, and must coexist cleanly.
@@ -11,12 +11,13 @@ Upstream: not-required
 Topic: 20-build
 Verified: 2026-12-23 9e7a095561
 ---
- apps/desktop/scripts/desktop-build-paths.mjs  | 25 +++++++++--
+ apps/desktop/scripts/desktop-build-paths.mjs  | 25 ++++++++--
  .../scripts/desktop-package-environment.mjs   |  4 +-
- .../scripts/electron-builder-config.mjs       | 45 ++++++++++++++++---
+ .../scripts/electron-builder-config.mjs       | 48 ++++++++++++++++---
+ apps/desktop/scripts/installer.nsh            | 11 ++++-
  apps/desktop/scripts/package-target.ts        | 19 +++++++-
- apps/desktop/scripts/prepare-cli.ts           |  5 ++-
- 5 files changed, 83 insertions(+), 15 deletions(-)
+ apps/desktop/scripts/prepare-cli.ts           |  6 ++-
+ 6 files changed, 97 insertions(+), 16 deletions(-)
 
 diff --git a/apps/desktop/scripts/desktop-build-paths.mjs b/apps/desktop/scripts/desktop-build-paths.mjs
 index ee631a782b..bfecf6ab44 100644
@@ -94,7 +95,7 @@ index 48a66b457a..6674dd18ba 100644
    else resolveWindowsPackageSettings(environment)
    if (options.unsigned) return
 diff --git a/apps/desktop/scripts/electron-builder-config.mjs b/apps/desktop/scripts/electron-builder-config.mjs
-index 321fae7ee6..e72afe3e3e 100644
+index 321fae7ee6..8d82454cfd 100644
 --- a/apps/desktop/scripts/electron-builder-config.mjs
 +++ b/apps/desktop/scripts/electron-builder-config.mjs
 @@ -2,7 +2,7 @@ import { readInstallerLocales, renderInstallerStrings } from './installer-locale
@@ -124,7 +125,7 @@ index 321fae7ee6..e72afe3e3e 100644
    const windowsSigner = packagesWindows && !unsigned
      ? createWindowsTokenSigner({
          certificateFile: env.DSH_DESKTOP_WINDOWS_CER_FILE,
-@@ -117,7 +117,7 @@ export function createElectronBuilderConfig(
+@@ -117,19 +117,20 @@ export function createElectronBuilderConfig(
    const packaged = resolveDesktopBuildCommit(env)
    return {
      appId,
@@ -132,8 +133,9 @@ index 321fae7ee6..e72afe3e3e 100644
 +    protocols: [{ name: env.DSH_WIN7_COMPAT === '1' ? 'DeepSeek Harness Win7' : 'DeepSeek Harness', schemes: env.DSH_WIN7_COMPAT === '1' ? ['dsh-win7'] : ['dsh'] }],
      extraMetadata: {
        dshDesktopAppId: appId,
++      ...(env.DSH_WIN7_COMPAT === '1' ? { productName: 'DeepSeek Harness Win7' } : {}),
        dshDesktopUpdateChannel: update?.channel ?? resolveDesktopUpdateChannel(env),
-@@ -125,11 +125,11 @@ export function createElectronBuilderConfig(
+       ...(policy === undefined ? {} : { dshMandatoryUpdatePolicy: policy }),
        ...buildVersion === productVersion ? {} : { version: buildVersion },
        ...packaged === undefined ? {} : { dshBuildCommit: packaged.commit, dshBuildDirty: packaged.dirty },
      },
@@ -147,7 +149,7 @@ index 321fae7ee6..e72afe3e3e 100644
      directories: { output: output.directory },
      asar: true,
      electronDist: buildPaths.electron,
-@@ -174,7 +174,9 @@ export function createElectronBuilderConfig(
+@@ -174,7 +175,9 @@ export function createElectronBuilderConfig(
        { from: fileURLToPath(new URL('../resources/icon-windows.png', import.meta.url)), to: 'icon.png' },
        // Windows tray bitmaps; macOS keeps the Dock and ships no menu bar icon.
        ...(packagesWindows ? [{ from: fileURLToPath(new URL('../resources/tray-windows.ico', import.meta.url)), to: 'tray.ico' }] : []),
@@ -157,7 +159,7 @@ index 321fae7ee6..e72afe3e3e 100644
      mac: {
        icon: fileURLToPath(new URL('../resources/icon-macos.png', import.meta.url)),
        category: 'public.app-category.developer-tools',
-@@ -200,6 +202,32 @@ export function createElectronBuilderConfig(
+@@ -200,6 +203,32 @@ export function createElectronBuilderConfig(
        writeUpdateInfo: false,
      },
      beforePack: async context => {
@@ -190,25 +192,57 @@ index 321fae7ee6..e72afe3e3e 100644
        await verifySharedTextureAddons(fileURLToPath(new URL('..', import.meta.url)), { platform: resolvedPlatform, arch: resolvedArch })
        const office = await officePackageDirectories(buildPaths.dsh, { platform: resolvedPlatform, arch: resolvedArch })
        const patterns = office.map(directory => `**/${relative(buildPaths.dsh, directory).split(sep).join('/')}/**/*`)
-@@ -224,6 +252,9 @@ export function createElectronBuilderConfig(
+@@ -224,6 +253,10 @@ export function createElectronBuilderConfig(
        await verifyDesktopRuntime(buildPaths.dsh, productVersion, { platform: resolvedPlatform, arch: resolvedArch })
        // Unsigned Windows builds skip electron-builder's afterSign hook.
        if (packagesWindows && unsigned) await verifyWindowsAsarUnpack(buildPaths.dsh, resourcesDir, windowsCode)
 +      if (env.DSH_WIN7_COMPAT === '1') {
 +        writeFileSync(join(context.appOutDir, 'dsh.cmd'), '@echo off\r\ncall "%~dp0resources\\runtime\\cli\\bin\\dsh.cmd" %*\r\n', 'utf8')
++        writeFileSync(join(context.appOutDir, 'dsh-win7.cmd'), '@echo off\r\ncall "%~dp0resources\\runtime\\cli\\bin\\dsh-win7.cmd" %*\r\n', 'utf8')
 +      }
      },
      afterSign: async context => {
        if (windowsSigner !== undefined) {
-@@ -275,7 +306,7 @@ export function createElectronBuilderConfig(
+@@ -275,7 +308,8 @@ export function createElectronBuilderConfig(
        target: ['AppImage'],
      },
      nsis: {
 -      uninstallDisplayName: '${productName}',
++      ...(env.DSH_WIN7_COMPAT === '1' ? { guid: 'e0f68cf3-0f6d-54ca-ae26-44167b38c760' } : {}),
 +      uninstallDisplayName: env.DSH_WIN7_COMPAT === '1' ? 'DeepSeek Harness Win7' : '${productName}',
        installerSidebar: join(buildPaths.root, 'installer-ui', 'uninstaller-sidebar.bmp'),
        uninstallerSidebar: join(buildPaths.root, 'installer-ui', 'uninstaller-sidebar.bmp'),
        include: fileURLToPath(new URL('./installer.nsh', import.meta.url)),
+diff --git a/apps/desktop/scripts/installer.nsh b/apps/desktop/scripts/installer.nsh
+index 914554369e..8cb1c66e0e 100644
+--- a/apps/desktop/scripts/installer.nsh
++++ b/apps/desktop/scripts/installer.nsh
+@@ -43,6 +43,15 @@ ManifestDPIAware true
+     Quit
+   ${EndIf}
+   !insertmacro setInstallModePerUser
++  !ifdef DSH_WIN7_COMPAT
++    ReadRegStr $0 HKCU "${INSTALL_REGISTRY_KEY}" InstallLocation
++    !insertmacro GetDParameter $1
++    ${If} $0 == ""
++    ${AndIf} $1 == ""
++      GetFullPathName $2 "$INSTDIR\.."
++      StrCpy $INSTDIR "$2\DeepSeek-Harness-win7"
++    ${EndIf}
++  !endif
+   StrCpy $hasPerMachineInstallation 0
+   StrCpy $hasPerUserInstallation 1
+   StrCpy $InstallerPath $INSTDIR
+@@ -94,8 +103,8 @@ ManifestDPIAware true
+ !macroend
+ 
+ !macro customUnInstall
++  ; un.BeginCleanup runs un.CleanRegistration before UninstallPayload removes bundled pwsh.exe.
+   Call un.BeginCleanup
+-  Call un.CleanRegistration
+   Call un.CleanData
+ !macroend
+ 
 diff --git a/apps/desktop/scripts/package-target.ts b/apps/desktop/scripts/package-target.ts
 index 0142f9d745..aec8fb8b03 100644
 --- a/apps/desktop/scripts/package-target.ts
@@ -253,7 +287,7 @@ index 0142f9d745..aec8fb8b03 100644
      }
      await execute(['exec', 'tsx', 'scripts/smoke-packaged-runtime.ts',
 diff --git a/apps/desktop/scripts/prepare-cli.ts b/apps/desktop/scripts/prepare-cli.ts
-index ad60996b4a..d9dba71040 100644
+index ad60996b4a..6f76582bcb 100644
 --- a/apps/desktop/scripts/prepare-cli.ts
 +++ b/apps/desktop/scripts/prepare-cli.ts
 @@ -1,6 +1,6 @@
@@ -264,12 +298,13 @@ index ad60996b4a..d9dba71040 100644
  import { join } from 'node:path'
  
  /**
-@@ -13,5 +13,8 @@ export function prepareDesktopCli(destination: string, platform: 'darwin' | 'win
+@@ -13,5 +13,9 @@ export function prepareDesktopCli(destination: string, platform: 'darwin' | 'win
    const command = join(destination, 'bin', name)
    mkdirSync(join(destination, 'bin'), { recursive: true })
    copyFileSync(join(import.meta.dirname, '..', 'cli', name), command)
 +  if (platform === 'win32' && process.env.DSH_WIN7_COMPAT === '1') {
 +    writeFileSync(command, readFileSync(command, 'utf8').replaceAll('DeepSeek Harness.exe', 'DeepSeek Harness Win7.exe'), 'utf8')
++    copyFileSync(command, join(destination, 'bin', 'dsh-win7.cmd'))
 +  }
    if (platform !== 'win32') chmodSync(command, 0o755)
  }

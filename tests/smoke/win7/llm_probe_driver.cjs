@@ -24,7 +24,7 @@ const chatToken = 'DSH_WIN7_LLM_OK';
 
 for (const d of [
   workDir, homeDir,
-  path.join(homeDir, 'appdata'), path.join(homeDir, 'localappdata'), path.join(homeDir, 'tmp'), path.join(llmDir, 'dsh-home'),
+  path.join(homeDir, 'appdata'), path.join(homeDir, 'localappdata'), path.join(homeDir, 'tmp'), path.join(llmDir, 'agents-home'),
 ]) fs.mkdirSync(d, { recursive: true });
 
 const modelUrl = new URL(baseUrl);
@@ -90,7 +90,10 @@ function runHeadless(taskText) {
     LOCALAPPDATA: path.join(homeDir, 'localappdata'),
     TEMP: path.join(homeDir, 'tmp'),
     TMP: path.join(homeDir, 'tmp'),
-    DSH_HOME: path.join(llmDir, 'dsh-home'),
+    DSH_HOME: path.join(llmDir, 'official-dsh-home-sentinel'),
+    DSH_WIN7_HOME: path.join(llmDir, 'dsh-home'),
+    DSH_AGENTS_HOME: path.join(llmDir, 'official-agents-sentinel'),
+    DSH_WIN7_AGENTS_HOME: path.join(llmDir, 'agents-home'),
     DSH_WIN7_RESOURCES: path.join(appDir, 'resources'),
     LOCAL_QWEN_API_KEY: apiKey,
     NO_PROXY: `${modelHost},127.0.0.1,localhost`,
@@ -135,7 +138,25 @@ function runHeadless(taskText) {
     console.log(`LLM_PROBE_TOOL ok=${report.tool.ok} exit=${report.tool.status} ms=${report.tool.elapsedMs} canaryMatched=${report.tool.ok}`);
   }
 
-  report.ok = Boolean(report.models && report.models.ok && report.chat && report.chat.ok && report.tool && report.tool.ok);
+  const win7HomeDir = path.join(llmDir, 'dsh-home');
+  const officialDshSentinel = path.join(llmDir, 'official-dsh-home-sentinel');
+  const officialAgentsSentinel = path.join(llmDir, 'official-agents-sentinel');
+  const win7HomeEntries = fs.existsSync(win7HomeDir) ? fs.readdirSync(win7HomeDir).length : 0;
+  report.homeIsolation = {
+    win7HomeDir,
+    win7HomeExists: fs.existsSync(win7HomeDir),
+    win7HomeEntries,
+    officialDshHomeTouched: fs.existsSync(officialDshSentinel),
+    officialAgentsHomeTouched: fs.existsSync(officialAgentsSentinel),
+  };
+  report.homeIsolation.ok = Boolean(
+    report.homeIsolation.win7HomeExists
+    && report.homeIsolation.win7HomeEntries > 0
+    && !report.homeIsolation.officialDshHomeTouched
+    && !report.homeIsolation.officialAgentsHomeTouched,
+  );
+  console.log(`LLM_PROBE_HOME_ISOLATION ok=${report.homeIsolation.ok} win7HomeExists=${report.homeIsolation.win7HomeExists} officialTouched=${report.homeIsolation.officialDshHomeTouched || report.homeIsolation.officialAgentsHomeTouched}`);
+  report.ok = Boolean(report.models && report.models.ok && report.chat && report.chat.ok && report.tool && report.tool.ok && report.homeIsolation.ok);
   report.finishedAt = new Date().toISOString();
   save();
   process.exit(report.ok ? 0 : 1);

@@ -546,22 +546,27 @@ describe('build recipes, tag ordering, upstream gate and hostprobe formatting', 
     );
   });
 
-  test('overlay bootstrapWin7ProcessEnv is no-op outside layout and augments env inside layout', async (t) => {
+  test('overlay bootstrapWin7ProcessEnv is no-op outside layout and isolates home env inside layout', async (t) => {
     const { bootstrapWin7ProcessEnv } = await import('../overlay/apps/cli/src/win7-process-env.ts');
     const { bootstrapWin7ProcessEnv: bootShared } = await import('../overlay/apps/desktop/src/win7-process-env-shared.ts');
+    const { bootstrapWin7ProcessEnv: bootHost } = await import('../overlay/apps/desktop-host/src/win7-process-env.ts');
     assert.equal(typeof bootstrapWin7ProcessEnv, 'function');
     const saved = { ...process.env };
     const dir = tempDir(t);
     try {
       delete process.env.DSH_WIN7_COMPAT;
-      delete process.env.DSH_HOME;
+      delete process.env.DSH_WIN7_HOME;
+      delete process.env.DSH_WIN7_AGENTS_HOME;
+      delete process.env.DSH_AGENTS_HOME;
+      process.env.DSH_HOME = path.join(dir, 'external-official-dsh');
+      process.env.NODE_SKIP_PLATFORM_CHECK = undefined;
       delete process.env.NODE_SKIP_PLATFORM_CHECK;
       process.env.DSH_WIN7_RESOURCES = path.join(dir, 'missing-resources');
       process.env.PATH = 'C:\\existing';
       assert.equal(bootstrapWin7ProcessEnv(), undefined);
       assert.equal(bootShared(), undefined);
       assert.equal(process.env.DSH_WIN7_COMPAT, undefined);
-      assert.equal(process.env.DSH_HOME, undefined);
+      assert.equal(process.env.DSH_HOME, path.join(dir, 'external-official-dsh'));
       assert.equal(process.env.NODE_SKIP_PLATFORM_CHECK, undefined);
       assert.equal(process.env.PATH, 'C:\\existing');
 
@@ -571,14 +576,30 @@ describe('build recipes, tag ordering, upstream gate and hostprobe formatting', 
       fs.writeFileSync(path.join(res, 'runtime', 'pwsh', 'pwsh.exe'), 'MZ');
       fs.mkdirSync(path.join(res, 'runtime', 'posix', 'usr', 'bin'), { recursive: true });
       process.env.DSH_WIN7_RESOURCES = res;
-      const got = bootShared();
-      assert.equal(got, res);
-      assert.equal(process.env.DSH_WIN7_COMPAT, '1');
-      assert.equal(process.env.NODE_SKIP_PLATFORM_CHECK, '1');
-      assert.equal(process.env.DSH_WIN7_RESOURCES, res);
-      assert.equal(process.env.DSH_WIN7_PWSH_EXE, path.join(res, 'runtime', 'pwsh', 'pwsh.exe'));
-      assert.ok(process.env.DSH_HOME.endsWith('.dsh-win7'));
-      assert.ok(process.env.PATH.startsWith(path.join(res, 'win7-kit')));
+
+      for (const boot of [bootShared, bootstrapWin7ProcessEnv, bootHost]) {
+        process.env.DSH_WIN7_HOME = path.join(dir, 'explicit-win7-home');
+        process.env.DSH_WIN7_AGENTS_HOME = path.join(dir, 'explicit-win7-agents');
+        process.env.DSH_HOME = path.join(dir, 'official-ambient-home');
+        process.env.DSH_AGENTS_HOME = path.join(dir, 'official-ambient-agents');
+        const got = boot();
+        assert.equal(got, res);
+        assert.equal(process.env.DSH_WIN7_COMPAT, '1');
+        assert.equal(process.env.NODE_SKIP_PLATFORM_CHECK, '1');
+        assert.equal(process.env.DSH_WIN7_RESOURCES, res);
+        assert.equal(process.env.DSH_WIN7_PWSH_EXE, path.join(res, 'runtime', 'pwsh', 'pwsh.exe'));
+        assert.equal(process.env.DSH_HOME, path.join(dir, 'explicit-win7-home'));
+        assert.equal(process.env.DSH_WIN7_HOME, process.env.DSH_HOME);
+        assert.equal(process.env.DSH_AGENTS_HOME, path.join(dir, 'explicit-win7-agents'));
+        assert.equal(process.env.DSH_WIN7_AGENTS_HOME, process.env.DSH_AGENTS_HOME);
+        assert.ok(process.env.DSH_HOME.endsWith('explicit-win7-home'));
+
+        process.env.DSH_HOME = path.join(dir, 'sync-check-dsh');
+        boot();
+        assert.equal(process.env.DSH_HOME, process.env.DSH_WIN7_HOME);
+        assert.equal(process.env.DSH_AGENTS_HOME, process.env.DSH_WIN7_AGENTS_HOME);
+      }
+      assert.ok(process.env.PATH.startsWith(path.join(res, 'win7-kit')));      assert.ok(process.env.PATH.startsWith(path.join(res, 'win7-kit')));
     } finally {
       for (const k of Object.keys(process.env)) if (!(k in saved)) delete process.env[k];
       Object.assign(process.env, saved);
@@ -775,5 +796,253 @@ describe('build recipes, tag ordering, upstream gate and hostprobe formatting', 
     assert.ok(y.includes('provider: local-qwen'));
     assert.ok(y.includes('model: "qwen3.8-flash-next-iq3_s"'));
     assert.ok(y.startsWith('- id: llm-pi-ai\n') && y.endsWith('\n') && !y.includes('\t'));
+  });
+
+  test('chooseWin7Home prefers DSH_WIN7_* and ignores ambient persistent registry DSH_HOME across all three overlays', async () => {
+    const { chooseWin7Home: c1 } = await import('../overlay/apps/cli/src/win7-process-env.ts');
+    const { chooseWin7Home: c2 } = await import('../overlay/apps/desktop/src/win7-process-env-shared.ts');
+    const { chooseWin7Home: c3 } = await import('../overlay/apps/desktop-host/src/win7-process-env.ts');
+    const fallback = 'C:\\win7-default';
+    const persistent = ['C:\\official-persist', 'C:\\official-hklm'];
+    for (const choose of [c1, c2, c3]) {
+      assert.equal(typeof choose, 'function');
+      assert.equal(choose('C:\\dedicated', 'C:\\official-persist', persistent, fallback), 'C:\\dedicated');
+      assert.equal(choose('', 'C:\\official-persist', persistent, fallback), fallback, 'ambient HKCU persistent DSH_HOME ignored');
+      assert.equal(choose('   ', undefined, persistent, fallback), fallback);
+      assert.equal(choose(undefined, 'C:\\official-hklm', persistent, fallback), fallback, 'ambient HKLM persistent DSH_HOME ignored');
+      assert.equal(choose(undefined, 'C:\\explicit-process', persistent, fallback), 'C:\\explicit-process', 'explicit per-process DSH_HOME differs from registry and is honored');
+      assert.equal(choose(undefined, 'C:\\explicit-process', [], fallback), 'C:\\explicit-process');
+      assert.equal(choose(undefined, 'c:/explicit-process/', ['C:\\EXPLICIT-PROCESS\\'], fallback), fallback, 'case/slash/trailing-separator normalization match');
+    }
+  });
+  test('overlay applyWin7BundledEnv isolates child DSH_HOME and DSH_AGENTS_HOME after scrub', async (t) => {
+    const { applyWin7BundledEnv } = await import('../overlay/packages/subprocess/subprocess-local/src/win7/runtime-env.ts');
+    const saved = { ...process.env };
+    const dir = tempDir(t);
+    try {
+      delete process.env.DSH_WIN7_HOME;
+      delete process.env.DSH_WIN7_AGENTS_HOME;
+      process.env.DSH_WIN7_RESOURCES = path.join(dir, 'not-a-bundle');
+      const passthrough = { PATH: 'C:\\Windows\\System32', DSH_HOME: 'D:\\sentinel' };
+      assert.equal(applyWin7BundledEnv(passthrough), passthrough);
+
+      const res = path.join(dir, 'resources');
+      fs.mkdirSync(path.join(res, 'win7-kit'), { recursive: true });
+      process.env.DSH_WIN7_RESOURCES = res;
+      process.env.DSH_HOME = 'D:\\official-ambient-home';
+      process.env.DSH_AGENTS_HOME = 'D:\\official-ambient-agents';
+
+      const out1 = applyWin7BundledEnv({ PATH: 'C:\\Windows\\System32' });
+      assert.equal(out1.DSH_HOME, path.join(os.homedir(), '.dsh-win7'));
+      assert.equal(out1.DSH_AGENTS_HOME, path.join(os.homedir(), '.agents-win7'));
+      assert.equal(out1.DSH_WIN7_COMPAT, '1');
+      assert.equal(out1.DSH_HOME, out1.DSH_WIN7_HOME);
+
+      process.env.DSH_WIN7_HOME = 'D:\\win7-env-home';
+      process.env.DSH_WIN7_AGENTS_HOME = 'D:\\win7-env-agents';
+      const out2 = applyWin7BundledEnv({ PATH: 'C:\\Windows\\System32' });
+      assert.equal(out2.DSH_HOME, 'D:\\win7-env-home');
+      assert.equal(out2.DSH_AGENTS_HOME, 'D:\\win7-env-agents');
+
+      const out3 = applyWin7BundledEnv({ PATH: 'C:\\Windows\\System32', DSH_HOME: 'D:/explicit-tool-home', DSH_AGENTS_HOME: 'D:/explicit-tool-agents' });
+      assert.equal(out3.DSH_HOME, 'D:/explicit-tool-home');
+      assert.equal(out3.DSH_WIN7_HOME, 'D:/explicit-tool-home');
+      assert.equal(out3.DSH_AGENTS_HOME, 'D:/explicit-tool-agents');
+    } finally {
+      for (const k of Object.keys(process.env)) if (!(k in saved)) delete process.env[k];
+      Object.assign(process.env, saved);
+    }
+  });
+
+  test('Win7 isolation and upgrade contracts are pinned in patches, overlay and NSIS scripts', () => {
+    const read = (rel) => fs.readFileSync(new URL('../' + rel, import.meta.url), 'utf8');
+    const p0001 = read('patches/20-build/0001-win7-packaging-identity.patch');
+    assert.ok(p0001.includes("guid: 'e0f68cf3-0f6d-54ca-ae26-44167b38c760'"), 'explicit NSIS guid pinned without changing appId');
+    assert.ok(p0001.includes("productName: 'DeepSeek Harness Win7'"), 'packaged package.json productName pinned');
+    assert.ok(p0001.includes('dsh-win7.cmd') && p0001.includes("bin', 'dsh-win7.cmd'"), 'root and bin dsh-win7.cmd shims generated');
+    assert.ok(p0001.includes('DeepSeek-Harness-win7') && p0001.includes('!insertmacro GetDParameter $1') && p0001.includes('HKCU "${INSTALL_REGISTRY_KEY}" InstallLocation'), 'default -win7 path respects /D= and registered InstallLocation');
+    assert.ok(p0001.includes('-  Call un.CleanRegistration') && p0001.includes('un.BeginCleanup runs un.CleanRegistration before UninstallPayload'), 'customUnInstall leaves registration cleanup to un.BeginCleanup before payload deletion');
+
+    const p0005 = read('patches/10-win7/0005-powershell-helper-compat.patch');
+    assert.ok(p0005.includes('Software\\DeepSeekHarnessWin7\\Command'), 'PATH OwnerKey isolated');
+    assert.ok(p0005.includes('Global\\DeepSeekHarnessWin7.Command.'), 'PATH mutex isolated');
+    assert.ok(p0005.includes('DeleteValue') || p0005.includes('DeleteRegValue SHELL_CONTEXT "Software\\DeepSeekHarness\\Command" PathWasAbsent'), 'legacy OwnerKey migration cleans all 3 values');
+    assert.ok(p0005.includes('DeepSeek Harness Win7.exe') && p0005.includes('HKCU') || p0005.includes('SHELL_CONTEXT "Software\\DeepSeekHarness\\Command" Directory'), 'legacy migration gated on Win7 main exe');
+    assert.ok(p0005.includes('ReadEnvStr $UnHome DSH_WIN7_HOME') && p0005.includes('!ifndef DSH_WIN7_COMPAT'), 'uninstaller protects isolated home and skips package-name userData cleanup');
+
+    const p0003 = read('patches/20-build/0003-win7-installer-nsis-compat.patch');
+    assert.ok(p0003.includes("Object.defineProperty(AppInfo.prototype, 'updaterCacheDirName'") && p0003.includes("'DeepSeek-Harness-win7-updater'"), 'AppInfo.updaterCacheDirName overridden on Win7 so NSIS installer cache and logs share isolated updater dir');
+    assert.ok(/\+  Call un\.CleanRegistration\n(?:[^\n]*\n){0,4}[^\n]*UninstallPayload/.test(p0003), 'un.CleanRegistration runs before UninstallPayload while bundled pwsh.exe still exists');
+
+    const p0006 = read('patches/10-win7/0006-bootstrap-bundled-process-env.patch');
+    assert.ok(p0006.includes("app.setAsDefaultProtocolClient(process.env.DSH_WIN7_COMPAT === '1' ? 'dsh-win7' : 'dsh')"), 'runtime setAsDefaultProtocolClient never registers official dsh scheme on Win7');
+    assert.ok(p0006.includes("resolveRoot(configured, { DSH_WIN7_HOME: override }, 'DSH_WIN7_HOME', defaultDshHome)") && p0006.includes("resolveRoot(configured, { DSH_WIN7_AGENTS_HOME: override }, 'DSH_WIN7_AGENTS_HOME', defaultAgentsHome)"), 'home-paths Win7 branches prioritize DSH_WIN7_* overrides over official env');
+
+    const deskEnv = read('overlay/apps/desktop/src/win7-process-env.ts');
+    assert.ok(deskEnv.indexOf('bootstrapWin7ProcessEnv()') < deskEnv.indexOf("app.setPath('userData'"), 'bootstrap sets compat before userData path override');
+    assert.ok(deskEnv.includes("app.setName('DeepSeek Harness Win7')") && deskEnv.includes("app.setAppUserModelId('dev.deepseek-harness-win7.app')"));
+    assert.ok(!deskEnv.includes("app.getPath('appData')") && deskEnv.includes('process.env.APPDATA') && deskEnv.includes('AppData'), 'userData derives from APPDATA env (never PathService getPath(appData) which fails pre-ready on Win7)');
+
+    const rtEnv = read('overlay/packages/subprocess/subprocess-local/src/win7/runtime-env.ts');
+    assert.ok(rtEnv.includes('out.DSH_HOME = home') && rtEnv.includes('out.DSH_AGENTS_HOME = agentsHome'), 'child env restores isolated homes after scrub');
+  });
+
+  test('coexistprobe pure helpers, VxKex IFEO subkey format and script/param contracts hold', async () => {
+    const {
+      COEXIST_ALL_STEPS, COEXIST_SETUP_STEPS, COEXIST_MATRIX_STEPS, COEXIST_IDENTITY,
+      vxkexIfeoSubName, assertSafeCoexistPaths, buildCoexistStepPlan, coexistScriptForStep, buildCoexistPsCommand, parseCertutilSha256,
+    } = await import('../tools/win7/coexistprobe.mjs');
+
+    assert.equal(parseCertutilSha256('SHA256 hash of file x:\r\n  3FEC F421 897D F506 03E2 A559 CA90 0212 B527 4D62 9AB2 621D BA8C 6447 8A5D 2E0F\r\nCertUtil: ok'), '3fecf421897df50603e2a559ca900212b5274d629ab2621dba8c64478a5d2e0f');
+    assert.equal(parseCertutilSha256('SHA256 的 hash:\r\n3fecf421897df50603e2a559ca900212b5274d629ab2621dba8c64478a5d2e0f\r\nCertUtil: 完成'), '3fecf421897df50603e2a559ca900212b5274d629ab2621dba8c64478a5d2e0f');
+    assert.equal(parseCertutilSha256('not a hash output'), null);
+
+    assert.equal(COEXIST_ALL_STEPS.length, COEXIST_SETUP_STEPS.length + COEXIST_MATRIX_STEPS.length);
+    assert.equal(new Set(COEXIST_ALL_STEPS).size, COEXIST_ALL_STEPS.length);
+    assert.equal(vxkexIfeoSubName('D:\\Apps\\DeepSeek Harness.exe'), vxkexIfeoSubName('d:\\apps\\deepseek harness.exe'), 'case-insensitive deterministic VxKex subkey suffix');
+    assert.match(vxkexIfeoSubName('C:\\x\\DeepSeek Harness.exe'), /^VxKex_[0-9A-F]{16}$/);
+
+    assert.equal(assertSafeCoexistPaths({ dest: 'D:\\Code\\deepseek-harness-win7-test', upDir: 'D:\\Code\\deepseek-harness-win7-test\\coexist-probe' }), true);
+    for (const bad of [
+      { dest: 'D:\\Code\\has space', upDir: 'D:\\Code\\has space\\coexist-probe' },
+      { dest: 'E:\\Code\\x', upDir: 'E:\\Code\\x\\coexist-probe' },
+      { dest: 'D:\\Code\\x\\', upDir: 'D:\\Code\\x\\\\coexist-probe' },
+      { dest: 'D:\\Code\\x', upDir: 'D:\\Code\\x' },
+    ]) assert.throws(() => assertSafeCoexistPaths(bad));
+
+    const full = buildCoexistStepPlan();
+    assert.deepEqual(full, COEXIST_ALL_STEPS);
+    const skip = buildCoexistStepPlan({ skipOfficialInstall: true });
+    assert.ok(!skip.includes('install-official') && skip.includes('adapt-vxkex-and-test-official'));
+    assert.throws(() => buildCoexistStepPlan({ onlySteps: 'nope' }), /unknown coexistprobe step/);
+    assert.throws(() => buildCoexistStepPlan({ skipOfficialInstall: true, onlySteps: 'install-official' }), /conflicts/);
+
+    assert.equal(coexistScriptForStep('install-official'), 'coexist_official_setup.ps1');
+    assert.equal(coexistScriptForStep('coexist-gui-side-by-side'), 'coexist_matrix.ps1');
+    assert.equal(coexistScriptForStep('cleanup-coexist-staging'), 'coexist_matrix.ps1');
+    assert.throws(() => coexistScriptForStep('unknown'));
+
+    const cmd = buildCoexistPsCommand({ upDir: 'D:\\Code\\x\\coexist-probe', step: 'coexist-gui-side-by-side', baseUrl: 'http://192.168.0.112:8080/v1', model: 'm', apiKey: 'k' });
+    assert.ok(cmd.endsWith('-ApiKey "k"') && cmd.includes('-File "D:\\Code\\x\\coexist-probe\\coexist_matrix.ps1"'));
+
+    const psParamNames = (psFile) => {
+      const src = fs.readFileSync(new URL('../tests/smoke/win7/' + psFile, import.meta.url), 'utf8');
+      const m = /param\(([\s\S]*?)\)/.exec(src);
+      assert.ok(m, psFile + ' must declare param() block');
+      return new Set([...m[1].matchAll(/\$([A-Za-z][A-Za-z0-9]*)/g)].map((x) => x[1].toLowerCase()));
+    };
+    const assertCmdParamsDeclared = (psCmd, psFile) => {
+      const declared = psParamNames(psFile);
+      const passed = [...psCmd.matchAll(/-([A-Za-z][A-Za-z0-9]*)\s+"/g)]
+        .map((x) => x[1].toLowerCase())
+        .filter((n) => n !== 'file');
+      assert.ok(passed.length >= 8, 'parsed multiple named script args from command');
+      for (const p of passed) assert.ok(declared.has(p), psFile + ' param() missing -' + p + ' passed by command');
+    };
+    for (const s of [...COEXIST_ALL_STEPS, 'cleanup-coexist-staging']) {
+      const c = buildCoexistPsCommand({ upDir: 'D:\\Code\\x\\coexist-probe', step: s, baseUrl: 'http://b', model: 'm', apiKey: 'k' });
+      assertCmdParamsDeclared(c, coexistScriptForStep(s));
+    }
+
+    const psCommon = fs.readFileSync(new URL('../tests/smoke/win7/coexist_common.ps1', import.meta.url), 'utf8');
+    assert.ok([...Buffer.from(psCommon)].every((b) => b < 128), 'coexist_common.ps1 pure ASCII');
+    assert.ok(psCommon.includes('Set-HklmDword $subRel \'GlobalFlag\' 256') && psCommon.includes('Set-HklmDword $subRel \'VerifierFlags\' -2147483648') && psCommon.includes('Set-HklmString $subRel \'VerifierDlls\' \'kexdll.dll\''));
+    assert.ok(psCommon.includes('.Substring(0, 16).ToUpperInvariant()') && psCommon.includes('$exeFullPath.ToLowerInvariant()'), 'PS VxKex subkey formula matches JS vxkexIfeoSubName');
+
+    const setupPs = fs.readFileSync(new URL('../tests/smoke/win7/coexist_official_setup.ps1', import.meta.url), 'utf8');
+    const samplerPs = fs.readFileSync(new URL('../tests/smoke/win7/coexist_sample_runner.ps1', import.meta.url), 'utf8');
+    const matrixPs = fs.readFileSync(new URL('../tests/smoke/win7/coexist_matrix.ps1', import.meta.url), 'utf8');
+    assert.ok(setupPs.includes('C:\\Program Files\\VxKex\\VxKexLdr.exe') && setupPs.includes('--disable-direct-composition --disable-gpu-compositing') && setupPs.includes('.Arguments'), 'official desktop shortcut adapted with Win7 compositor args and launched via VxKex VxKexLdr launcher');
+    assert.ok(samplerPs.includes("ContainsKey('launcherExe')") && samplerPs.includes('maxDiffRatio') && samplerPs.includes('ClientDiffRatio') && samplerPs.includes('GetClientRect') && samplerPs.includes('ClientToScreen'), 'GUI sampler supports launcherExe and client-rect pixel-diff painted-content proof');
+    assert.ok(psCommon.includes('function Get-ProcsUnderDir') && !psCommon.includes('return ,$list'), 'Get-ProcsUnderDir returns flat array via return $list so callers @(Get-ProcsUnderDir) never get nested single-element wrapper (PS2 trap)');
+    assert.ok(matrixPs.includes("'launcherExe'") || matrixPs.includes('launcherExe ='), 'matrix launches official via VxKexLdr launcherExe while Win7 GUI has none');
+    assert.ok(COEXIST_IDENTITY.officialGuid !== COEXIST_IDENTITY.win7Guid && COEXIST_IDENTITY.officialDownloadUrl.includes('download.deepseek.com'));
+
+    const cliSrc = fs.readFileSync(new URL('../tools/cli.mjs', import.meta.url), 'utf8');
+    assert.ok(cliSrc.includes("coexistprobe: { file: 'win7/coexistprobe.mjs'") && cliSrc.includes("'skip-official-install'"), 'cli registers coexistprobe and its boolean flag');
+  });
+
+  test('windows-directory-installer Win7 AppInfo updaterCacheDirName override isolates NSIS store files', async () => {
+    const { spawnSync } = await import('node:child_process');
+    const { pathToFileURL } = await import('node:url');
+    const scriptUrl = pathToFileURL(path.resolve('work/apps/desktop/scripts/windows-directory-installer.mjs')).href;
+    const code = [
+      'import { createRequire } from "node:module";',
+      'const require = createRequire(process.cwd() + "/work/apps/desktop/package.json");',
+      'const m = await import(process.argv[1]);',
+      'm.installWindowsDirectoryInstaller();',
+      'const { AppInfo } = require("app-builder-lib/out/appInfo.js");',
+      'const a = new AppInfo({ metadata: { name: "@deepseek-ai/dsh-desktop", version: "0.3.0-rc.4", description: "x" }, config: { productName: "DeepSeek Harness Win7", appId: "dev.deepseek-harness-win7.app" } }, "0.3.0-rc.4");',
+      'console.log(a.updaterCacheDirName);',
+    ].join(String.fromCharCode(10));
+    const runWith = (compat) => {
+      const env = { ...process.env, PATH: path.resolve('.cache/toolchain/node-v24.22.3') + path.delimiter + process.env.PATH };
+      if (compat === undefined) delete env.DSH_WIN7_COMPAT; else env.DSH_WIN7_COMPAT = compat;
+      const r = spawnSync(path.resolve('.cache/toolchain/node-v24.22.3/node.exe'), ['--input-type=module', '-e', code, scriptUrl], { cwd: process.cwd(), env, encoding: 'utf8', timeout: 60000, windowsHide: true });
+      assert.equal(r.status, 0, r.stderr);
+      return r.stdout.trim();
+    };
+    assert.equal(runWith('1'), 'DeepSeek-Harness-win7-updater');
+    assert.equal(runWith(undefined), '@deepseek-aidsh-desktop-updater');
+  });
+  test('upgradeprobe identity constants match UUID v5 and PS driver, plan and path safety checks work', async () => {
+    const crypto = await import('node:crypto');
+    const { WIN7_IDENTITY, UPGRADE_STEPS, buildStepPlan, assertSafeUpgradePaths, timeoutForStep, formatStepMarkdown, psCommand } = await import('../tools/win7/upgradeprobe.mjs');
+
+    const uuidV5 = (name) => {
+      const ns = Buffer.from('50e065bc313411e69bab38c9862bdaf3', 'hex');
+      const h = crypto.createHash('sha1').update(Buffer.concat([ns, Buffer.from(name, 'utf8')])).digest().subarray(0, 16);
+      h[6] = (h[6] & 0x0f) | 0x50; h[8] = (h[8] & 0x3f) | 0x80;
+      const x = h.toString('hex');
+      return [x.slice(0, 8), x.slice(8, 12), x.slice(12, 16), x.slice(16, 20), x.slice(20, 32)].join('-');
+    };
+    assert.equal(WIN7_IDENTITY.Win7Guid, uuidV5(WIN7_IDENTITY.Win7AppId));
+    assert.equal(WIN7_IDENTITY.OfficialGuid, uuidV5(WIN7_IDENTITY.OfficialAppId));
+    assert.notEqual(WIN7_IDENTITY.Win7Guid, WIN7_IDENTITY.OfficialGuid);
+
+    const psText = fs.readFileSync(new URL('../tests/smoke/win7/upgrade_probe.ps1', import.meta.url), 'utf8');
+    assert.ok([...Buffer.from(psText)].every((b) => b < 128), 'upgrade_probe.ps1 must stay pure ASCII for PS2');
+    for (const [k, v] of Object.entries(WIN7_IDENTITY)) {
+      assert.ok(psText.includes(`$script:${k} = '${v}'`), `PS constant $script:${k} matches WIN7_IDENTITY (${v})`);
+    }
+
+    const full = buildStepPlan();
+    assert.equal(full.length, UPGRADE_STEPS.length);
+    assert.equal(new Set(full).size, full.length);
+    assert.ok(full.includes('old-default-to-new-default-upgrade') && full.includes('final-uninstall-audit'));
+    const noOld = buildStepPlan({ skipOld: true });
+    assert.ok(!noOld.some((s) => s.startsWith('old-') && s.includes('default-to-new')) && !noOld.includes('old-custom-install'));
+    assert.deepEqual(buildStepPlan({ onlySteps: 'default-install,preconditions' }), ['preconditions', 'default-install']);
+    assert.throws(() => buildStepPlan({ onlySteps: 'nonexistent-step' }), /unknown upgradeprobe step/);
+    assert.throws(() => buildStepPlan({ skipOld: true, onlySteps: 'old-custom-install' }), /--skip-old conflicts/);
+
+    const okPath = { dest: 'D:\\Code\\deepseek-harness-win7-test', upDir: 'D:\\Code\\deepseek-harness-win7-test\\upgrade-probe' };
+    assert.equal(assertSafeUpgradePaths(okPath), true);
+    for (const bad of [
+      { dest: 'D:\\Code\\a b', upDir: 'D:\\Code\\a b\\upgrade-probe' },
+      { dest: 'C:\\Code\\x', upDir: 'C:\\Code\\x\\upgrade-probe' },
+      { dest: 'D:\\Code\\x\\..\\y', upDir: 'D:\\Code\\x\\..\\y\\upgrade-probe' },
+      { dest: 'D:\\Code\\x\\', upDir: 'D:\\Code\\x\\\\upgrade-probe' },
+      { dest: 'D:\\Code\\x', upDir: 'D:\\Code\\x' },
+    ]) assert.throws(() => assertSafeUpgradePaths(bad));
+
+    assert.ok(timeoutForStep('model-home') > timeoutForStep('preconditions'));
+    assert.ok(timeoutForStep('default-install') > timeoutForStep('gui-isolation'));
+    const mdPass = formatStepMarkdown({ name: 'a', ok: true, elapsedMs: 5, detail: 'ok', sshExit: 0, extra: { x: 'y'.repeat(15000) } });
+    assert.ok(mdPass.includes('## a — PASS') && mdPass.includes('truncated in Markdown'));
+    assert.ok(formatStepMarkdown({ name: 'b', skipped: true, detail: 'skip' }).includes('## b — SKIP'));
+    const cmd = psCommand(okPath.upDir, 'default-install', { baseUrl: 'http://192.168.0.112:8080/v1', model: 'm1', apiKey: 'k1' });
+    assert.ok(cmd.endsWith('-ApiKey "k1"') && cmd.includes(`-File "${okPath.upDir}\\upgrade_probe.ps1"`), 'PS invocation ends with quoted token and has File script');
+    const upParamSrc = psText.match(/param\(([\s\S]*?)\)/);
+    assert.ok(upParamSrc, 'upgrade_probe.ps1 has param()');
+    const upParams = new Set([...upParamSrc[1].matchAll(/\$([A-Za-z][A-Za-z0-9]*)/g)].map((x) => x[1].toLowerCase()));
+    for (const m of cmd.matchAll(/-([A-Za-z][A-Za-z0-9]*)\s+"/g)) {
+      const nm = m[1].toLowerCase();
+      if (nm !== 'file') assert.ok(upParams.has(nm), 'upgrade_probe.ps1 missing param ' + nm);
+    }
+
+    const driverSrc = fs.readFileSync(new URL('../tests/smoke/win7/upgrade_probe_driver.cjs', import.meta.url), 'utf8');
+    assert.doesNotThrow(() => new Function(driverSrc), 'upgrade_probe_driver.cjs parses cleanly');
+    assert.ok(driverSrc.includes('dsh-home-paths') && driverSrc.includes('dsh-subprocess-local'));
   });
 });

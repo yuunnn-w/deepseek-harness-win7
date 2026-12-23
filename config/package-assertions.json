@@ -23,6 +23,14 @@
       "why": "Top-level CLI forwarding shim written by afterPack"
     },
     {
+      "path": "dsh-win7.cmd",
+      "why": "Conflict-free Win7 CLI shim at install root (coexists with official dsh command)"
+    },
+    {
+      "path": "resources/runtime/cli/bin/dsh-win7.cmd",
+      "why": "Conflict-free Win7 CLI shim beside dsh.cmd so command-path.ps1 PATH registration exposes dsh-win7"
+    },
+    {
       "path": "LICENSES.chromium.html",
       "why": "Chromium third-party license text shipped by Electron dist"
     },
@@ -226,6 +234,18 @@
         ".dsh-win7"
       ],
       "why": "Desktop main bundle includes Win7 environment bootstrap and software compositing switch"
+    },
+    {
+      "where": "archive:dsh/node_modules/@deepseek-ai/dsh-home-paths/lib/",
+      "extensions": [
+        ".js"
+      ],
+      "strings": [
+        "DSH_WIN7_HOME",
+        "DSH_WIN7_AGENTS_HOME",
+        ".agents-win7"
+      ],
+      "why": "Compiled home-paths lib shipped in app.asar resolves Win7-isolated Harness and agents homes"
     },
     {
       "where": "dir:resources/runtime/cli/bin",

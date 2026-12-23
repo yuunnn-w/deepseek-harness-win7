@@ -1,0 +1,239 @@
+{
+  "startedAt": "2026-12-23T06:12:37.179Z",
+  "host": {
+    "user": "azusa",
+    "bareHost": "192.168.0.107",
+    "target": "azusa@192.168.0.107",
+    "port": 22,
+    "dest": "D:\\Code\\deepseek-harness-win7-test",
+    "upDir": "D:\\Code\\deepseek-harness-win7-test\\upgrade-probe"
+  },
+  "baseUrl": "http://192.168.0.112:8080/v1",
+  "model": "qwen3.8-flash-next-iq3_s",
+  "skipOld": false,
+  "plan": [
+    "preconditions",
+    "default-install",
+    "env-isolation",
+    "ambient-registry-env",
+    "model-home",
+    "path-owner",
+    "gui-isolation",
+    "repeat-upgrade",
+    "relocate-upgrade",
+    "uninstall-relocated",
+    "old-custom-install",
+    "old-to-new-custom-upgrade",
+    "uninstall-upgraded-custom",
+    "old-default-to-new-default-upgrade",
+    "final-uninstall-audit"
+  ],
+  "installer": "deepseek-harness-win7-0.3.0-rc.4-win-x64-unsigned.exe",
+  "installerSha256": "f3eafcb6cb2b5e32aa370232ac17f0b3c27cd51f18b57513cd8ec9632680ecb2",
+  "oldInstaller": "old-installer-340ec249.exe",
+  "oldInstallerSha256": "340ec249bff927274d4ce115e1bc254be13dda9f95da3fefa4ba49f61cd4abf7",
+  "steps": [
+    {
+      "name": "preconditions",
+      "ok": true,
+      "sshExit": 0,
+      "elapsedMs": 1154,
+      "detail": "sentinels ready; win7ShortcutPre=False mismatches=0",
+      "extra": {
+        "createdOfficialProto": false,
+        "osVersion": "6.1.7601.65536",
+        "createdOfficialHome": true,
+        "psVersion": "2.0",
+        "mismatches": []
+      }
+    },
+    {
+      "name": "default-install",
+      "ok": true,
+      "sshExit": 0,
+      "elapsedMs": 16887,
+      "detail": "rc=0 defDir=C:\\Users\\azusa\\AppData\\Local\\Programs\\DeepSeek-Harness-win7 leafOk=True locOk=True unOk=True protoOk=True officialOk=True pathSame=True",
+      "extra": {
+        "ownerDir": null,
+        "basics": {
+          "checks": {
+            "dshCmd": true,
+            "pwsh": true,
+            "mainExe": true,
+            "rootDshWin7Cmd": true,
+            "bash": true,
+            "binDshWin7Cmd": true
+          },
+          "ok": true
+        },
+        "installerStderr": "",
+        "protoCmd": null,
+        "mismatches": [],
+        "uninstallKeys": [
+          "e0f68cf3-0f6d-54ca-ae26-44167b38c760"
+        ]
+      }
+    },
+    {
+      "name": "env-isolation",
+      "ok": false,
+      "sshExit": 1,
+      "elapsedMs": 2986,
+      "detail": "scenDefault=False scenOverride=False shimsOk=True officialOk=True",
+      "extra": {
+        "mismatches": [],
+        "s2Errors": [
+          "exception: Win32Error: AssignProcessToJobObject failed (Win32 5): pid 4808\n    at deserializeRunnerError (file:///C:/Users/azusa/AppData/Local/Programs/DeepSeek-Harness-win7/resources/app.asar/dsh/node_modules/@deepseek-ai/dsh-subprocess-local/lib/runner-launch-CpUjieO2.js:1392:16)\n    at ChildProcess.<anonymous> (file:///C:/Users/azusa/AppData/Local/Programs/DeepSeek-Harness-win7/resources/app.asar/dsh/node_modules/@deepseek-ai/dsh-subprocess-local/lib/index.js:838:44)\n    at ChildProcess.emit (node:events:514:28)\n    at emit (node:internal/child_process:1020:14)\n    at process.processTicksAndRejections (node:internal/process/task_queues:91:21)"
+        ],
+        "s2Detail": "driver rc=1 driverOk=False sentinelsOk=True errors=exception: Win32Error: AssignProcessToJobObject failed (Win32 5): pid 4808\n    at deserializeRunnerError (file:///C:/Users/azusa/AppData/Local/Programs/DeepSeek-Harness-win7/resources/app.asar/dsh/node_modules/@deepseek-ai/dsh-subprocess-local/lib/runner-launch-CpUjieO2.js:1392:16)\n    at ChildProcess.<anonymous> (file:///C:/Users/azusa/AppData/Local/Programs/DeepSeek-Harness-win7/resources/app.asar/dsh/node_modules/@deepseek-ai/dsh-subprocess-local/lib/index.js:838:44)\n    at ChildProcess.emit (node:events:514:28)\n    at emit (node:internal/child_process:1020:14)\n    at process.processTicksAndRejections (node:internal/process/task_queues:91:21)",
+        "shimVersions": [
+          "dsh-win7.cmd: rc=0 out=0.3.0-rc.4",
+          "dsh.cmd: rc=0 out=0.3.0-rc.4"
+        ],
+        "s1Errors": [
+          "exception: Win32Error: AssignProcessToJobObject failed (Win32 5): pid 4832\n    at deserializeRunnerError (file:///C:/Users/azusa/AppData/Local/Programs/DeepSeek-Harness-win7/resources/app.asar/dsh/node_modules/@deepseek-ai/dsh-subprocess-local/lib/runner-launch-CpUjieO2.js:1392:16)\n    at ChildProcess.<anonymous> (file:///C:/Users/azusa/AppData/Local/Programs/DeepSeek-Harness-win7/resources/app.asar/dsh/node_modules/@deepseek-ai/dsh-subprocess-local/lib/index.js:838:44)\n    at ChildProcess.emit (node:events:514:28)\n    at emit (node:internal/child_process:1020:14)\n    at process.processTicksAndRejections (node:internal/process/task_queues:91:21)"
+        ],
+        "s1Detail": "driver rc=1 driverOk=False sentinelsOk=True errors=exception: Win32Error: AssignProcessToJobObject failed (Win32 5): pid 4832\n    at deserializeRunnerError (file:///C:/Users/azusa/AppData/Local/Programs/DeepSeek-Harness-win7/resources/app.asar/dsh/node_modules/@deepseek-ai/dsh-subprocess-local/lib/runner-launch-CpUjieO2.js:1392:16)\n    at ChildProcess.<anonymous> (file:///C:/Users/azusa/AppData/Local/Programs/DeepSeek-Harness-win7/resources/app.asar/dsh/node_modules/@deepseek-ai/dsh-subprocess-local/lib/index.js:838:44)\n    at ChildProcess.emit (node:events:514:28)\n    at emit (node:internal/child_process:1020:14)\n    at process.processTicksAndRejections (node:internal/process/task_queues:91:21)"
+      }
+    },
+    {
+      "name": "ambient-registry-env",
+      "ok": false,
+      "skipped": true,
+      "elapsedMs": 0,
+      "detail": "skipped after earlier step failure (use --no-stop-on-failure to continue)"
+    },
+    {
+      "name": "model-home",
+      "ok": false,
+      "skipped": true,
+      "elapsedMs": 0,
+      "detail": "skipped after earlier step failure (use --no-stop-on-failure to continue)"
+    },
+    {
+      "name": "path-owner",
+      "ok": false,
+      "skipped": true,
+      "elapsedMs": 0,
+      "detail": "skipped after earlier step failure (use --no-stop-on-failure to continue)"
+    },
+    {
+      "name": "gui-isolation",
+      "ok": false,
+      "skipped": true,
+      "elapsedMs": 0,
+      "detail": "skipped after earlier step failure (use --no-stop-on-failure to continue)"
+    },
+    {
+      "name": "repeat-upgrade",
+      "ok": false,
+      "skipped": true,
+      "elapsedMs": 0,
+      "detail": "skipped after earlier step failure (use --no-stop-on-failure to continue)"
+    },
+    {
+      "name": "relocate-upgrade",
+      "ok": false,
+      "skipped": true,
+      "elapsedMs": 0,
+      "detail": "skipped after earlier step failure (use --no-stop-on-failure to continue)"
+    },
+    {
+      "name": "uninstall-relocated",
+      "ok": false,
+      "skipped": true,
+      "elapsedMs": 0,
+      "detail": "skipped after earlier step failure (use --no-stop-on-failure to continue)"
+    },
+    {
+      "name": "old-custom-install",
+      "ok": false,
+      "skipped": true,
+      "elapsedMs": 0,
+      "detail": "skipped after earlier step failure (use --no-stop-on-failure to continue)"
+    },
+    {
+      "name": "old-to-new-custom-upgrade",
+      "ok": false,
+      "skipped": true,
+      "elapsedMs": 0,
+      "detail": "skipped after earlier step failure (use --no-stop-on-failure to continue)"
+    },
+    {
+      "name": "uninstall-upgraded-custom",
+      "ok": false,
+      "skipped": true,
+      "elapsedMs": 0,
+      "detail": "skipped after earlier step failure (use --no-stop-on-failure to continue)"
+    },
+    {
+      "name": "old-default-to-new-default-upgrade",
+      "ok": false,
+      "skipped": true,
+      "elapsedMs": 0,
+      "detail": "skipped after earlier step failure (use --no-stop-on-failure to continue)"
+    },
+    {
+      "name": "final-uninstall-audit",
+      "ok": false,
+      "skipped": true,
+      "elapsedMs": 0,
+      "detail": "skipped after earlier step failure (use --no-stop-on-failure to continue)"
+    },
+    {
+      "name": "cleanup-sentinels",
+      "ok": true,
+      "sshExit": 0,
+      "elapsedMs": 8212,
+      "detail": "pathRestored=True syntheticSentinelsRemoved=True preCleanupOfficialBaselineOk=True win7DefaultDirsClean=True",
+      "extra": {
+        "preCleanupMismatches": [],
+        "notes": [
+          "user Path restored to baseline"
+        ]
+      }
+    }
+  ],
+  "officialAudit": null,
+  "cleanup": {
+    "name": "cleanup-sentinels",
+    "ok": true,
+    "sshExit": 0,
+    "elapsedMs": 8212,
+    "detail": "pathRestored=True syntheticSentinelsRemoved=True preCleanupOfficialBaselineOk=True win7DefaultDirsClean=True",
+    "extra": {
+      "preCleanupMismatches": [],
+      "notes": [
+        "user Path restored to baseline"
+      ]
+    }
+  },
+  "stagingRemoved": true,
+  "downloads": [
+    {
+      "remote": "official-audit.json",
+      "ok": false
+    },
+    {
+      "remote": "baseline.json",
+      "ok": true
+    },
+    {
+      "remote": "out\\gui-shot-1.png",
+      "ok": false
+    },
+    {
+      "remote": "out\\gui-shot-2.png",
+      "ok": false
+    }
+  ],
+  "summary": {
+    "ok": false,
+    "passed": 2,
+    "totalPlanned": 15,
+    "skipped": 12,
+    "cleanupOk": true,
+    "stagingRemoved": true,
+    "aborted": true
+  }
+}

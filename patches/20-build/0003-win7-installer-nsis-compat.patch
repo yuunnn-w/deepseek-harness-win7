@@ -1,7 +1,7 @@
-From 143b3dbed130e0cb1bd6ea82a0de27c0e9c0b3c4 Mon Sep 17 00:00:00 2001
+From ccabafb0bfcf8a0bf74f465dea19373e2baf3a2e Mon Sep 17 00:00:00 2001
 From: deepseek-harness-win7 patchset <patchset@deepseek-harness-win7.invalid>
 Date: Wed, 23 Dec 2026 01:54:39 +0800
-Subject: [PATCH 10/10] 20-build/0003: make NSIS frame and cleanup compatible
+Subject: [PATCH 10/11] 20-build/0003: make NSIS frame and cleanup compatible
  with Win7
 
 DWM-disabled classic Win7 themes must not abort InstallerGuiInit, and uninstall cleanup scripts use PS5 syntax.
@@ -15,10 +15,10 @@ Verified: 2026-12-23 9e7a095561
  apps/desktop/installer/restart-status.h       | 23 +++++++----
  apps/desktop/installer/uninstall-data.h       | 11 ++++-
  apps/desktop/installer/uninstall-report.h     |  7 +++-
- apps/desktop/installer/uninstall.nsh          | 12 +++++-
+ apps/desktop/installer/uninstall.nsh          | 14 ++++++-
  apps/desktop/installer/window-frame.cpp       | 12 +++++-
- .../scripts/windows-directory-installer.mjs   |  2 +-
- 7 files changed, 82 insertions(+), 26 deletions(-)
+ .../scripts/windows-directory-installer.mjs   |  7 +++-
+ 7 files changed, 89 insertions(+), 26 deletions(-)
 
 diff --git a/apps/desktop/installer/extract.h b/apps/desktop/installer/extract.h
 index f63a94061b..d728c25cad 100644
@@ -192,10 +192,19 @@ index 32c685593d..edf43c8b96 100644
      if (error != ERROR_NO_MORE_FILES) { Add(session, L"Enumerate payload; result incomplete", directory, error); return error; }
      return ERROR_SUCCESS;
 diff --git a/apps/desktop/installer/uninstall.nsh b/apps/desktop/installer/uninstall.nsh
-index 151d9c7b04..8b7a14dd8c 100644
+index b3246cac6e..480fc086ce 100644
 --- a/apps/desktop/installer/uninstall.nsh
 +++ b/apps/desktop/installer/uninstall.nsh
-@@ -144,7 +144,11 @@ FunctionEnd
+@@ -79,6 +79,8 @@ Function un.BeginCleanup
+       StrCpy $UnDirectoryOnly 1
+     ${EndIf}
+   ${EndIf}
++  ; Run bundled-pwsh registration cleanup while $INSTDIR pwsh.exe is still intact, before UninstallPayload deletes it.
++  Call un.CleanRegistration
+   SetOutPath $TEMP
+   cleanupRetry:
+   System::Call '$PLUGINSDIR\window-frame.dll::UninstallPayload(p $UnSession, w "$INSTDIR", w "${APP_EXECUTABLE_FILENAME}", w "${UNINSTALL_FILENAME}") i.r0 ?c'
+@@ -155,7 +157,11 @@ FunctionEnd
  ; Upgrade replacement retains integrations; KEEP_APP_DATA controls only user data.
  !define /ifndef DSH_COMMAND_ENVIRONMENT_KEY "Environment"
  !define /ifndef DSH_COMMAND_OWNER_KEY "Software\DeepSeekHarness\Command"
@@ -208,7 +217,7 @@ index 151d9c7b04..8b7a14dd8c 100644
  !define /ifndef DSH_COMMAND_MUTEX "default"
  Function un.CleanRegistration
    ${If} ${isUpdated}
-@@ -179,7 +183,11 @@ Function un.RunRegistrationCleanup
+@@ -190,7 +196,11 @@ Function un.RunRegistrationCleanup
    File /oname=$PLUGINSDIR\command-path.ps1 "${__FILEDIR__}\..\scripts\command-path.ps1"
    File /oname=$PLUGINSDIR\uninstall-registration.ps1 "${__FILEDIR__}\..\scripts\uninstall-registration.ps1"
    Delete "$PLUGINSDIR\registration-report.txt"
@@ -248,10 +257,22 @@ index 210f11b2f9..042c92941a 100644
      // Windows 10 does not support the Windows 11 corner preference.
      DwmSetWindowAttribute(window, 33, &rounded, sizeof(rounded));
 diff --git a/apps/desktop/scripts/windows-directory-installer.mjs b/apps/desktop/scripts/windows-directory-installer.mjs
-index 45c890712c..899bed68d5 100644
+index 45c890712c..ee95f65606 100644
 --- a/apps/desktop/scripts/windows-directory-installer.mjs
 +++ b/apps/desktop/scripts/windows-directory-installer.mjs
-@@ -92,7 +92,7 @@ export function installWindowsDirectoryInstaller() {
+@@ -72,6 +72,11 @@ export function installWindowsDirectoryInstaller() {
+   const prototype = NsisTarget.prototype
+   if (prototype[patched]) return
+   prototype[patched] = true
++  if (process.env.DSH_WIN7_COMPAT === '1') {
++    const { AppInfo } = require('app-builder-lib/out/appInfo.js')
++    const desc = Object.getOwnPropertyDescriptor(AppInfo.prototype, 'updaterCacheDirName')
++    Object.defineProperty(AppInfo.prototype, 'updaterCacheDirName', { ...desc, get() { return 'DeepSeek-Harness-win7-updater' } })
++  }
+   const compute = prototype.computeFinalScript
+   prototype.computeFinalScript = async function (source, ...args) {
+     const directory = join(this.outDir, '.nsis-directory-installer')
+@@ -92,7 +97,7 @@ export function installWindowsDirectoryInstaller() {
      const uninstaller = join(directory, 'uninstaller.nsh')
      await writeFile(uninstaller, directoryUninstaller(await readFile(join(templates, 'uninstaller.nsh'), 'utf8')))
      adapted = replaceOnce(adapted, '!include "uninstaller.nsh"', `!include "${uninstaller}"`)

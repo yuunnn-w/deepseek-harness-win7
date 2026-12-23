@@ -10,7 +10,7 @@ on top of the overlay base commit in `work/`.
 
 | Directory | Scope |
 | --- | --- |
-| `10-win7/` | Windows 7 runtime behavior: bundled pwsh/bash/posix/PATH env, pipe-backed terminals on pre-Win10 kernels, CUA capability gating, PowerShell 2.0-safe helpers, process bootstrap, disabling official auto-update. |
+| `10-win7/` | Windows 7 runtime behavior: bundled pwsh/bash/posix/PATH env, pipe-backed terminals on pre-Win10 kernels, Job containment fallback inside Win7 outer Jobs (`0008`), CUA capability gating, PowerShell 2.0-safe helpers, process bootstrap, disabling official auto-update. |
 | `20-build/` | Packaging, runtime preparation hooks (`win7 apply` before runtime descriptor hashing), Electron source reuse, MSVC VS 2022 selection, NSIS `window-frame.dll` DWM fallback, uninstaller bundled-pwsh usage and protocol key. |
 | `30-runtime/` | Reserved for runtime layout/behavior changes that are neither build-only nor generic Win7 wiring. |
 | `90-hold/` | Provenance-only workarounds, kept disabled (`!` in `series`); never applied by `work prepare`. |

@@ -256,7 +256,7 @@ export async function run(argv) {
   record(
     'llm-runtime',
     driverOk,
-    `ssh exit=${runRes.status} modelsOk=${remoteJson?.models?.ok} chatOk=${remoteJson?.chat?.ok} toolOk=${remoteJson?.tool?.ok}\n` +
+    `ssh exit=${runRes.status} modelsOk=${remoteJson?.models?.ok} chatOk=${remoteJson?.chat?.ok} toolOk=${remoteJson?.tool?.ok} homeIsoOk=${remoteJson?.homeIsolation?.ok}\n` +
       `stdout:\n${runRes.stdout}\n--- driver stderr tail ---\n${(remoteJson?.tool?.stderrTail || '').slice(-4000)}`,
     runRes.elapsedMs,
     { hostModels: hostProbe, remote: remoteJson },

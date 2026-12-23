@@ -1,7 +1,7 @@
-From 0b6be00e38c6096ca8399e591e20a670fca7a2dd Mon Sep 17 00:00:00 2001
+From a59fd04630e0de94df86f5780d72f5f3c3615983 Mon Sep 17 00:00:00 2001
 From: deepseek-harness-win7 patchset <patchset@deepseek-harness-win7.invalid>
 Date: Wed, 23 Dec 2026 01:54:37 +0800
-Subject: [PATCH 02/10] 10-win7/0002: inject bundled runtime paths into child
+Subject: [PATCH 02/11] 10-win7/0002: inject bundled runtime paths into child
  env and bash executable
 
 CreateProcess resolves bare names with the parent PATH and bash children need POSIX tools on PATH.

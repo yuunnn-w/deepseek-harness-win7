@@ -1,0 +1,19 @@
+- id: llm-pi-ai
+  config:
+    providers:
+      local-qwen:
+        displayName: Local OpenAI Gateway (win7 llmprobe)
+        apiKeyEnv: LOCAL_QWEN_API_KEY
+        api: openai-completions
+        baseURL: "http://192.168.0.112:8080/v1"
+        defaultContextWindow: 1048576
+        defaultMaxTokens: 8192
+        models:
+          - id: "qwen3.8-flash-next-iq3_s"
+            name: "qwen3.8-flash-next-iq3_s"
+            contextWindow: 1048576
+
+- id: agent-default-model
+  config:
+    provider: local-qwen
+    model: "qwen3.8-flash-next-iq3_s"

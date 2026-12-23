@@ -1,0 +1,65 @@
+{
+  "verifiedOn": "azusa@192.168.0.107:22 Windows 6.1.7601 SP1 x64",
+  "installerSha256": "b41466baf4d2cef97fa7d313098e8b89e12229268121c4820a748816a56c26f8",
+  "overallOk": true,
+  "uninstallOk": true,
+  "remoteScratchCleanup": "D:\\Code\\job-mode-probe deleted and verified CLEANED",
+  "contextA_sshOuterJob": {
+    "expectOuter": true,
+    "ok": true,
+    "checks": {
+      "expectOuterMatches": true,
+      "probeConsistentWithOuterJob": true,
+      "probeWin32Code5WhenOuter": true,
+      "childSpawnConsistentWithOuter": true,
+      "bashSpawnOk": true
+    },
+    "isProcessInJobCallOk": true,
+    "inOuterJob": true,
+    "jobProbeOk": false,
+    "jobProbeError": {
+      "name": "Win32Error",
+      "api": "AssignProcessToJobObject",
+      "win32Code": 5,
+      "message": "AssignProcessToJobObject failed (Win32 5): current process belongs to an outer Job on Windows 7 (nested Jobs unsupported)"
+    },
+    "childJobSpawnOk": false,
+    "childJobSpawnError": {
+      "name": "Win32Error",
+      "api": "AssignProcessToJobObject",
+      "win32Code": 5,
+      "message": "AssignProcessToJobObject failed (Win32 5): pid 1896"
+    },
+    "probeChildInJob": null,
+    "bash": {
+      "exitCode": 0,
+      "stdout": "BASH_RUN_OK:5.3.20(1)-release",
+      "stderr": "",
+      "bashPath": "D:\\Code\\job-mode-probe\\app\\resources\\runtime\\posix\\usr\\bin\\bash.exe"
+    }
+  },
+  "contextB_wmiNonOuterJob": {
+    "expectOuter": false,
+    "ok": true,
+    "checks": {
+      "expectOuterMatches": true,
+      "probeConsistentWithOuterJob": true,
+      "probeWin32Code5WhenOuter": true,
+      "childSpawnConsistentWithOuter": true,
+      "bashSpawnOk": true
+    },
+    "isProcessInJobCallOk": true,
+    "inOuterJob": false,
+    "jobProbeOk": true,
+    "jobProbeError": null,
+    "childJobSpawnOk": true,
+    "childJobSpawnError": null,
+    "probeChildInJob": true,
+    "bash": {
+      "exitCode": 0,
+      "stdout": "BASH_RUN_OK:5.3.20(1)-release",
+      "stderr": "",
+      "bashPath": "D:\\Code\\job-mode-probe\\app\\resources\\runtime\\posix\\usr\\bin\\bash.exe"
+    }
+  }
+}

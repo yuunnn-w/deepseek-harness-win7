@@ -9,3 +9,4 @@
 20-build/0001-win7-packaging-identity.patch
 20-build/0002-win7-pe-preparation-hooks.patch
 20-build/0003-win7-installer-nsis-compat.patch
+10-win7/0008-job-fallback-in-win7-outer-jobs.patch

@@ -1,0 +1,491 @@
+{
+  "startedAt": "2026-12-23T08:35:04.454Z",
+  "host": {
+    "user": "azusa",
+    "bareHost": "192.168.0.107",
+    "target": "azusa@192.168.0.107",
+    "port": 22,
+    "dest": "D:\\Code\\deepseek-harness-win7-test",
+    "upDir": "D:\\Code\\deepseek-harness-win7-test\\coexist-probe"
+  },
+  "baseUrl": "http://192.168.0.112:8080/v1",
+  "model": "qwen3.8-flash-next-iq3_s",
+  "plan": [
+    "precheck-official-installer",
+    "install-official",
+    "adapt-vxkex-and-test-official",
+    "official-active-baseline",
+    "win7-install-default",
+    "coexist-env-and-model",
+    "coexist-gui-side-by-side",
+    "coexist-upgrade-win7",
+    "coexist-uninstall-win7-verify-official"
+  ],
+  "officialInstallerSha256": "3fecf421897df50603e2a559ca900212b5274d629ab2621dba8c64478a5d2e0f",
+  "officialSignature": {
+    "status": "Valid",
+    "subject": "CN=\"Hangzhou DeepSeek Artificial Intelligence Co., Ltd.\", O=\"Hangzhou DeepSeek Artificial Intelligence Co., Ltd.\", L=Hangzhou, S=Zhejiang, C=CN, OID.1.3.6.1.4.1.311.60.2.1.1=Hangzhou, OID.1.3.6.1.4.1.311.60.2.1.2=Zhejiang, OID.1.3.6.1.4.1.311.60.2.1.3=CN, SERIALNUMBER=91330105MACPN4X08Y, OID.2.5.4.15=Private Organization",
+    "exitCode": 0,
+    "ok": true
+  },
+  "newWin7InstallerSha256": "b41466baf4d2cef97fa7d313098e8b89e12229268121c4820a748816a56c26f8",
+  "oldWin7InstallerSha256": "340ec249bff927274d4ce115e1bc254be13dda9f95da3fefa4ba49f61cd4abf7",
+  "officialDownloadUrl": "https://download.deepseek.com/desktop/dsh-latest-windows-x64.exe",
+  "steps": [
+    {
+      "name": "precheck-official-installer",
+      "script": "coexist_official_setup.ps1",
+      "ok": true,
+      "sshExit": 0,
+      "elapsedMs": 1156,
+      "detail": "bad=0 kexdllExists=True ifeoInstPre=False ifeoOffExePre=True officialAlreadyInstalled=True ramGiB=63.8",
+      "extra": {
+        "bad": [],
+        "officialExeIfeoRootPreExisted": true,
+        "installerIfeoRootPreExisted": false,
+        "officialAlreadyInstalled": true,
+        "officialDesktopLnkPreExisted": true,
+        "ramBytes": 68520034304
+      }
+    },
+    {
+      "name": "install-official",
+      "script": "coexist_official_setup.ps1",
+      "ok": true,
+      "sshExit": 0,
+      "elapsedMs": 1068,
+      "detail": "officialInstalled=True skippedInstall=True attempts=1 installDir=C:\\Users\\azusa\\AppData\\Local\\Programs\\DeepSeek Harness",
+      "extra": {
+        "version": "0.3.0-rc.4",
+        "attempts": [
+          {
+            "installDir": "C:\\Users\\azusa\\AppData\\Local\\Programs\\DeepSeek Harness",
+            "skippedInstall": true,
+            "ok": true,
+            "spoof": -1,
+            "exePath": "C:\\Users\\azusa\\AppData\\Local\\Programs\\DeepSeek Harness\\DeepSeek Harness.exe"
+          }
+        ]
+      }
+    },
+    {
+      "name": "adapt-vxkex-and-test-official",
+      "script": "coexist_official_setup.ps1",
+      "ok": true,
+      "sshExit": 0,
+      "elapsedMs": 47548,
+      "detail": "officialVxKexWindowOk=True workingSpoof=4 workingStrongSpoof=0 lnkArgs=--disable-direct-composition --disable-gpu-compositing dshPointsToOfficial=True lnkCreatedByUs=False",
+      "extra": {
+        "expectedAppDataAlt": "C:\\Users\\azusa\\AppData\\Roaming\\DeepSeek Harness",
+        "officialHomeExists": true,
+        "lnkArguments": "--disable-direct-composition --disable-gpu-compositing",
+        "officialUserDataAltExists": false,
+        "officialUserDataExpectedExists": true,
+        "desktopShortcutPath": "C:\\Users\\azusa\\Desktop\\DeepSeek Harness.lnk",
+        "launcherExe": "C:\\Program Files\\VxKex\\VxKexLdr.exe",
+        "expectedAppDataPrimary": "C:\\Users\\azusa\\AppData\\Roaming\\@deepseek-ai\\dsh-desktop",
+        "dshCmd": "\"C:\\Users\\azusa\\AppData\\Local\\Programs\\DeepSeek Harness\\DeepSeek Harness.exe\" \"%1\"",
+        "attempts": [
+          {
+            "vxKexModules": [
+              "C:\\Program Files\\VxKex\\Kex64\\kxnet.DLL",
+              "C:\\Program Files\\VxKex\\Kex64\\kxcrt.DLL",
+              "C:\\Program Files\\VxKex\\Kex64\\kxnt.dll",
+              "C:\\Program Files\\VxKex\\Kex64\\kxcryp.DLL",
+              "C:\\Program Files\\VxKex\\Kex64\\kxbase.DLL",
+              "C:\\Program Files\\VxKex\\Kex64\\kxadvapi.DLL",
+              "C:\\Program Files\\VxKex\\Kex64\\kxcom.DLL",
+              "C:\\Program Files\\VxKex\\Kex64\\ucrtbase.DLL",
+              "C:\\Program Files\\VxKex\\Kex64\\kxdw.DLL",
+              "C:\\Program Files\\VxKex\\Kex64\\kxmi.DLL",
+              "C:\\Program Files\\VxKex\\Kex64\\kxuser.DLL",
+              "C:\\Windows\\SYSTEM32\\KexDll.dll",
+              "C:\\Program Files\\VxKex\\Kex64\\dwrw10.dll"
+            ],
+            "strongSpoof": 0,
+            "spoof": 4,
+            "windowsSeen": [
+              "Chrome_WidgetWin_1|DeepSeek Harness|3080844"
+            ],
+            "screenshot1": "D:\\Code\\deepseek-harness-win7-test\\coexist-probe\\out\\official-spoof-4-strong-0-shot-1.png",
+            "ok": true,
+            "cleanBeforeLaunch": true,
+            "ifeoSubRel": "Software\\Microsoft\\Windows NT\\CurrentVersion\\Image File Execution Options\\DeepSeek Harness.exe\\VxKex_8B6B31EC0389E7BE",
+            "screenshot2": "D:\\Code\\deepseek-harness-win7-test\\coexist-probe\\out\\official-spoof-4-strong-0-shot-2.png",
+            "vFlagsOk": true,
+            "windowsCount": 1,
+            "maxDiffRatio": 0.9953,
+            "vxKexModuleCount": 13
+          }
+        ]
+      }
+    },
+    {
+      "name": "official-active-baseline",
+      "script": "coexist_matrix.ps1",
+      "ok": true,
+      "sshExit": 0,
+      "elapsedMs": 9417,
+      "detail": "officialBaselineReady=True dshPointsToOfficial=True offProcsGone=True officialDir=C:\\Users\\azusa\\AppData\\Local\\Programs\\DeepSeek Harness homeDigestEntries=9",
+      "extra": {
+        "dshCmd": "\"C:\\Users\\azusa\\AppData\\Local\\Programs\\DeepSeek Harness\\DeepSeek Harness.exe\" \"%1\"",
+        "mismatches": [],
+        "officialUserDataAltExists": false,
+        "officialVersion": "0.3.0-rc.4",
+        "officialHomeExists": true,
+        "officialDir": "C:\\Users\\azusa\\AppData\\Local\\Programs\\DeepSeek Harness",
+        "offProcsGone": true,
+        "officialUserDataPrimaryExists": true
+      }
+    },
+    {
+      "name": "win7-install-default",
+      "script": "coexist_matrix.ps1",
+      "ok": true,
+      "sshExit": 0,
+      "elapsedMs": 24164,
+      "detail": "win7Installed=True rc=0 locOk=True shimsOk=True officialFullUnchanged=True ourIfeoClean=True",
+      "extra": {
+        "defDir": "C:\\Users\\azusa\\AppData\\Local\\Programs\\DeepSeek-Harness-win7",
+        "stderr": "",
+        "mismatches": [],
+        "win7DesktopShortcut": "C:\\Users\\azusa\\Desktop\\DeepSeek Harness Win7.lnk"
+      }
+    },
+    {
+      "name": "coexist-env-and-model",
+      "script": "coexist_matrix.ps1",
+      "ok": true,
+      "sshExit": 0,
+      "elapsedMs": 15307,
+      "detail": "dshWin7VersionOk=True ambientOfficialDshIgnoredModelOk=True dedicatedWin7HomeModelOk=True envRestored=True officialFullUnchanged=True",
+      "extra": {
+        "mismatches": [],
+        "versionOut": "0.3.0-rc.4",
+        "caseB": {
+          "stdoutSample": "DSH_COEX_DEDICATED_OVERRIDE_OK",
+          "checks": {
+            "exitCodeZero": true,
+            "exactTokenStdout": true,
+            "win7HomeWritten": true,
+            "dotDshNotCreated": true,
+            "win7DefaultNotCreatedWhenExpected": true,
+            "officialDshHomeUntouched": true,
+            "officialAgentsHomeUntouched": true
+          },
+          "ok": true,
+          "stderrTail": "dsh: reasoning:\nThe user asked to reply with exactly the token and nothing else.\ndsh: reasoning:\nThe command can't run, but the user only asked me to reply with a token. I should reply with exactly that token and nothing else.\n",
+          "homeFiles": 7
+        },
+        "caseA": {
+          "stdoutSample": "DSH_COEX_AMBIENT_OFFICIAL_OK",
+          "checks": {
+            "exitCodeZero": true,
+            "exactTokenStdout": true,
+            "win7HomeWritten": true,
+            "dotDshNotCreated": true,
+            "win7DefaultNotCreatedWhenExpected": true,
+            "officialDshHomeUntouched": true,
+            "officialAgentsHomeUntouched": true
+          },
+          "ok": true,
+          "stderrTail": "dsh: reasoning:\nThe user wants exactly the token DSH_COEX_AMBIENT_OFFICIAL_OK and nothing else.\n",
+          "homeFiles": 7
+        }
+      }
+    },
+    {
+      "name": "coexist-gui-side-by-side",
+      "script": "coexist_matrix.ps1",
+      "ok": true,
+      "sshExit": 0,
+      "elapsedMs": 116477,
+      "detail": "win7SoloOk=True win7SoloOfficialUntouched=True bothSimultaneousOk=True dshOfficialUntouched=True dswIsOurs=True staticOk=True postRefreshOk=True",
+      "extra": {
+        "soloShot1": "D:\\Code\\deepseek-harness-win7-test\\coexist-probe\\out\\win7-solo-coexist-shot-1.png",
+        "soloShot2": "D:\\Code\\deepseek-harness-win7-test\\coexist-probe\\out\\win7-solo-coexist-shot-2.png",
+        "bothStaticMismatches": [],
+        "offLnk": "C:\\Users\\azusa\\Desktop\\DeepSeek Harness.lnk",
+        "postRefreshMismatches": [],
+        "soloMismatches": [],
+        "sideBySideApps": [
+          {
+            "maxRenderers": 2,
+            "kitFromOwnDir": false,
+            "ok": true,
+            "name": "official-vxkex",
+            "lastMain": 1,
+            "uniqueWindows": 1,
+            "expectKind": "official-vxkex",
+            "vxKexSeen": true,
+            "maxDiffRatio": 0.9953,
+            "vxKexModuleCount": 13
+          },
+          {
+            "maxRenderers": 2,
+            "kitFromOwnDir": true,
+            "ok": true,
+            "name": "win7-no-vxkex",
+            "lastMain": 1,
+            "uniqueWindows": 1,
+            "expectKind": "win7-no-vxkex",
+            "vxKexSeen": false,
+            "maxDiffRatio": 0.9972,
+            "vxKexModuleCount": 0
+          }
+        ],
+        "win7Lnk": "C:\\Users\\azusa\\Desktop\\DeepSeek Harness Win7.lnk",
+        "dshCmd": "\"C:\\Users\\azusa\\AppData\\Local\\Programs\\DeepSeek Harness\\DeepSeek Harness.exe\" \"%1\"",
+        "bothShot1": "D:\\Code\\deepseek-harness-win7-test\\coexist-probe\\out\\coexist-side-by-side-shot-1.png",
+        "bothShot2": "D:\\Code\\deepseek-harness-win7-test\\coexist-probe\\out\\coexist-side-by-side-shot-2.png",
+        "dswCmd": "\"C:\\Users\\azusa\\AppData\\Local\\Programs\\DeepSeek-Harness-win7\\DeepSeek Harness Win7.exe\" \"%1\""
+      }
+    },
+    {
+      "name": "coexist-upgrade-win7",
+      "script": "coexist_matrix.ps1",
+      "ok": true,
+      "sshExit": 0,
+      "elapsedMs": 50744,
+      "detail": "preUninstallOk=True oldInstalled=True newUpgradeRc=0 asarChanged=True newShim=True keepOk=True win7UnKeys=1 officialFullUnchanged=True",
+      "extra": {
+        "oldStderr": "",
+        "newStderr": "",
+        "mismatches": []
+      }
+    },
+    {
+      "name": "coexist-uninstall-win7-verify-official",
+      "script": "coexist_matrix.ps1",
+      "ok": true,
+      "sshExit": 0,
+      "elapsedMs": 48329,
+      "detail": "win7UninstallOk=True win7KeysGone=True pathRestoredByUninstaller=True userDataClean=True updaterCacheClean=True officialFullUnchangedBeforeRelaunch=True officialRelaunchAfterOurUninstallOk=True",
+      "extra": {
+        "postUninstallOfficialShot1": "D:\\Code\\deepseek-harness-win7-test\\coexist-probe\\out\\official-after-win7-uninstall-shot-1.png",
+        "uninstall": {
+          "exeGone": true,
+          "dirLeft": false,
+          "ok": true,
+          "rc": 0
+        },
+        "postUninstallOfficialShot2": "D:\\Code\\deepseek-harness-win7-test\\coexist-probe\\out\\official-after-win7-uninstall-shot-2.png",
+        "mismatches": []
+      }
+    },
+    {
+      "name": "cleanup-coexist-staging",
+      "script": "coexist_matrix.ps1",
+      "ok": true,
+      "sshExit": 0,
+      "elapsedMs": 1732,
+      "detail": "officialLeftInstalled=True officialDesktopShortcutKept=True officialVxKexIfeoKept=True dshProtocolStillOfficial=True win7TestInstallRemoved=True",
+      "extra": {
+        "notes": [
+          "user Path and DSH_HOME/DSH_AGENTS_HOME restored from baseline",
+          "installer VxKex IFEO probe entry removed; official exe IFEO left intact"
+        ]
+      }
+    }
+  ],
+  "guiSummaries": {
+    "gui-sample-coexist-side-by-side.json": {
+      "ok": true,
+      "apps": [
+        {
+          "name": "official-vxkex",
+          "expectKind": "official-vxkex",
+          "ok": true,
+          "lastMain": 1,
+          "maxRenderers": 2,
+          "uniqueWindows": 1,
+          "windowsSeen": [
+            "Chrome_WidgetWin_1|DeepSeek Harness|1180368"
+          ],
+          "vxKexSeen": true,
+          "vxKexModuleCount": 13,
+          "kitFromOwnDir": false,
+          "windowsSample": [
+            "Chrome_WidgetWin_1|DeepSeek Harness|1180368"
+          ]
+        },
+        {
+          "name": "win7-no-vxkex",
+          "expectKind": "win7-no-vxkex",
+          "ok": true,
+          "lastMain": 1,
+          "maxRenderers": 2,
+          "uniqueWindows": 1,
+          "windowsSeen": [
+            "Chrome_WidgetWin_1|DeepSeek Harness|524366"
+          ],
+          "vxKexSeen": false,
+          "vxKexModuleCount": 0,
+          "kitFromOwnDir": true,
+          "windowsSample": [
+            "Chrome_WidgetWin_1|DeepSeek Harness|524366"
+          ]
+        }
+      ]
+    },
+    "gui-sample-official-after-win7-uninstall.json": {
+      "ok": true,
+      "apps": [
+        {
+          "name": "official-after",
+          "expectKind": "official-vxkex",
+          "ok": true,
+          "lastMain": 1,
+          "maxRenderers": 2,
+          "uniqueWindows": 1,
+          "windowsSeen": [
+            "Chrome_WidgetWin_1|DeepSeek Harness|3408558"
+          ],
+          "vxKexSeen": true,
+          "vxKexModuleCount": 13,
+          "kitFromOwnDir": false,
+          "windowsSample": [
+            "Chrome_WidgetWin_1|DeepSeek Harness|3408558"
+          ]
+        }
+      ]
+    },
+    "gui-sample-official-spoof-4-strong-0.json": {
+      "ok": true,
+      "apps": [
+        {
+          "name": "official",
+          "expectKind": "official-vxkex",
+          "ok": true,
+          "lastMain": 1,
+          "maxRenderers": 2,
+          "uniqueWindows": 1,
+          "windowsSeen": [
+            "Chrome_WidgetWin_1|DeepSeek Harness|3080844"
+          ],
+          "vxKexSeen": true,
+          "vxKexModuleCount": 13,
+          "kitFromOwnDir": false,
+          "windowsSample": [
+            "Chrome_WidgetWin_1|DeepSeek Harness|3080844"
+          ]
+        }
+      ]
+    },
+    "gui-sample-win7-solo-coexist.json": {
+      "ok": true,
+      "apps": [
+        {
+          "name": "win7-solo",
+          "expectKind": "win7-no-vxkex",
+          "ok": true,
+          "lastMain": 1,
+          "maxRenderers": 2,
+          "uniqueWindows": 1,
+          "windowsSeen": [
+            "Chrome_WidgetWin_1|DeepSeek Harness|3932286"
+          ],
+          "vxKexSeen": false,
+          "vxKexModuleCount": 0,
+          "kitFromOwnDir": true,
+          "windowsSample": [
+            "Chrome_WidgetWin_1|DeepSeek Harness|3932286"
+          ]
+        }
+      ]
+    }
+  },
+  "cleanup": {
+    "name": "cleanup-coexist-staging",
+    "script": "coexist_matrix.ps1",
+    "ok": true,
+    "sshExit": 0,
+    "elapsedMs": 1732,
+    "detail": "officialLeftInstalled=True officialDesktopShortcutKept=True officialVxKexIfeoKept=True dshProtocolStillOfficial=True win7TestInstallRemoved=True",
+    "extra": {
+      "notes": [
+        "user Path and DSH_HOME/DSH_AGENTS_HOME restored from baseline",
+        "installer VxKex IFEO probe entry removed; official exe IFEO left intact"
+      ]
+    }
+  },
+  "stagingRemoved": true,
+  "downloads": [
+    {
+      "file": "coexist-side-by-side-baseline.png",
+      "ok": true
+    },
+    {
+      "file": "coexist-side-by-side-shot-1.png",
+      "ok": true
+    },
+    {
+      "file": "coexist-side-by-side-shot-2.png",
+      "ok": true
+    },
+    {
+      "file": "official-after-win7-uninstall-baseline.png",
+      "ok": true
+    },
+    {
+      "file": "official-after-win7-uninstall-shot-1.png",
+      "ok": true
+    },
+    {
+      "file": "official-after-win7-uninstall-shot-2.png",
+      "ok": true
+    },
+    {
+      "file": "official-spoof-4-strong-0-baseline.png",
+      "ok": true
+    },
+    {
+      "file": "official-spoof-4-strong-0-shot-1.png",
+      "ok": true
+    },
+    {
+      "file": "official-spoof-4-strong-0-shot-2.png",
+      "ok": true
+    },
+    {
+      "file": "win7-solo-coexist-baseline.png",
+      "ok": true
+    },
+    {
+      "file": "win7-solo-coexist-shot-1.png",
+      "ok": true
+    },
+    {
+      "file": "win7-solo-coexist-shot-2.png",
+      "ok": true
+    },
+    {
+      "file": "official-adapt.json",
+      "ok": true
+    },
+    {
+      "file": "official-active-baseline.json",
+      "ok": true
+    },
+    {
+      "file": "official-locations.json",
+      "ok": true
+    },
+    {
+      "file": "results\\gui-sample-coexist-side-by-side.json",
+      "ok": true
+    }
+  ],
+  "summary": {
+    "ok": true,
+    "passed": 9,
+    "totalPlanned": 9,
+    "skipped": 0,
+    "cleanupOk": true,
+    "stagingRemoved": true,
+    "officialLeftInstalled": true,
+    "officialShortcutKept": true,
+    "officialDshKept": true,
+    "aborted": false
+  }
+}

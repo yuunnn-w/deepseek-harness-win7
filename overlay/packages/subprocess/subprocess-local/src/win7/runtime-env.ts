@@ -6,7 +6,7 @@
 
 import { existsSync } from 'node:fs'
 import { isAbsolute, join } from 'node:path'
-import { release } from 'node:os'
+import { homedir, release } from 'node:os'
 
 function resourcesRootFrom(env: NodeJS.ProcessEnv): string | undefined {
   const explicit = env.DSH_WIN7_RESOURCES ?? process.env.DSH_WIN7_RESOURCES
@@ -39,6 +39,7 @@ function pathValueOf(env: NodeJS.ProcessEnv): string {
 /**
  * Prepend the bundled compat-kit, POSIX (bash/git/coreutils) and PowerShell 7 directories to an environment.
  * Case-insensitive PATH keys are collapsed into one PATH key so Windows never receives duplicate entries.
+ * Also restores isolated DSH_HOME/DSH_AGENTS_HOME (and DSH_WIN7_* overrides) after childEnv's DSH_* scrub.
  * When no bundled runtime directories exist (upstream tests or non-Win7 builds), the input is returned unchanged.
  * @param env - environment object to augment.
  * @returns augmented environment (or the original object when no bundled layout is present).
@@ -76,8 +77,18 @@ export function applyWin7BundledEnv(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
     out[key] = value
   }
   out.PATH = merged.join(sep)
+  const nonBlank = (value: string | undefined): string | undefined =>
+    (value !== undefined && value.trim() !== '' ? value : undefined)
+  const home = nonBlank(env.DSH_WIN7_HOME) ?? nonBlank(env.DSH_HOME)
+    ?? nonBlank(process.env.DSH_WIN7_HOME) ?? join(homedir(), '.dsh-win7')
+  const agentsHome = nonBlank(env.DSH_WIN7_AGENTS_HOME) ?? nonBlank(env.DSH_AGENTS_HOME)
+    ?? nonBlank(process.env.DSH_WIN7_AGENTS_HOME) ?? join(homedir(), '.agents-win7')
   out.DSH_WIN7_COMPAT = '1'
   out.DSH_WIN7_RESOURCES = root
+  out.DSH_WIN7_HOME = home
+  out.DSH_HOME = home
+  out.DSH_WIN7_AGENTS_HOME = agentsHome
+  out.DSH_AGENTS_HOME = agentsHome
   out.NODE_SKIP_PLATFORM_CHECK = '1'
   return out
 }
