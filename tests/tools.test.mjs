@@ -1070,6 +1070,31 @@ describe('build recipes, tag ordering, upstream gate and hostprobe formatting', 
     assert.ok(driverSrc.includes('dsh-home-paths') && driverSrc.includes('dsh-subprocess-local'));
   });
 
+  test('buildStepEnv prepends isolated bsdtar dir so drive-letter tar paths never hit GNU tar host parsing', async () => {
+    if (process.platform !== 'win32') return;
+    const { spawnSync } = await import('node:child_process');
+    const { ensureBsdtarFirstDir, buildStepEnv } = await import('../tools/build/run.mjs');
+    const dir = ensureBsdtarFirstDir();
+    assert.ok(dir && fs.existsSync(path.join(dir, 'tar.exe')), 'bsdtar shim dir contains tar.exe');
+    assert.deepEqual(fs.readdirSync(dir), ['tar.exe'], 'bsdtar shim dir holds ONLY tar.exe (never shadows GNU find/sort)');
+    const cfg = JSON.parse(fs.readFileSync('config/build.json', 'utf8'));
+    const env = buildStepEnv(cfg, { self: '0.1.0', upstream: '0.3.0' });
+    assert.equal(env.PATH.split(path.delimiter)[0], dir, 'bsdtar dir is first on build PATH');
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-w7-bsd-'));
+    try {
+      fs.writeFileSync(path.join(tmp, 'pkg.json'), '{"version":"0.3.0-rc.4"}');
+      const archive = path.join(tmp, 'pack.tgz');
+      const r1 = spawnSync('tar', ['-czf', archive, '-C', tmp, 'pkg.json'], { env, encoding: 'utf8', windowsHide: true });
+      assert.equal(r1.status, 0, r1.stderr);
+      assert.ok(/^[A-Za-z]:/.test(archive), 'archive path contains drive colon');
+      const r2 = spawnSync('tar', ['-xOzf', archive, 'pkg.json'], { env, encoding: 'utf8', windowsHide: true });
+      assert.equal(r2.status, 0, `tar -xOzf with drive-colon path must work: ${r2.stderr}`);
+      assert.equal(JSON.parse(r2.stdout).version, '0.3.0-rc.4');
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+
   test('release upload naming, sha256sums format and release notes body helpers hold', async () => {
     const { releaseTag, releaseTitle, releaseAssetName, formatSha256Sums, buildReleaseBody } = await import('../tools/release/upload.mjs');
     assert.equal(releaseTag('0.1.0', '0.3.0-rc.4'), 'v0.1.0+upstream-0.3.0-rc.4');

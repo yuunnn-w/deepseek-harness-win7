@@ -2,9 +2,27 @@
 // Derived from kimi-code-win7 (Copyright (c) 2026 kimi-code-win7 contributors, MITNC-1.0).
 // `make build [install|app|dist|kit]` — run a declarative recipe from config/build.json.
 import { spawnSync } from 'node:child_process';
+import { copyFileSync, existsSync, mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { fail, log, readJson, resolveRepo } from '../lib/fsx.mjs';
 import { toolchainPaths } from '../toolchain/prepare.mjs';
+
+/**
+ * Directory prepended to build PATH containing ONLY bsdtar copied from System32\tar.exe.
+ * Upstream packaging calls `tar -xOzf <D:\...>` with absolute drive-letter paths, which GNU tar
+ * (MSYS2 / Git usr/bin) misreads as `host:file` ("Cannot connect to D: resolve failed"). Keeping
+ * this directory limited to tar.exe alone ensures bsdtar wins without shadowing GNU find/sort/ls.
+ */
+export function ensureBsdtarFirstDir() {
+  if (process.platform !== 'win32') return null;
+  const systemTar = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'tar.exe');
+  if (!existsSync(systemTar)) return null;
+  const dir = resolveRepo('.cache', 'bsdtar-bin');
+  const dest = path.join(dir, 'tar.exe');
+  mkdirSync(dir, { recursive: true });
+  if (!existsSync(dest)) copyFileSync(systemTar, dest);
+  return dir;
+}
 
 export async function buildVersions() {
   const self = (await readJson(resolveRepo('package.json'))).version;
@@ -27,7 +45,9 @@ export function expandSteps(config, name, seen = []) {
 
 export function buildStepEnv(config, versions, stepEnv = {}) {
   const tc = toolchainPaths();
+  const bsdtarDir = ensureBsdtarFirstDir();
   const pathParts = [
+    ...(bsdtarDir ? [bsdtarDir] : []),
     tc.nodeDir, tc.binDir, tc.pwshDir,
     resolveRepo('compat', 'out'), resolveRepo('vendor', 'win7-redist'),
     process.env.PATH,
