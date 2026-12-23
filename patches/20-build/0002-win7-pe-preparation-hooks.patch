@@ -1,4 +1,4 @@
-From ec60534ccfa9fbab016b64396de12f7eb9c8add4 Mon Sep 17 00:00:00 2001
+From acd9276e916fc152ebe685382bd49e144054ec1e Mon Sep 17 00:00:00 2001
 From: deepseek-harness-win7 patchset <patchset@deepseek-harness-win7.invalid>
 Date: Wed, 23 Dec 2026 01:54:39 +0800
 Subject: [PATCH 09/10] 20-build/0002: run Win7 PE passes before runtime
@@ -12,11 +12,11 @@ Topic: 20-build
 Verified: 2026-12-23 9e7a095561
 ---
  .../desktop/scripts/native-package-builds.mjs |  2 +-
- apps/desktop/scripts/prepare-dsh.ts           | 40 ++++++++++++++++++-
+ apps/desktop/scripts/prepare-dsh.ts           | 39 ++++++++++++++++++-
  .../scripts/prepare-primary-runtime.ts        |  4 ++
  apps/desktop/scripts/prepare-runtime.ts       | 23 ++++++++---
  .../scripts/prepare-windows-installer.ps1     | 14 ++++++-
- 5 files changed, 73 insertions(+), 10 deletions(-)
+ 5 files changed, 72 insertions(+), 10 deletions(-)
 
 diff --git a/apps/desktop/scripts/native-package-builds.mjs b/apps/desktop/scripts/native-package-builds.mjs
 index 3da96af2d6..6bf124d4a5 100644
@@ -32,7 +32,7 @@ index 3da96af2d6..6bf124d4a5 100644
    if (installation === '') throw new Error(`desktop native build: win32-${arch} needs Visual Studio C++ build tools (${component})`)
    const vcvarsall = join(installation, 'VC', 'Auxiliary', 'Build', 'vcvarsall.bat')
 diff --git a/apps/desktop/scripts/prepare-dsh.ts b/apps/desktop/scripts/prepare-dsh.ts
-index f1acddb8a8..f382c77875 100644
+index f1acddb8a8..e7d0d9e8e9 100644
 --- a/apps/desktop/scripts/prepare-dsh.ts
 +++ b/apps/desktop/scripts/prepare-dsh.ts
 @@ -2,9 +2,9 @@
@@ -47,23 +47,22 @@ index f1acddb8a8..f382c77875 100644
  import { tmpdir } from 'node:os'
  import { delimiter, join, relative, resolve } from 'node:path'
  import { desktopNodeEnvironment } from '../src/node-environment.ts'
-@@ -188,6 +188,42 @@ async function main(): Promise<void> {
+@@ -188,6 +188,41 @@ async function main(): Promise<void> {
        await packagingStep(process.env.DSH_DESKTOP_PACKAGING_RUN_DIR, 'sign:dsh-native', () => signMacOSRuntime(DSH_OUTPUT_ROOT, resolveDesktopAppId(process.env), resolveMacOSSigningEnvironment(process.env), target.arch, cacheDirectory))
        await packagingStep(process.env.DSH_DESKTOP_PACKAGING_RUN_DIR, 'sign:primary-native', () => signMacOSRuntime(join(RUNTIME_ROOT, 'primary-runtime'), resolveDesktopAppId(process.env), resolveMacOSSigningEnvironment(process.env), target.arch, cacheDirectory, 'primary'))
      }
 +    if (process.env.DSH_WIN7_COMPAT === '1') {
 +      await packagingStep(process.env.DSH_DESKTOP_PACKAGING_RUN_DIR, 'win7:office-cleanup', async () => {
 +        // External npm @deepseek-ai/libreoffice-kit cleans scratch via fs.promises.rm (JS async rimraf),
-+        // which fails with EPERM on LibreOffice's ReadOnly profile\Documents on Win7 and explodes retries
-+        // multiplicatively across nested dirs when maxRetries is set. Native fs.rmSync runs a single flat
-+        // C++ retry loop (src/node_file.cc RmSync: remove_all + one-time recursive ReadOnly clear + linear
-+        // Sleep(i*retryDelay)) — bounded 3.6s max sleep for maxRetries=8,retryDelay=100, handling both
-+        // ReadOnly dirs and brief post-exit .tmp handle locks on Win7 and Win11. Run before sealing.
++        // which fails with EPERM on LibreOffice's ReadOnly profile\Documents on Win7, while adding JS
++        // maxRetries explodes retries multiplicatively per nested dir. Keep upstream rm first (zero
++        // behavior change on Win10/11 where it already passes) and only on rejection fall back to native
++        // fs.rmSync with async setTimeout linear backoff (yields event loop, max total sleep 4.2s).
 +        const libDir = join(DSH_OUTPUT_ROOT, 'node_modules', '@deepseek-ai', 'libreoffice-kit', 'lib')
 +        const fsFrom = 'import { closeSync, constants, createWriteStream, lstatSync, readSync, readdirSync, statSync } from "node:fs";'
 +        const fsTo = 'import { closeSync, constants, createWriteStream, lstatSync, readSync, readdirSync, rmSync, statSync } from "node:fs";'
 +        const rmPattern = () => /rm\(scratch,\s*\{\s*recursive:\s*true,\s*force:\s*true\s*\}\)/g
-+        const rmTo = 'Promise.resolve().then(() => rmSync(scratch, { recursive: true, force: true, maxRetries: 8, retryDelay: 100 }))'
++        const rmTo = '(async () => { try { return await rm(scratch, { recursive: true, force: true }) } catch { for (let a = 0; a < 6; a++) { try { return rmSync(scratch, { recursive: true, force: true }) } catch (e2) { if (a === 5) throw e2; await new Promise((r) => setTimeout(r, 200 * (a + 1))) } } } })()'
 +        for (const name of ['index.js', 'cli.js']) {
 +          const file = join(libDir, name)
 +          const text = readFileSync(file, 'utf8')
