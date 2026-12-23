@@ -502,22 +502,44 @@ int main(int argc, char **argv)
         }
 
         {
-            const WCHAR *p1 = L"C:\\foo\\bar";
-            PCWSTR end1 = NULL;
-            if (skip_root(p1, &end1) < 0 || end1 != p1 + 3 || lstrcmpiW(end1, L"foo\\bar") != 0) {
-                fprintf(stderr, "FAIL: PathCchSkipRoot drive root mismatch\n");
-                return 1;
+            /* Exact expectations measured from real kernelbase.dll!PathCchSkipRoot (both delegation and
+             * emulation modes must match the OS contract bit-for-bit). */
+            struct skip_case { const WCHAR *in; long wantHr; long long wantOff; } cases[] = {
+                { L"", 0x80070057L, -999LL },
+                { L"encodings.py", 0x80070057L, -999LL },
+                { L"relative\\file", 0x80070057L, -999LL },
+                { L"/rootrel", 0x80070057L, -999LL },
+                { L"\\rootrel", 0L, 1LL },
+                { L"C:drive-rel", 0L, 2LL },
+                { L"C:/foo", 0L, 2LL },
+                { L"C:\\", 0L, 3LL },
+                { L"C:\\foo", 0L, 3LL },
+                { L"\\\\", 0L, 2LL },
+                { L"\\\\srv", 0L, 5LL },
+                { L"\\\\srv\\", 0L, 6LL },
+                { L"\\\\srv\\share\\dir\\x", 0L, 12LL },
+                { L"\\\\servername\\sharename\\dir\\sub", 0L, 23LL },
+                { L"\\\\?\\C:\\foo", 0L, 7LL },
+                { L"\\\\?\\UNC\\srv\\share\\a", 0L, 18LL },
+                { L"\\\\?\\unc\\srv\\share\\a", 0L, 18LL },
+                { L"\\\\?\\", 0x80070057L, -999LL },
+                { L"\\\\?\\foo", 0x80070057L, -999LL },
+                { L"//srv/share/x", 0x80070057L, -999LL },
+            };
+            for (int i = 0; i < 20; i++) {
+                PCWSTR endp = (PCWSTR)(ULONG_PTR)0x1111;
+                HRESULT hr = skip_root(cases[i].in, &endp);
+                long long off = -999;
+                if (hr >= 0 && endp != NULL) off = (long long)(endp - cases[i].in);
+                if ((long)hr != cases[i].wantHr || off != cases[i].wantOff) {
+                    fwprintf(stderr, L"FAIL: PathCchSkipRoot [%ls] hr=0x%08x off=%lld expected hr=0x%08x off=%lld\n",
+                        cases[i].in, (unsigned)hr, off, (unsigned)cases[i].wantHr, cases[i].wantOff);
+                    return 1;
+                }
             }
-            const WCHAR *p2 = L"relative\\file";
-            PCWSTR end2 = NULL;
-            if (skip_root(p2, &end2) < 0 || end2 != p2) {
-                fprintf(stderr, "FAIL: PathCchSkipRoot non-rooted path must point at start\n");
-                return 1;
-            }
-            const WCHAR *p3 = L"\\\\srv\\share\\dir\\x";
-            PCWSTR end3 = NULL;
-            if (skip_root(p3, &end3) < 0 || lstrcmpiW(end3, L"dir\\x") != 0) {
-                fprintf(stderr, "FAIL: PathCchSkipRoot UNC root mismatch\n");
+            PCWSTR endpNull = NULL;
+            if (skip_root(L"C:\\foo", NULL) != (HRESULT)0x80070057L || skip_root(NULL, &endpNull) != (HRESULT)0x80070057L) {
+                fprintf(stderr, "FAIL: PathCchSkipRoot NULL argument must return E_INVALIDARG\n");
                 return 1;
             }
         }
@@ -536,6 +558,17 @@ int main(int argc, char **argv)
             }
             if (combine_ex(smallBuf, 4, L"C:\\abcdef", L"ghijkl", 1) >= 0) {
                 fprintf(stderr, "FAIL: PathCchCombineEx tiny buffer should return insufficient buffer HRESULT\n");
+                return 1;
+            }
+            /* CPython _Py_add_relfile calls PathCchCombineEx(buffer, size, buffer, rel, flags) in place. */
+            lstrcpyW(outBuf, L"D:\\Code\\py\\Lib");
+            if (combine_ex(outBuf, 512, outBuf, L"os.py", 0x01) < 0 || lstrcmpiW(outBuf, L"D:\\Code\\py\\Lib\\os.py") != 0) {
+                fwprintf(stderr, L"FAIL: PathCchCombineEx in-place aliased buffer got '%ls'\n", outBuf);
+                return 1;
+            }
+            lstrcpyW(outBuf, L"C:\\foo\\bar");
+            if (combine_ex(outBuf, 512, outBuf, L"..\\baz", 0x01) < 0 || lstrcmpiW(outBuf, L"C:\\foo\\baz") != 0) {
+                fwprintf(stderr, L"FAIL: PathCchCombineEx in-place dotdot normalization got '%ls'\n", outBuf);
                 return 1;
             }
         }
@@ -780,6 +813,36 @@ int main(int argc, char **argv)
                 fprintf(stderr, "FAIL: emulation RoOriginateLanguageException(NULL) expected FALSE\n");
                 return 1;
             }
+        }
+    }
+
+    {
+        typedef HANDLE (WINAPI *dpi_ctx_t)(HANDLE);
+        dpi_ctx_t set_dpi_ctx = (dpi_ctx_t)(void *)GetProcAddress(fixups, "SetThreadDpiAwarenessContext");
+        if (!set_dpi_ctx) {
+            fprintf(stderr, "FAIL: SetThreadDpiAwarenessContext export missing\n");
+            return 1;
+        }
+        HANDLE orig = set_dpi_ctx((HANDLE)(LONG_PTR)-1);
+        if (orig == NULL) {
+            fprintf(stderr, "FAIL: SetThreadDpiAwarenessContext(-1) returned NULL (breaks dsoffice DPI setup)\n");
+            return 1;
+        }
+        HANDLE prev2 = set_dpi_ctx((HANDLE)(LONG_PTR)-2);
+        if (prev2 == NULL) {
+            fprintf(stderr, "FAIL: SetThreadDpiAwarenessContext(-2) returned NULL\n");
+            return 1;
+        }
+        /* Handle encoding is opaque on Win10+ (user32 returns pooled context handles, not raw -1/-2),
+         * so round-trip a handle returned by the OS rather than assuming prev == input macro value. */
+        HANDLE prev3 = set_dpi_ctx(prev2);
+        if (prev3 == NULL) {
+            fprintf(stderr, "FAIL: SetThreadDpiAwarenessContext restore with returned handle failed\n");
+            return 1;
+        }
+        if (set_dpi_ctx(NULL) != NULL) {
+            fprintf(stderr, "FAIL: SetThreadDpiAwarenessContext(NULL) must return NULL\n");
+            return 1;
         }
     }
 

@@ -263,8 +263,13 @@ export async function run(argv) {
 
   for (const p of problems.slice(0, 40)) log(`KIT PROBLEM: ${p}`);
   if (problems.length) { await rm(OUT_DIR_LOCAL, { recursive: true, force: true }); fail(`kit self-check failed with ${problems.length} problem(s)`); }
+  // Preserve kit-smoke.exe across the atomic directory swap so `kit build` after `kit smoke` never
+  // deletes the smoke executable that hostprobe's kitUploadFiles() looks for in compat/out/.
+  const smokeExePath = path.join(OUT_DIR, 'kit-smoke.exe');
+  const smokeExeBuf = await readFile(smokeExePath).catch(() => null);
   await rm(OUT_DIR, { recursive: true, force: true });
   await rename(OUT_DIR_LOCAL, OUT_DIR);
+  if (smokeExeBuf) await writeFile(smokeExePath, smokeExeBuf);
   log(`kit: ${built.length} DLL(s) built and self-verified -> compat/out/`);
   return { ok: true, built: built.length, files: manifestFiles, problems: [] };
 }

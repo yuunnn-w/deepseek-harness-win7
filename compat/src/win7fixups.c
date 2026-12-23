@@ -1473,7 +1473,7 @@ __declspec(dllexport) HRESULT WINAPI PathCchRemoveBackslash(PWSTR pszPath, size_
 {
     typedef HRESULT (WINAPI *fn_t)(PWSTR, size_t);
     static fn_t real_f = NULL;
-    fn_t f = KIM_REAL(real_f, "shlwapi.dll", "PathCchRemoveBackslash");
+    fn_t f = KIM_REAL(real_f, "kernelbase.dll", "PathCchRemoveBackslash");
     size_t len = 0;
     if (f != NULL) return f(pszPath, cchPath);
     if (!dsh_cstr_bounded_len(pszPath, cchPath, &len)) return HRESULT_FROM_WIN32(ERROR_INVALID_PARAMETER);
@@ -1485,7 +1485,7 @@ __declspec(dllexport) HRESULT WINAPI PathCchRemoveExtension(PWSTR pszPath, size_
 {
     typedef HRESULT (WINAPI *fn_t)(PWSTR, size_t);
     static fn_t real_f = NULL;
-    fn_t f = KIM_REAL(real_f, "shlwapi.dll", "PathCchRemoveExtension");
+    fn_t f = KIM_REAL(real_f, "kernelbase.dll", "PathCchRemoveExtension");
     size_t len = 0;
     if (f != NULL) return f(pszPath, cchPath);
     if (!dsh_cstr_bounded_len(pszPath, cchPath, &len)) return HRESULT_FROM_WIN32(ERROR_INVALID_PARAMETER);
@@ -1509,14 +1509,46 @@ __declspec(dllexport) UINT WINAPI GetDpiForSystem(void)
     return dpi > 0 ? (UINT)dpi : 96U;
 }
 
+static volatile LONG dsh_dpi_tls_slot = 0; /* 0 = unallocated, else TlsAlloc index + 1 */
+
+static DWORD dsh_get_dpi_tls_slot(void)
+{
+    LONG cur = dsh_dpi_tls_slot;
+    if (cur == 0) {
+        DWORD s = TlsAlloc();
+        if (s == TLS_OUT_OF_INDEXES) return TLS_OUT_OF_INDEXES;
+        LONG prev = InterlockedCompareExchange(&dsh_dpi_tls_slot, (LONG)(s + 1u), 0);
+        if (prev != 0) {
+            TlsFree(s);
+            cur = prev;
+        } else {
+            cur = (LONG)(s + 1u);
+        }
+    }
+    return (DWORD)(cur - 1);
+}
+
 __declspec(dllexport) HANDLE WINAPI SetThreadDpiAwarenessContext(HANDLE dpiContext)
 {
     typedef HANDLE (WINAPI *fn_t)(HANDLE);
     static fn_t real_f = NULL;
     fn_t f = KIM_REAL(real_f, "user32.dll", "SetThreadDpiAwarenessContext");
+    HANDLE prev;
+    DWORD slot;
     if (f != NULL) return f(dpiContext);
-    (void)dpiContext;
-    return NULL;
+    /* Win7 user32 has no per-thread DPI awareness contexts, and callers such as LibreOffice dsoffice.exe
+     * treat a NULL return as a fatal configuration error (verified disassembly of dsoffice.exe RVA
+     * 0xc4e77b: SetThreadDpiAwarenessContext(-1) -> test rax,rax -> je failure). Emulate the context
+     * token per thread via TLS so set/get-save-restore pairs balance and return non-NULL tokens, while
+     * never faking actual GDI scaling: Win7 GDI keeps using process/system DPI (IsProcessDPIAware).
+     * NULL (0) is an invalid DPI_AWARENESS_CONTEXT value on Windows and returns NULL. */
+    if (dpiContext == NULL) return NULL;
+    slot = dsh_get_dpi_tls_slot();
+    if (slot == TLS_OUT_OF_INDEXES) return NULL;
+    prev = (HANDLE)TlsGetValue(slot);
+    if (prev == NULL) prev = IsProcessDPIAware() ? (HANDLE)(LONG_PTR)-2 : (HANDLE)(LONG_PTR)-1;
+    if (!TlsSetValue(slot, dpiContext)) return NULL;
+    return prev;
 }
 
 __declspec(dllexport) long WINAPI FindPackagesByPackageFamily(const WCHAR *packageFamilyName, UINT32 packageFilters, UINT32 *count, PWSTR *packageFullNames, UINT32 *bufferLength, WCHAR *buffer, UINT32 *packageProperties)
@@ -1872,86 +1904,174 @@ static int dsh_find_file_in_dir(const WCHAR *dirPath, const WCHAR *name, WCHAR *
     return 0;
 }
 
+static size_t dsh_scan_to_backslash(PCWSTR s, size_t pos)
+{
+    size_t i = pos;
+    while (s[i] != L'\0' && s[i] != L'\\') i += 1;
+    return i;
+}
+
+/* Exact kernelbase.dll!PathCchSkipRoot contract measured on Windows:
+ * - E_INVALIDARG (0x80070057) and *ppszRootEnd untouched for NULL/empty/non-rooted/forward-slash-root
+ *   or malformed extended-length prefixes (\\?\\ alone, \\?\\foo, //srv/...).
+ * - S_OK and root-end offsets:
+ *     X:rel -> 2, X:\rel -> 3 (only backslash skipped after colon, forward slash is not)
+ *     \rel -> 1, \\ (bare UNC prefix) -> 2, \\srv -> 5, \\srv\ -> 6, \\srv\share -> 11, \\srv\share\dir -> 12
+ *     \\?\C:\foo -> 7, \\.\C:\foo -> 7, \\?\UNC\srv\share\a -> 18 (UNC case-insensitive after \\?\) */
+static size_t dsh_unc_root_end(PCWSTR p, size_t pos, int requireParts)
+{
+    size_t serverEnd = dsh_scan_to_backslash(p, pos);
+    if (serverEnd == pos && requireParts) return (size_t)-1;
+    size_t cur = serverEnd;
+    if (p[cur] == L'\\') {
+        cur += 1;
+        size_t shareEnd = dsh_scan_to_backslash(p, cur);
+        cur = shareEnd;
+        if (requireParts && shareEnd == serverEnd + 1u) return (size_t)-1;
+        if (p[cur] == L'\\') cur += 1;
+    }
+    return cur;
+}
+
 __declspec(dllexport) HRESULT WINAPI PathCchSkipRoot(PCWSTR pszPath, PCWSTR *ppszRootEnd)
 {
     typedef HRESULT (WINAPI *fn_t)(PCWSTR, PCWSTR *);
     static fn_t real_f = NULL;
-    fn_t f = KIM_REAL(real_f, "shlwapi.dll", "PathCchSkipRoot");
-    LPWSTR after;
+    fn_t f = KIM_REAL(real_f, "kernelbase.dll", "PathCchSkipRoot");
     if (f != NULL) return f(pszPath, ppszRootEnd);
-    if (ppszRootEnd == NULL) return E_POINTER;
-    if (pszPath == NULL) {
-        *ppszRootEnd = NULL;
-        return E_INVALIDARG;
+    if (ppszRootEnd == NULL || pszPath == NULL || pszPath[0] == L'\0') return E_INVALIDARG;
+
+    size_t off = (size_t)-1;
+    if (pszPath[0] == L'\\') {
+        if (pszPath[1] != L'\\') {
+            off = 1;
+        } else if ((pszPath[2] == L'?' || pszPath[2] == L'.') && pszPath[3] == L'\\') {
+            const WCHAR *q = pszPath + 4;
+            if (q[0] == L'U' || q[0] == L'u') {
+                if ((q[1] == L'N' || q[1] == L'n') && (q[2] == L'C' || q[2] == L'c') && q[3] == L'\\') {
+                    size_t r = dsh_unc_root_end(q, 4u, 1);
+                    if (r != (size_t)-1) off = 4u + r;
+                }
+            } else if (((q[0] >= L'A' && q[0] <= L'Z') || (q[0] >= L'a' && q[0] <= L'z')) && q[1] == L':') {
+                size_t e = 4u + 2u;
+                if (pszPath[e] == L'\\') e += 1;
+                off = e;
+            }
+        } else {
+            off = dsh_unc_root_end(pszPath, 2u, 0);
+        }
+    } else if (((pszPath[0] >= L'A' && pszPath[0] <= L'Z') || (pszPath[0] >= L'a' && pszPath[0] <= L'z')) && pszPath[1] == L':') {
+        off = 2u;
+        if (pszPath[2] == L'\\') off = 3u;
     }
-    /* Win7 shlwapi PathSkipRootW knows drive, drive-relative, root-relative, UNC and \\?\ prefixes and
-     * returns a pointer inside the original string (or NULL when the path has no root). */
-    after = PathSkipRootW((LPWSTR)pszPath);
-    *ppszRootEnd = after != NULL ? after : pszPath;
+    if (off == (size_t)-1) return E_INVALIDARG;
+    *ppszRootEnd = pszPath + off;
     return S_OK;
+}
+
+/* Official PathCchOptions values from Windows SDK pathcch.h (verified against SDK/w64devkit header). */
+#define DSH_PATHCCH_ALLOW_LONG_PATHS            0x00000001u
+#define DSH_PATHCCH_DO_NOT_NORMALIZE_SEGMENTS   0x00000008u
+#define DSH_PATHCCH_ENSURE_TRAILING_SLASH       0x00000020u
+#define DSH_PATHCCH_CANONICALIZE_SLASHES        0x00000040u
+#define DSH_PATHCCH_MAX_CCH                     0x8000u
+
+static size_t dsh_bounded_wcslen(const WCHAR *s, size_t maxCch)
+{
+    size_t n = 0;
+    if (s == NULL) return 0;
+    while (n < maxCch && s[n] != L'\0') n += 1;
+    return n;
 }
 
 __declspec(dllexport) HRESULT WINAPI PathCchCombineEx(PWSTR pszPathOut, size_t cchPathOut, PCWSTR pszPathIn, PCWSTR pszMore, DWORD dwFlags)
 {
     typedef HRESULT (WINAPI *fn_t)(PWSTR, size_t, PCWSTR, PCWSTR, DWORD);
     static fn_t real_f = NULL;
-    fn_t f = KIM_REAL(real_f, "shlwapi.dll", "PathCchCombineEx");
-    WCHAR comb[1024];
-    size_t outLen, i, pos = 0;
-    int manual = 0;
+    fn_t f = KIM_REAL(real_f, "kernelbase.dll", "PathCchCombineEx");
+    WCHAR *inCopy = NULL, *moreCopy = NULL, *comb = NULL;
+    size_t inMax, moreMax, combCap, outLen, i, pos = 0;
+    HRESULT hr = S_OK;
+
     if (f != NULL) return f(pszPathOut, cchPathOut, pszPathIn, pszMore, dwFlags);
-    if (pszPathOut == NULL || cchPathOut == 0) return HRESULT_FROM_WIN32(ERROR_INVALID_PARAMETER);
-    pszPathOut[0] = L'\0';
-    comb[0] = L'\0';
-    /* dwFlags: 0x08 = PATHCCH_DO_NOT_NORMALIZE_SEGMENTS. Win7 PathCombineW normalizes segments and
-     * resolves relative/absolute/rooted combinations using the OS path parser. */
-    if (!(dwFlags & 0x08u) && PathCombineW(comb, pszPathIn != NULL ? pszPathIn : L"", pszMore != NULL ? pszMore : L"") != NULL) {
-        size_t cl = dsh_wcslen_local(comb);
-        if (cl + 1 < sizeof(comb) / sizeof(comb[0])) {
-            pos = cl;
-        }
-    } else {
-        manual = 1;
+    if (pszPathOut == NULL || cchPathOut == 0 || cchPathOut > (size_t)DSH_PATHCCH_MAX_CCH)
+        return HRESULT_FROM_WIN32(ERROR_INVALID_PARAMETER);
+
+    /* Windows PathCchCombineEx explicitly permits pszPathOut == pszPathIn (in-place append, as used by
+     * CPython's _Py_add_relfile -> join_relfile). Copy BOTH inputs into private buffers BEFORE touching
+     * pszPathOut so aliasing can never truncate the source path. */
+    inMax = dsh_bounded_wcslen(pszPathIn, DSH_PATHCCH_MAX_CCH + 1u);
+    moreMax = dsh_bounded_wcslen(pszMore, DSH_PATHCCH_MAX_CCH + 1u);
+    if (inMax > DSH_PATHCCH_MAX_CCH || moreMax > DSH_PATHCCH_MAX_CCH) {
+        pszPathOut[0] = L'\0';
+        return HRESULT_FROM_WIN32(ERROR_INVALID_PARAMETER);
     }
-    if (manual) {
-        const WCHAR *a = pszPathIn != NULL ? pszPathIn : L"";
-        const WCHAR *b = pszMore != NULL ? pszMore : L"";
-        size_t al = dsh_wcslen_local(a), bl = dsh_wcslen_local(b), k = 0;
-        int bAbs = (bl >= 2 && ((b[0] >= L'A' && b[0] <= L'Z') || (b[0] >= L'a' && b[0] <= L'z')) && b[1] == L':') ||
-                   (bl >= 2 && dsh_is_sep(b[0]) && dsh_is_sep(b[1]));
-        if (bAbs || al == 0) {
-            if (bl >= 1024u) return HRESULT_FROM_WIN32(ERROR_INSUFFICIENT_BUFFER);
-            for (k = 0; k < bl; k += 1) comb[k] = b[k];
-            pos = bl;
-        } else if (bl == 0) {
-            if (al >= 1024u) return HRESULT_FROM_WIN32(ERROR_INSUFFICIENT_BUFFER);
-            for (k = 0; k < al; k += 1) comb[k] = a[k];
-            pos = al;
+    inCopy = (WCHAR *)HeapAlloc(GetProcessHeap(), 0, (inMax + 1u) * sizeof(WCHAR));
+    moreCopy = (WCHAR *)HeapAlloc(GetProcessHeap(), 0, (moreMax + 1u) * sizeof(WCHAR));
+    combCap = inMax + moreMax + 4u;
+    if (combCap < (size_t)MAX_PATH + 1u) combCap = (size_t)MAX_PATH + 1u;
+    comb = (WCHAR *)HeapAlloc(GetProcessHeap(), HEAP_ZERO_MEMORY, combCap * sizeof(WCHAR));
+    if (inCopy == NULL || moreCopy == NULL || comb == NULL) {
+        hr = HRESULT_FROM_WIN32(ERROR_OUTOFMEMORY);
+        goto done;
+    }
+    for (i = 0; i <= inMax; i += 1) inCopy[i] = pszPathIn != NULL ? pszPathIn[i] : L'\0';
+    for (i = 0; i <= moreMax; i += 1) moreCopy[i] = pszMore != NULL ? pszMore[i] : L'\0';
+
+    {
+        size_t k = 0;
+        int manual = 0;
+        /* 0x08 = PATHCCH_DO_NOT_NORMALIZE_SEGMENTS. PathCombineW is limited to MAX_PATH; longer paths
+         * (PATHCCH_ALLOW_LONG_PATHS) fall back to bounded manual concatenation below. */
+        if (!(dwFlags & DSH_PATHCCH_DO_NOT_NORMALIZE_SEGMENTS) && inMax + moreMax + 2u < (size_t)MAX_PATH &&
+                PathCombineW(comb, inCopy, moreCopy) != NULL) {
+            pos = dsh_wcslen_local(comb);
         } else {
-            size_t sep = !dsh_is_sep(a[al - 1]) && !dsh_is_sep(b[0]) ? 1 : 0;
-            if (al + sep + bl >= 1024u) return HRESULT_FROM_WIN32(ERROR_INSUFFICIENT_BUFFER);
-            for (k = 0; k < al; k += 1) comb[k] = a[k];
-            pos = al;
-            if (sep) comb[pos++] = L'\\';
-            for (k = 0; k < bl; k += 1) comb[pos++] = b[k];
+            manual = 1;
         }
-        comb[pos] = L'\0';
+        if (manual) {
+            const WCHAR *a = inCopy;
+            const WCHAR *b = moreCopy;
+            size_t aLen = inMax, bLen = moreMax;
+            int bAbs = (bLen >= 2u && ((b[0] >= L'A' && b[0] <= L'Z') || (b[0] >= L'a' && b[0] <= L'z')) && b[1] == L':') ||
+                       (bLen >= 2u && dsh_is_sep(b[0]) && dsh_is_sep(b[1]));
+            if (bAbs || aLen == 0u) {
+                for (k = 0; k < bLen; k += 1) comb[k] = b[k];
+                pos = bLen;
+            } else if (bLen == 0u) {
+                for (k = 0; k < aLen; k += 1) comb[k] = a[k];
+                pos = aLen;
+            } else {
+                size_t sep = (!dsh_is_sep(a[aLen - 1u]) && !dsh_is_sep(b[0])) ? 1u : 0u;
+                for (k = 0; k < aLen; k += 1) comb[k] = a[k];
+                pos = aLen;
+                if (sep) comb[pos++] = L'\\';
+                for (k = 0; k < bLen; k += 1) comb[pos++] = b[k];
+            }
+            comb[pos] = L'\0';
+        }
     }
-    if (dwFlags & 0x40u) { /* PATHCCH_CANONICALIZE_SLASHES */
+    if (dwFlags & DSH_PATHCCH_CANONICALIZE_SLASHES) {
         for (i = 0; i < pos; i += 1) if (comb[i] == L'/') comb[i] = L'\\';
     }
-    if ((dwFlags & 0x20u) && pos > 0 && !dsh_is_sep(comb[pos - 1])) { /* PATHCCH_ENSURE_TRAILING_SLASH */
-        if (pos + 2 > sizeof(comb) / sizeof(comb[0])) return HRESULT_FROM_WIN32(ERROR_INSUFFICIENT_BUFFER);
+    if ((dwFlags & DSH_PATHCCH_ENSURE_TRAILING_SLASH) && pos > 0u && !dsh_is_sep(comb[pos - 1u])) {
         comb[pos++] = L'\\';
         comb[pos] = L'\0';
     }
     outLen = pos;
-    if (outLen + 1 > cchPathOut) {
+    if (outLen + 1u > cchPathOut) {
         pszPathOut[0] = L'\0';
-        return HRESULT_FROM_WIN32(ERROR_INSUFFICIENT_BUFFER);
+        hr = HRESULT_FROM_WIN32(ERROR_INSUFFICIENT_BUFFER);
+        goto done;
     }
     for (i = 0; i <= outLen; i += 1) pszPathOut[i] = comb[i];
-    return S_OK;
+    hr = S_OK;
+
+done:
+    if (inCopy != NULL) HeapFree(GetProcessHeap(), 0, inCopy);
+    if (moreCopy != NULL) HeapFree(GetProcessHeap(), 0, moreCopy);
+    if (comb != NULL) HeapFree(GetProcessHeap(), 0, comb);
+    return hr;
 }
 
 /* COPYFILE2_EXTENDED_PARAMETERS is declared by winbase.h (verified present at NTDDI 0x06010000);

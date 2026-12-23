@@ -32,7 +32,7 @@
       "image": "resources/runtime/posix/usr/bin/bash.exe",
       "probe": "exec",
       "env": { "MSYS2_PATH_TYPE": "inherit" },
-      "args": ["--noprofile", "--norc", "-c", "export PATH=/usr/bin:/bin:/mingw64/bin:$PATH; echo DSH_BASH_OK $BASH_VERSION; sed --version | head -n 1; git --version"],
+      "args": ["--noprofile", "--norc", "-c", "export PATH=/usr/bin:/bin:/ucrt64/bin:/cmd:$PATH; echo DSH_BASH_OK $BASH_VERSION; sed --version | head -n 1; git --version"],
       "expect": "DSH_BASH_OK 5.3",
       "why": "Bundled Bash 5.3 from latest Git for Windows runs with msys-2.0.dll Win7 shims and finds git/coreutils."
     },

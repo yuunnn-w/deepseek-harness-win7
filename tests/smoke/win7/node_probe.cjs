@@ -58,15 +58,17 @@ try {
   res.ucrtModules = ucrtMods;
   res.kitFromInstall = kitMods.length > 0 && kitMods.every((s) => lower(s).startsWith(instLow));
   res.ucrtFromInstall = ucrtMods.length > 0 && ucrtMods.every((s) => lower(s).startsWith(instLow));
+  res.ucrtOutsideInstall = ucrtMods.filter((s) => !lower(s).startsWith(instLow));
   res.ucrtFromSystem32 = ucrtMods.some((s) => /\\system32\\ucrtbase\.dll$/i.test(s));
   res.isWin7 = isWin7;
-  res.kexModules = shared.filter((s) => /kexdll|verifier\.dll|kxcryp|pykex/i.test(s));
+  res.kexModules = shared.filter((s) => /kexdll|verifier\.dll|vfbasics|kxcryp|kexbase|pykex|kxgui/i.test(s));
 
   if (!res.kitFromInstall) throw new Error(`win7fixups.dll not loaded from install dir: ${JSON.stringify(kitMods)}`);
-  if (isWin7) {
-    if (!res.ucrtFromInstall || res.ucrtFromSystem32) throw new Error(`on Win7 ucrtbase.dll must load from install dir, got: ${JSON.stringify(ucrtMods)}`);
-  } else if (ucrtMods.length === 0) {
-    throw new Error('ucrtbase.dll not loaded at all');
+  // node.exe and Electron are built with /MT (static CRT, 0 ucrt imports) so ucrtbase.dll may legitimately
+  // not appear among loaded modules; whenever a native addon does load ucrtbase.dll dynamically it must
+  // come from inside the install directory and never from System32.
+  if (res.ucrtFromSystem32 || res.ucrtOutsideInstall.length > 0) {
+    throw new Error(`ucrtbase.dll loaded from outside install dir: ${JSON.stringify(ucrtMods)}`);
   }
   if (res.kexModules.length) throw new Error(`VxKex modules present: ${JSON.stringify(res.kexModules)}`);
 

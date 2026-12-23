@@ -555,12 +555,14 @@ describe('build recipes, tag ordering, upstream gate and hostprobe formatting', 
     try {
       delete process.env.DSH_WIN7_COMPAT;
       delete process.env.DSH_HOME;
+      delete process.env.NODE_SKIP_PLATFORM_CHECK;
       process.env.DSH_WIN7_RESOURCES = path.join(dir, 'missing-resources');
       process.env.PATH = 'C:\\existing';
       assert.equal(bootstrapWin7ProcessEnv(), undefined);
       assert.equal(bootShared(), undefined);
       assert.equal(process.env.DSH_WIN7_COMPAT, undefined);
       assert.equal(process.env.DSH_HOME, undefined);
+      assert.equal(process.env.NODE_SKIP_PLATFORM_CHECK, undefined);
       assert.equal(process.env.PATH, 'C:\\existing');
 
       const res = path.join(dir, 'resources');
@@ -572,6 +574,7 @@ describe('build recipes, tag ordering, upstream gate and hostprobe formatting', 
       const got = bootShared();
       assert.equal(got, res);
       assert.equal(process.env.DSH_WIN7_COMPAT, '1');
+      assert.equal(process.env.NODE_SKIP_PLATFORM_CHECK, '1');
       assert.equal(process.env.DSH_WIN7_RESOURCES, res);
       assert.equal(process.env.DSH_WIN7_PWSH_EXE, path.join(res, 'runtime', 'pwsh', 'pwsh.exe'));
       assert.ok(process.env.DSH_HOME.endsWith('.dsh-win7'));
@@ -700,5 +703,65 @@ describe('build recipes, tag ordering, upstream gate and hostprobe formatting', 
     const s = await collectImports(dirStatic, table, { kitExports: new Set() });
     assert.ok(s.report.unhandled.some((u) => u.name === 'D3D12SerializeRootSignature'), 'static import from d3d12.dll must still fail');
     assert.ok(s.report.binariesWithFindings.length >= 1);
+  });
+
+  test('patchNodePlatformCheck rewrites exact jne gate idempotently and refuses missing pattern when required', async () => {
+    const { patchNodePlatformCheck } = await import('../tools/win7/nodeskip.mjs');
+    const mk = (withBranch) => {
+      const buf = makeSyntheticPe({});
+      const sig = buf.readUInt32LE(0x3c);
+      const opt = sig + 4 + 20;
+      const sec = opt + buf.readUInt16LE(sig + 4 + 16);
+      buf.writeUInt32LE(0x20000020, sec + 36);
+      const va = buf.readUInt32LE(sec + 12);
+      const raw = buf.readUInt32LE(sec + 20);
+      const codeOff = raw + 0x100;
+      const strOff = raw + 0x500;
+      buf.write('NODE_SKIP_PLATFORM_CHECK\0', strOff, 'latin1');
+      const strRva = va + 0x500;
+      const leaOff = codeOff + 4;
+      buf[leaOff] = 0x48; buf[leaOff + 1] = 0x8d; buf[leaOff + 2] = 0x0d;
+      buf.writeInt32LE(strRva - (va + 0x100 + 11), leaOff + 3);
+      if (withBranch) { buf[codeOff] = 0x85; buf[codeOff + 1] = 0xc0; buf[codeOff + 2] = 0x75; buf[codeOff + 3] = 0x2c; }
+      return { buf, branchOff: codeOff + 2 };
+    };
+
+    const a = mk(true);
+    const r1 = patchNodePlatformCheck(a.buf, { requireSites: 1 });
+    assert.deepEqual(r1, { ok: true, sites: 1, changed: 1 });
+    assert.equal(a.buf[a.branchOff], 0xeb);
+    const r2 = patchNodePlatformCheck(a.buf, { requireSites: 1 });
+    assert.deepEqual(r2, { ok: true, sites: 1, changed: 0 });
+
+    const b = mk(false);
+    const rb = patchNodePlatformCheck(b.buf, { requireSites: 1 });
+    assert.equal(rb.ok, false);
+    assert.equal(rb.changed, 0);
+
+    const c = makeSyntheticPe({});
+    assert.deepEqual(patchNodePlatformCheck(c), { ok: true, sites: 0, changed: 0 });
+  });
+
+  test('lowerSubsystemBuffer lowers OS and subsystem floor to 6.1 without touching ImageVersion or lower floors', async () => {
+    const { lowerSubsystemBuffer, readHeader } = await import('../tools/win7/subsystem.mjs');
+    const buf = makeSyntheticPe({});
+    const opt = buf.readUInt32LE(0x3c) + 4 + 20;
+    buf.writeUInt16LE(10, opt + 40); buf.writeUInt16LE(0, opt + 42);
+    buf.writeUInt16LE(7, opt + 44); buf.writeUInt16LE(3, opt + 46);
+    buf.writeUInt16LE(10, opt + 48); buf.writeUInt16LE(2, opt + 50);
+    const r = lowerSubsystemBuffer(buf);
+    assert.ok(r.changed > 0);
+    const h = readHeader(buf);
+    assert.equal(h.MajorSubsystemVersion, 6);
+    assert.equal(h.MinorSubsystemVersion, 1);
+    assert.equal(h.MajorOperatingSystemVersion, 6);
+    assert.equal(h.MinorOperatingSystemVersion, 0, 'existing lower minor floor is never raised');
+    assert.equal(h.MajorImageVersion, 7);
+    assert.equal(h.MinorImageVersion, 3);
+    assert.equal(lowerSubsystemBuffer(buf).changed, 0, 'idempotent on second run');
+
+    const low = makeSyntheticPe({});
+    lowerSubsystemBuffer(low);
+    assert.equal(readHeader(low).MajorSubsystemVersion, 0, 'does not raise zero/unset floor');
   });
 });

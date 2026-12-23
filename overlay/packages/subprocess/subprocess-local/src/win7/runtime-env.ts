@@ -50,6 +50,7 @@ export function applyWin7BundledEnv(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
     join(root, 'win7-kit'),
     join(root, 'runtime', 'posix', 'usr', 'bin'),
     join(root, 'runtime', 'posix', 'bin'),
+    join(root, 'runtime', 'posix', 'ucrt64', 'bin'),
     join(root, 'runtime', 'posix', 'mingw64', 'bin'),
     join(root, 'runtime', 'posix', 'cmd'),
     join(root, 'runtime', 'primary-runtime', 'dependencies', 'python'),
@@ -77,6 +78,7 @@ export function applyWin7BundledEnv(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
   out.PATH = merged.join(sep)
   out.DSH_WIN7_COMPAT = '1'
   out.DSH_WIN7_RESOURCES = root
+  out.NODE_SKIP_PLATFORM_CHECK = '1'
   return out
 }
 

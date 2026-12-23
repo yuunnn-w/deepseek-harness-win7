@@ -6,8 +6,8 @@
 // Order (each step idempotent):
 //   1. relink: reviewed in-place same-DLL name substitutions (IN_PLACE_SAFE).
 //   2. shimimports: re-attribute Win7-unresolvable static/delay descriptors to win7fixups.dll.
-//   3. dynamic lookups + Chromium UA hint: ProcessPrng, GetHostNameW (in-memory single write per file),
-//      followed by sibling .json build-record sha256 refresh for any rewritten binary.
+//   3. dynamic lookups + Chromium UA hint + Node Win10 platform gate + OS/subsystem floor cap to 6.1
+//      (in-memory single write per file), followed by sibling .json build-record sha256 refresh.
 //   4. cumulative reports (shim forwards/ordinals + api-set forwarder needs) -> kit build.
 //   5. stage win7fixups.dll + forwarder DLLs (overwrite) and redist UCRT/VC DLLs (never overwrite an
 //      already-present redist DLL in a destination directory, e.g. pwsh's own UCRT) into exe dirs.
@@ -24,6 +24,8 @@ import { shimImage, shimPlan } from './shimimports.mjs';
 import { retargetProcessPrng } from './procprng.mjs';
 import { lookupImage } from './lookup.mjs';
 import { patchUserAgentPlatformHint } from './useragent.mjs';
+import { patchNodePlatformCheck } from './nodeskip.mjs';
+import { lowerSubsystemBuffer } from './subsystem.mjs';
 import { run as kitBuild } from '../kit/build.mjs';
 import { run as stageRedist } from '../kit/ucrt.mjs';
 import { isPePath } from './imports.mjs';
@@ -149,6 +151,7 @@ export async function run(argv) {
     let shimChanges = 0;
     let dynChanges = 0;
     let filesModified = 0;
+    let subsysFiles = 0;
     const refusals = [];
     const ordinalSkips = [];
     for (const file of files) {
@@ -202,6 +205,17 @@ export async function run(argv) {
       if (!u.ok) fail(`${file}: useragent patch failed: ${u.reason ?? 'unknown'}`);
       if (u.changed > 0) dynDirty = true;
 
+      const isNodeExe = path.basename(file).toLowerCase() === 'node.exe';
+      const ns = patchNodePlatformCheck(buf, { requireSites: isNodeExe ? 1 : 0 });
+      if (!ns.ok) fail(`${file}: node platform-check patch failed: ${ns.reason ?? 'unknown'}`);
+      if (ns.changed > 0) dynDirty = true;
+
+      const sub = lowerSubsystemBuffer(buf, { major: 6, minor: 1 });
+      if (sub.changed > 0) {
+        dynDirty = true;
+        subsysFiles += 1;
+      }
+
       if (dynDirty) {
         await writeFileReplace(file, buf);
         dynChanges += 1;
@@ -219,7 +233,7 @@ export async function run(argv) {
     }
     const noisyOrdinalSkips = ordinalSkips.filter((x) => (x.names?.length ?? 0) > 0);
     if (noisyOrdinalSkips.length) log(`note: ${noisyOrdinalSkips.length} static descriptor(s) kept due to ordinal imports: ${noisyOrdinalSkips.map((x) => `${x.file}:${x.dll}[${(x.names ?? []).join(',')}]`).slice(0, 10).join('; ')}`);
-    return { scanned: files.length, relinkChanges, shimChanges, dynChanges, filesModified, refusals: refusals.length, ordinalSkips: ordinalSkips.length };
+    return { scanned: files.length, relinkChanges, shimChanges, dynChanges, filesModified, subsysFiles, refusals: refusals.length, ordinalSkips: ordinalSkips.length };
   };
 
   // Patch redist VC DLLs first (their descriptors may reference win7fixups or forwards; kit forwarders staged later).
@@ -236,7 +250,7 @@ export async function run(argv) {
     const shipped = new Set([...files.map((f) => path.basename(f).toLowerCase()), ...extraShippedDlls]);
     log(`applying Win7 PE pass to ${dir} (${files.length} x64 PE file(s))...`);
     const st = await patchFiles(files, dir, shipped);
-    log(`  -> relinked ${st.relinkChanges}, re-attributed ${st.shimChanges}, dynamic-patched files ${st.dynChanges}, modified ${st.filesModified}`);
+    log(`  -> relinked ${st.relinkChanges}, re-attributed ${st.shimChanges}, dynamic-patched files ${st.dynChanges}, subsystem-lowered ${st.subsysFiles}, modified ${st.filesModified}`);
     stats.push({ dir, ...st });
   }
 

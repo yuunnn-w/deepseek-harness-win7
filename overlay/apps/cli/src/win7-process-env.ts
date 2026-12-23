@@ -39,12 +39,14 @@ export function bootstrapWin7ProcessEnv(): string | undefined {
   if (resources === undefined) return undefined
   process.env.DSH_WIN7_COMPAT = '1'
   process.env.DSH_WIN7_RESOURCES = resources
+  process.env.NODE_SKIP_PLATFORM_CHECK = '1'
   if (!process.env.DSH_HOME) process.env.DSH_HOME = join(homedir(), '.dsh-win7')
   if (process.platform === 'win32') {
     const dirs = [
       join(resources, 'win7-kit'),
       join(resources, 'runtime', 'posix', 'usr', 'bin'),
       join(resources, 'runtime', 'posix', 'bin'),
+      join(resources, 'runtime', 'posix', 'ucrt64', 'bin'),
       join(resources, 'runtime', 'posix', 'mingw64', 'bin'),
       join(resources, 'runtime', 'posix', 'cmd'),
       join(resources, 'runtime', 'primary-runtime', 'dependencies', 'python'),

@@ -95,7 +95,9 @@ function parseArgs(argv) {
     if (arg.startsWith('--')) {
       const eq = arg.indexOf('=');
       if (eq > -1) {
-        put(arg.slice(0, eq), arg.slice(eq + 1));
+        const key = arg.slice(0, eq);
+        const raw = arg.slice(eq + 1);
+        put(key, isBooleanFlag(key.slice(2)) && (raw === 'false' || raw === '0') ? false : raw);
       } else if (argv[i + 1] && !argv[i + 1].startsWith('--') && !isBooleanFlag(arg.slice(2))) {
         put(arg, argv[++i]);
       } else {

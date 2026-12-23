@@ -1,0 +1,320 @@
+{
+  "generatedAt": "2026-12-23T01:05:16.955Z",
+  "host": {
+    "user": "azusa",
+    "bareHost": "192.168.0.107",
+    "target": "azusa@192.168.0.107",
+    "port": 22,
+    "dest": "D:\\Code\\deepseek-harness-win7-test",
+    "connectTimeoutSec": 10
+  },
+  "installer": "D:/dsh-win7-out/deepseek-harness-win7-0.3.0-rc.4-win-x64-unsigned.exe",
+  "installerSha256": "4e7534b68667901830b6c8495565a8c72f1ad93cc58f2b0929634989701bddc8",
+  "summary": null,
+  "stepResults": [
+    {
+      "name": "preconditions",
+      "ok": true,
+      "detail": "OS=6.1.7601 SP=1 arch=AMD64 ifeoHits=0 selfKex=0",
+      "exit": 0,
+      "resultJson": {
+        "detail": "OS=6.1.7601 SP=1 arch=AMD64 ifeoHits=0 selfKex=0",
+        "name": "preconditions",
+        "ok": true,
+        "extra": {
+          "osVersion": "6.1.7601",
+          "sp": 1,
+          "filteredIfeoOutsideInstall": [
+            "bash.exe subkey VxKex_168C0C8C38115BD6 FilterFullPath=C:\\Program Files\\Kimi Code\\resources\\windows-bash\\bin\\bash.exe (outside test install dir)",
+            "pwsh.exe subkey VxKex_3C4428120E363638 FilterFullPath=C:\\Program Files\\PowerShell\\PowerShell-7.5.2-win-x64\\pwsh.exe (outside test install dir)"
+          ],
+          "selfKex": [],
+          "ifeoHits": []
+        },
+        "time": "2026-12-23T09:01:47.8616045+08:00"
+      }
+    },
+    {
+      "name": "install",
+      "ok": true,
+      "detail": "missing=0 uninstallKey=HKEY_CURRENT_USER\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\e0f68cf3-0f6d-54ca-ae26-44167b38c760",
+      "exit": 0,
+      "resultJson": {
+        "detail": "missing=0 uninstallKey=HKEY_CURRENT_USER\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\e0f68cf3-0f6d-54ca-ae26-44167b38c760",
+        "name": "install",
+        "ok": true,
+        "extra": {
+          "regSeen": true,
+          "uninstKey": "HKEY_CURRENT_USER\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\e0f68cf3-0f6d-54ca-ae26-44167b38c760",
+          "missing": [],
+          "uninstaller": "D:\\Code\\deepseek-harness-win7-test\\app\\Uninstall DeepSeek Harness Win7.exe"
+        },
+        "time": "2026-12-23T09:02:05.9222274+08:00"
+      }
+    },
+    {
+      "name": "kit-smoke",
+      "ok": true,
+      "detail": "delegation=True emulation=True",
+      "exit": 0,
+      "resultJson": {
+        "detail": "delegation=True emulation=True",
+        "name": "kit-smoke",
+        "ok": true,
+        "extra": {
+          "run1": {
+            "pid": 2396,
+            "exitCode": 0,
+            "timedOut": false,
+            "stderr": "",
+            "stdout": "PASS kit-smoke: win7fixups semantics correct (address-wait timeout+wakeup, clocks monotonic, ProcessPrng, stack limits, HSTRING/RoInitialize, GetHostNameW, GetProcessMitigationPolicy, DuplicateHandle read-only guard, UpdateProcThreadAttribute, ProcessHandleTable class 58, PathCchSkipRoot/CombineEx, CopyFile2 flags+cancel, Pss process info, AddDllDirectory + LoadLibraryExW 0x1000 user-dir load, XState context init/locate/mask)\r\n"
+          },
+          "run2": {
+            "pid": 4664,
+            "exitCode": 0,
+            "timedOut": false,
+            "stderr": "",
+            "stdout": "PASS kit-smoke: win7fixups semantics correct (address-wait timeout+wakeup, clocks monotonic, ProcessPrng, stack limits, HSTRING/RoInitialize, GetHostNameW, GetProcessMitigationPolicy, DuplicateHandle read-only guard, UpdateProcThreadAttribute, ProcessHandleTable class 58, PathCchSkipRoot/CombineEx, CopyFile2 flags+cancel, Pss process info, AddDllDirectory + LoadLibraryExW 0x1000 user-dir load, XState context init/locate/mask)\r\n"
+          }
+        },
+        "time": "2026-12-23T09:02:07.2570793+08:00"
+      }
+    },
+    {
+      "name": "node",
+      "ok": false,
+      "detail": "EXCEPTION: Exception calling \"Start\" with \"5\" argument(s): \"The specified executable is not a valid Win32 application.\"",
+      "exit": 1,
+      "resultJson": {
+        "detail": "EXCEPTION: Exception calling \"Start\" with \"5\" argument(s): \"The specified executable is not a valid Win32 application.\"",
+        "name": "node",
+        "ok": false,
+        "extra": {
+          "position": "\nAt D:\\Code\\deepseek-harness-win7-test\\probe.ps1:25 char:35\n+     $cpid = [DshHpNs.DshHp]::Start <<<< ($exe, $argLine, $workDir, $env, $true)",
+          "line": "    $cpid = [DshHpNs.DshHp]::Start($exe, $argLine, $workDir, $env, $true)",
+          "stack": "System.Management.Automation.MethodInvocationException: Exception calling \"Start\" with \"5\" argument(s): \"The specified executable is not a valid Win32 application.\" ---> System.ComponentModel.Win32Exception: The specified executable is not a valid Win32 application.\r\n   at System.Diagnostics.Process.StartWithCreateProcess(ProcessStartInfo startInfo)\r\n   at DshHpNs.DshHp.Start(String exe, String args, String workDir, String[] envPairs, Boolean redirect)\r\n   at Start(Object , Object[] )\r\n   at System.Management.Automation.DotNetAdapter.AuxiliaryMethodInvoke(Object target, Object[] arguments, MethodInformation methodInformation, Object[] originalArguments)\r\n   --- End of inner exception stack trace ---\r\n   at System.Management.Automation.DotNetAdapter.AuxiliaryMethodInvoke(Object target, Object[] arguments, MethodInformation methodInformation, Object[] originalArguments)\r\n   at System.Management.Automation.ParserOps.CallMethod(Token token, Object target, String methodName, Object[] paramArray, Boolean callStatic, Object valueToSet)\r\n   at System.Management.Automation.MethodCallNode.InvokeMethod(Object target, Object[] arguments, Object value)\r\n   at System.Management.Automation.MethodCallNode.Execute(Array input, Pipe outputPipe, ExecutionContext context)\r\n   at System.Management.Automation.AssignmentStatementNode.Execute(Array input, Pipe outputPipe, ExecutionContext context)\r\n   at System.Management.Automation.StatementListNode.ExecuteStatement(ParseTreeNode statement, Array input, Pipe outputPipe, ArrayList& resultList, ExecutionContext context)"
+        },
+        "time": "2026-12-23T09:02:08.3925316+08:00"
+      }
+    },
+    {
+      "name": "python",
+      "ok": false,
+      "detail": "exit=1 ucrtFromInstall=False kitLoaded=False",
+      "exit": 1,
+      "resultJson": {
+        "detail": "exit=1 ucrtFromInstall=False kitLoaded=False",
+        "name": "python",
+        "ok": false,
+        "extra": {
+          "stderr": "Could not find platform independent libraries <prefix>\r\nPython path configuration:\r\n  PYTHONHOME = (not set)\r\n  PYTHONPATH = (not set)\r\n  program name = 'D:\\Code\\deepseek-harness-win7-test\\app\\resources\\runtime\\primary-runtime\\dependencies\\python\\python.exe'\r\n  isolated = 1\r\n  environment = 0\r\n  user site = 0\r\n  safe_path = 1\r\n  import site = 1\r\n  is in build tree = 0\r\n  stdlib dir = 'Lib'\r\n  sys._base_executable = 'D:\\\\Code\\\\deepseek-harness-win7-test\\\\app\\\\resources\\\\runtime\\\\primary-runtime\\\\dependencies\\\\python\\\\python.exe'\r\n  sys.base_prefix = 'D:\\\\Code\\\\deepseek-harness-win7-test'\r\n  sys.base_exec_prefix = 'D:\\\\Code\\\\deepseek-harness-win7-test'\r\n  sys.platlibdir = 'DLLs'\r\n  sys.executable = 'D:\\\\Code\\\\deepseek-harness-win7-test\\\\app\\\\resources\\\\runtime\\\\primary-runtime\\\\dependencies\\\\python\\\\python.exe'\r\n  sys.prefix = 'D:\\\\Code\\\\deepseek-harness-win7-test'\r\n  sys.exec_prefix = 'D:\\\\Code\\\\deepseek-harness-win7-test'\r\n  sys.path = [\r\n    'python312.zip',\r\n    'D:\\\\Code\\\\deepseek-harness-win7-test',\r\n    'Lib',\r\n    'D:\\\\Code\\\\deepseek-harness-win7-test\\\\app\\\\resources\\\\runtime\\\\primary-runtime\\\\dependencies\\\\python',\r\n  ]\r\nFatal Python error: init_fs_encoding: failed to get the Python codec of the filesystem encoding\r\nPython runtime state: core initialized\r\nModuleNotFoundError: No module named 'encodings'\r\n\r\nCurrent thread 0x00000820 (most recent call first):\r\n  <no Python frame>\r\n",
+          "py": null,
+          "ucrt": {
+            "bad": [],
+            "all": [],
+            "count": 0
+          },
+          "kitModules": [],
+          "stdout": ""
+        },
+        "time": "2026-12-23T09:02:09.6445967+08:00"
+      }
+    },
+    {
+      "name": "pwsh",
+      "ok": true,
+      "detail": "exit=0 pwshOk=True",
+      "exit": 0,
+      "resultJson": {
+        "detail": "exit=0 pwshOk=True",
+        "name": "pwsh",
+        "ok": true,
+        "extra": {
+          "run": {
+            "pid": 4444,
+            "exitCode": 0,
+            "timedOut": false,
+            "stderr": "",
+            "stdout": "PWSH_PROBE_OK 7.2.24\r\n"
+          },
+          "pwsh": {
+            "ucrt": [
+              "D:\\Code\\deepseek-harness-win7-test\\app\\resources\\runtime\\pwsh\\ucrtbase.DLL"
+            ],
+            "pid": 4444,
+            "version": "7.2.24",
+            "ok": true,
+            "kexModules": [],
+            "json": "{\"a\":1,\"text\":\"utf8-ok\"}"
+          }
+        },
+        "time": "2026-12-23T09:02:11.1696760+08:00"
+      }
+    },
+    {
+      "name": "posix",
+      "ok": false,
+      "detail": "bash=False ver=5.3.20(1)-release git=True",
+      "exit": 1,
+      "resultJson": {
+        "detail": "bash=False ver=5.3.20(1)-release git=True",
+        "name": "posix",
+        "ok": false,
+        "extra": {
+          "bashRun": {
+            "pid": 3288,
+            "exitCode": 127,
+            "timedOut": false,
+            "stderr": "D:/Code/deepseek-harness-win7-test/posix_probe.sh: line 8: git: command not found\r\n",
+            "stdout": ""
+          },
+          "awk": "42",
+          "gitCommit": {
+            "pid": 2444,
+            "exitCode": 0,
+            "timedOut": false,
+            "stderr": "",
+            "stdout": "[master (root-commit) 7e23eec] init\r\n 1 file changed, 1 insertion(+)\r\n create mode 100644 a.txt\r\n"
+          },
+          "gitInit": {
+            "pid": 3196,
+            "exitCode": 0,
+            "timedOut": false,
+            "stderr": "hint: Using 'master' as the name for the initial branch. This default branch name\r\nhint: will change to \"main\" in Git 3.0. To configure the initial branch name\r\nhint: to use in all of your new repositories, which will suppress this warning,\r\nhint: call:\r\nhint:\r\nhint: \tgit config --global init.defaultBranch <name>\r\nhint:\r\nhint: Names commonly chosen instead of 'master' are 'main', 'trunk' and\r\nhint: 'development'. The just-created branch can be renamed via this command:\r\nhint:\r\nhint: \tgit branch -m <name>\r\nhint:\r\nhint: Disable this message with \"git config set advice.defaultBranchName false\"\r\n",
+            "stdout": "Initialized empty Git repository in D:/Code/deepseek-harness-win7-test/git-repo/.git/\r\n"
+          },
+          "sed": "ALPHA",
+          "gitLog": "7e23eec init\r\n",
+          "pipe": "alpha beta"
+        },
+        "time": "2026-12-23T09:02:12.5167460+08:00"
+      }
+    },
+    {
+      "name": "office",
+      "ok": false,
+      "detail": "sample.docx fixture missing (run python step first)",
+      "exit": 1,
+      "resultJson": {
+        "detail": "sample.docx fixture missing (run python step first)",
+        "name": "office",
+        "ok": false,
+        "extra": {
+          "cli": "D:\\Code\\deepseek-harness-win7-test\\app\\resources\\app.asar.unpacked\\dsh\\node_modules\\@deepseek-ai\\libreoffice-kit\\lib\\cli.js",
+          "cap": {
+            "pid": 884,
+            "exitCode": 216,
+            "timedOut": false,
+            "stderr": "Node.js is only supported on Windows 10, Windows Server 2016, or higher.\r\nSetting the NODE_SKIP_PLATFORM_CHECK environment variable to 1 skips this\r\ncheck, but Node.js might not execute correctly. Any issues encountered on\r\nunsupported platforms will not be fixed.\r\n",
+            "stdout": ""
+          }
+        },
+        "time": "2026-12-23T09:02:13.5988023+08:00"
+      }
+    },
+    {
+      "name": "terminal",
+      "ok": false,
+      "detail": "EXCEPTION: Exception calling \"Start\" with \"5\" argument(s): \"The specified executable is not a valid Win32 application.\"",
+      "exit": 1,
+      "resultJson": {
+        "detail": "EXCEPTION: Exception calling \"Start\" with \"5\" argument(s): \"The specified executable is not a valid Win32 application.\"",
+        "name": "terminal",
+        "ok": false,
+        "extra": {
+          "position": "\nAt D:\\Code\\deepseek-harness-win7-test\\probe.ps1:25 char:35\n+     $cpid = [DshHpNs.DshHp]::Start <<<< ($exe, $argLine, $workDir, $env, $true)",
+          "line": "    $cpid = [DshHpNs.DshHp]::Start($exe, $argLine, $workDir, $env, $true)",
+          "stack": "System.Management.Automation.MethodInvocationException: Exception calling \"Start\" with \"5\" argument(s): \"The specified executable is not a valid Win32 application.\" ---> System.ComponentModel.Win32Exception: The specified executable is not a valid Win32 application.\r\n   at System.Diagnostics.Process.StartWithCreateProcess(ProcessStartInfo startInfo)\r\n   at DshHpNs.DshHp.Start(String exe, String args, String workDir, String[] envPairs, Boolean redirect)\r\n   at Start(Object , Object[] )\r\n   at System.Management.Automation.DotNetAdapter.AuxiliaryMethodInvoke(Object target, Object[] arguments, MethodInformation methodInformation, Object[] originalArguments)\r\n   --- End of inner exception stack trace ---\r\n   at System.Management.Automation.DotNetAdapter.AuxiliaryMethodInvoke(Object target, Object[] arguments, MethodInformation methodInformation, Object[] originalArguments)\r\n   at System.Management.Automation.DotNetAdapter.MethodInvokeDotNet(String methodName, Object target, MethodInformation[] methodInformation, Object[] arguments)\r\n   at System.Management.Automation.Adapter.BaseMethodInvoke(PSMethod method, Object[] arguments)\r\n   at System.Management.Automation.ParserOps.CallMethod(Token token, Object target, String methodName, Object[] paramArray, Boolean callStatic, Object valueToSet)\r\n   at System.Management.Automation.MethodCallNode.InvokeMethod(Object target, Object[] arguments, Object value)\r\n   at System.Management.Automation.MethodCallNode.Execute(Array input, Pipe outputPipe, ExecutionContext context)\r\n   at System.Management.Automation.AssignmentStatementNode.Execute(Array input, Pipe outputPipe, ExecutionContext context)\r\n   at System.Management.Automation.StatementListNode.ExecuteStatement(ParseTreeNode statement, Array input, Pipe outputPipe, ArrayList& resultList, ExecutionContext context)"
+        },
+        "time": "2026-12-23T09:02:14.7216584+08:00"
+      }
+    },
+    {
+      "name": "cli",
+      "ok": false,
+      "detail": "versionExit=1 webHelpExit=1 flagsFound=False",
+      "exit": 1,
+      "resultJson": {
+        "detail": "versionExit=1 webHelpExit=1 flagsFound=False",
+        "name": "cli",
+        "ok": false,
+        "extra": {
+          "versionOut": "",
+          "versionErr": "",
+          "dshCmd": "D:\\Code\\deepseek-harness-win7-test\\app\\dsh.cmd",
+          "webHelpErr": "",
+          "webHelpOut": ""
+        },
+        "time": "2026-12-23T09:05:15.8660367+08:00"
+      }
+    }
+  ],
+  "sections": [
+    {
+      "name": "push",
+      "ok": true,
+      "elapsedMs": 0,
+      "text": "Uploaded kit, scripts and installer to D:\\Code\\deepseek-harness-win7-test"
+    },
+    {
+      "name": "preconditions",
+      "ok": true,
+      "elapsedMs": 777,
+      "text": "verdict: PASS — OS=6.1.7601 SP=1 arch=AMD64 ifeoHits=0 selfKex=0\nssh exit=0 signal=none spawnError=none\nremote JSON: {\n  \"osVersion\": \"6.1.7601\",\n  \"sp\": 1,\n  \"filteredIfeoOutsideInstall\": [\n    \"bash.exe subkey VxKex_168C0C8C38115BD6 FilterFullPath=C:\\\\Program Files\\\\Kimi Code\\\\resources\\\\windows-bash\\\\bin\\\\bash.exe (outside test install dir)\",\n    \"pwsh.exe subkey VxKex_3C4428120E363638 FilterFullPath=C:\\\\Program Files\\\\PowerShell\\\\PowerShell-7.5.2-win-x64\\\\pwsh.exe (outside test install dir)\"\n  ],\n  \"selfKex\": [],\n  \"ifeoHits\": []\n}\n--- stdout ---\n﻿DSH_STEP_RESULT preconditions PASS OS=6.1.7601 SP=1 arch=AMD64 ifeoHits=0 selfKex=0\r\n\n--- stderr ---\n** WARNING: connection is not using a post-quantum key exchange algorithm.\r\n** This session may be vulnerable to \"store now, decrypt later\" attacks.\r\n** The server may need to be upgraded. See https://openssh.com/pq.html\r\n"
+    },
+    {
+      "name": "install",
+      "ok": true,
+      "elapsedMs": 17639,
+      "text": "verdict: PASS — missing=0 uninstallKey=HKEY_CURRENT_USER\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\e0f68cf3-0f6d-54ca-ae26-44167b38c760\nssh exit=0 signal=none spawnError=none\nremote JSON: {\n  \"regSeen\": true,\n  \"uninstKey\": \"HKEY_CURRENT_USER\\\\Software\\\\Microsoft\\\\Windows\\\\CurrentVersion\\\\Uninstall\\\\e0f68cf3-0f6d-54ca-ae26-44167b38c760\",\n  \"missing\": [],\n  \"uninstaller\": \"D:\\\\Code\\\\deepseek-harness-win7-test\\\\app\\\\Uninstall DeepSeek Harness Win7.exe\"\n}\n--- stdout ---\n﻿DSH_STEP_RESULT install PASS missing=0 uninstallKey=HKEY_CURRENT_USER\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\e0f68cf3-0f6d-54ca-ae26-44167b38c760\r\n\n--- stderr ---\n** WARNING: connection is not using a post-quantum key exchange algorithm.\r\n** This session may be vulnerable to \"store now, decrypt later\" attacks.\r\n** The server may need to be upgraded. See https://openssh.com/pq.html\r\n"
+    },
+    {
+      "name": "kit-smoke",
+      "ok": true,
+      "elapsedMs": 916,
+      "text": "verdict: PASS — delegation=True emulation=True\nssh exit=0 signal=none spawnError=none\nremote JSON: {\n  \"run1\": {\n    \"pid\": 2396,\n    \"exitCode\": 0,\n    \"timedOut\": false,\n    \"stderr\": \"\",\n    \"stdout\": \"PASS kit-smoke: win7fixups semantics correct (address-wait timeout+wakeup, clocks monotonic, ProcessPrng, stack limits, HSTRING/RoInitialize, GetHostNameW, GetProcessMitigationPolicy, DuplicateHandle read-only guard, UpdateProcThreadAttribute, ProcessHandleTable class 58, PathCchSkipRoot/CombineEx, CopyFile2 flags+cancel, Pss process info, AddDllDirectory + LoadLibraryExW 0x1000 user-dir load, XState context init/locate/mask)\\r\\n\"\n  },\n  \"run2\": {\n    \"pid\": 4664,\n    \"exitCode\": 0,\n    \"timedOut\": false,\n    \"stderr\": \"\",\n    \"stdout\": \"PASS kit-smoke: win7fixups semantics correct (address-wait timeout+wakeup, clocks monotonic, ProcessPrng, stack limits, HSTRING/RoInitialize, GetHostNameW, GetProcessMitigationPolicy, DuplicateHandle read-only guard, UpdateProcThreadAttribute, ProcessHandleTable class 58, PathCchSkipRoot/CombineEx, CopyFile2 flags+cancel, Pss process info, AddDllDirectory + LoadLibraryExW 0x1000 user-dir load, XState context init/locate/mask)\\r\\n\"\n  }\n}\n--- stdout ---\n﻿DSH_STEP_RESULT kit-smoke PASS delegation=True emulation=True\r\n\n--- stderr ---\n** WARNING: connection is not using a post-quantum key exchange algorithm.\r\n** This session may be vulnerable to \"store now, decrypt later\" attacks.\r\n** The server may need to be upgraded. See https://openssh.com/pq.html\r\n"
+    },
+    {
+      "name": "node",
+      "ok": false,
+      "elapsedMs": 702,
+      "text": "verdict: FAIL — EXCEPTION: Exception calling \"Start\" with \"5\" argument(s): \"The specified executable is not a valid Win32 application.\"\nssh exit=1 signal=none spawnError=none\nremote JSON: {\n  \"position\": \"\\nAt D:\\\\Code\\\\deepseek-harness-win7-test\\\\probe.ps1:25 char:35\\n+     $cpid = [DshHpNs.DshHp]::Start <<<< ($exe, $argLine, $workDir, $env, $true)\",\n  \"line\": \"    $cpid = [DshHpNs.DshHp]::Start($exe, $argLine, $workDir, $env, $true)\",\n  \"stack\": \"System.Management.Automation.MethodInvocationException: Exception calling \\\"Start\\\" with \\\"5\\\" argument(s): \\\"The specified executable is not a valid Win32 application.\\\" ---> System.ComponentModel.Win32Exception: The specified executable is not a valid Win32 application.\\r\\n   at System.Diagnostics.Process.StartWithCreateProcess(ProcessStartInfo startInfo)\\r\\n   at DshHpNs.DshHp.Start(String exe, String args, String workDir, String[] envPairs, Boolean redirect)\\r\\n   at Start(Object , Object[] )\\r\\n   at System.Management.Automation.DotNetAdapter.AuxiliaryMethodInvoke(Object target, Object[] arguments, MethodInformation methodInformation, Object[] originalArguments)\\r\\n   --- End of inner exception stack trace ---\\r\\n   at System.Management.Automation.DotNetAdapter.AuxiliaryMethodInvoke(Object target, Object[] arguments, MethodInformation methodInformation, Object[] originalArguments)\\r\\n   at System.Management.Automation.ParserOps.CallMethod(Token token, Object target, String methodName, Object[] paramArray, Boolean callStatic, Object valueToSet)\\r\\n   at System.Management.Automation.MethodCallNode.InvokeMethod(Object target, Object[] arguments, Object value)\\r\\n   at System.Management.Automation.MethodCallNode.Execute(Array input, Pipe outputPipe, ExecutionContext context)\\r\\n   at System.Management.Automation.AssignmentStatementNode.Execute(Array input, Pipe outputPipe, ExecutionContext context)\\r\\n   at System.Management.Automation.StatementListNode.ExecuteStatement(ParseTreeNode statement, Array input, Pipe outputPipe, ArrayList& resultList, ExecutionContext context)\"\n}\n--- stdout ---\n﻿DSH_STEP_RESULT node FAIL EXCEPTION: Exception calling \"Start\" with \"5\" argument(s): \"The specified executable is not a valid Win32 application.\"\r\n\n--- stderr ---\n** WARNING: connection is not using a post-quantum key exchange algorithm.\r\n** This session may be vulnerable to \"store now, decrypt later\" attacks.\r\n** The server may need to be upgraded. See https://openssh.com/pq.html\r\n"
+    },
+    {
+      "name": "python",
+      "ok": false,
+      "elapsedMs": 848,
+      "text": "verdict: FAIL — exit=1 ucrtFromInstall=False kitLoaded=False\nssh exit=1 signal=none spawnError=none\nremote JSON: {\n  \"stderr\": \"Could not find platform independent libraries <prefix>\\r\\nPython path configuration:\\r\\n  PYTHONHOME = (not set)\\r\\n  PYTHONPATH = (not set)\\r\\n  program name = 'D:\\\\Code\\\\deepseek-harness-win7-test\\\\app\\\\resources\\\\runtime\\\\primary-runtime\\\\dependencies\\\\python\\\\python.exe'\\r\\n  isolated = 1\\r\\n  environment = 0\\r\\n  user site = 0\\r\\n  safe_path = 1\\r\\n  import site = 1\\r\\n  is in build tree = 0\\r\\n  stdlib dir = 'Lib'\\r\\n  sys._base_executable = 'D:\\\\\\\\Code\\\\\\\\deepseek-harness-win7-test\\\\\\\\app\\\\\\\\resources\\\\\\\\runtime\\\\\\\\primary-runtime\\\\\\\\dependencies\\\\\\\\python\\\\\\\\python.exe'\\r\\n  sys.base_prefix = 'D:\\\\\\\\Code\\\\\\\\deepseek-harness-win7-test'\\r\\n  sys.base_exec_prefix = 'D:\\\\\\\\Code\\\\\\\\deepseek-harness-win7-test'\\r\\n  sys.platlibdir = 'DLLs'\\r\\n  sys.executable = 'D:\\\\\\\\Code\\\\\\\\deepseek-harness-win7-test\\\\\\\\app\\\\\\\\resources\\\\\\\\runtime\\\\\\\\primary-runtime\\\\\\\\dependencies\\\\\\\\python\\\\\\\\python.exe'\\r\\n  sys.prefix = 'D:\\\\\\\\Code\\\\\\\\deepseek-harness-win7-test'\\r\\n  sys.exec_prefix = 'D:\\\\\\\\Code\\\\\\\\deepseek-harness-win7-test'\\r\\n  sys.path = [\\r\\n    'python312.zip',\\r\\n    'D:\\\\\\\\Code\\\\\\\\deepseek-harness-win7-test',\\r\\n    'Lib',\\r\\n    'D:\\\\\\\\Code\\\\\\\\deepseek-harness-win7-test\\\\\\\\app\\\\\\\\resources\\\\\\\\runtime\\\\\\\\primary-runtime\\\\\\\\dependencies\\\\\\\\python',\\r\\n  ]\\r\\nFatal Python error: init_fs_encoding: failed to get the Python codec of the filesystem encoding\\r\\nPython runtime state: core initialized\\r\\nModuleNotFoundError: No module named 'encodings'\\r\\n\\r\\nCurrent thread 0x00000820 (most recent call first):\\r\\n  <no Python frame>\\r\\n\",\n  \"py\": null,\n  \"ucrt\": {\n    \"bad\": [],\n    \"all\": [],\n    \"count\": 0\n  },\n  \"kitModules\": [],\n  \"stdout\": \"\"\n}\n--- stdout ---\n﻿DSH_STEP_RESULT python FAIL exit=1 ucrtFromInstall=False kitLoaded=False\r\n\n--- stderr ---\n** WARNING: connection is not using a post-quantum key exchange algorithm.\r\n** This session may be vulnerable to \"store now, decrypt later\" attacks.\r\n** The server may need to be upgraded. See https://openssh.com/pq.html\r\n"
+    },
+    {
+      "name": "pwsh",
+      "ok": true,
+      "elapsedMs": 1119,
+      "text": "verdict: PASS — exit=0 pwshOk=True\nssh exit=0 signal=none spawnError=none\nremote JSON: {\n  \"run\": {\n    \"pid\": 4444,\n    \"exitCode\": 0,\n    \"timedOut\": false,\n    \"stderr\": \"\",\n    \"stdout\": \"PWSH_PROBE_OK 7.2.24\\r\\n\"\n  },\n  \"pwsh\": {\n    \"ucrt\": [\n      \"D:\\\\Code\\\\deepseek-harness-win7-test\\\\app\\\\resources\\\\runtime\\\\pwsh\\\\ucrtbase.DLL\"\n    ],\n    \"pid\": 4444,\n    \"version\": \"7.2.24\",\n    \"ok\": true,\n    \"kexModules\": [],\n    \"json\": \"{\\\"a\\\":1,\\\"text\\\":\\\"utf8-ok\\\"}\"\n  }\n}\n--- stdout ---\n﻿DSH_STEP_RESULT pwsh PASS exit=0 pwshOk=True\r\n\n--- stderr ---\n** WARNING: connection is not using a post-quantum key exchange algorithm.\r\n** This session may be vulnerable to \"store now, decrypt later\" attacks.\r\n** The server may need to be upgraded. See https://openssh.com/pq.html\r\n"
+    },
+    {
+      "name": "posix",
+      "ok": false,
+      "elapsedMs": 930,
+      "text": "verdict: FAIL — bash=False ver=5.3.20(1)-release git=True\nssh exit=1 signal=none spawnError=none\nremote JSON: {\n  \"bashRun\": {\n    \"pid\": 3288,\n    \"exitCode\": 127,\n    \"timedOut\": false,\n    \"stderr\": \"D:/Code/deepseek-harness-win7-test/posix_probe.sh: line 8: git: command not found\\r\\n\",\n    \"stdout\": \"\"\n  },\n  \"awk\": \"42\",\n  \"gitCommit\": {\n    \"pid\": 2444,\n    \"exitCode\": 0,\n    \"timedOut\": false,\n    \"stderr\": \"\",\n    \"stdout\": \"[master (root-commit) 7e23eec] init\\r\\n 1 file changed, 1 insertion(+)\\r\\n create mode 100644 a.txt\\r\\n\"\n  },\n  \"gitInit\": {\n    \"pid\": 3196,\n    \"exitCode\": 0,\n    \"timedOut\": false,\n    \"stderr\": \"hint: Using 'master' as the name for the initial branch. This default branch name\\r\\nhint: will change to \\\"main\\\" in Git 3.0. To configure the initial branch name\\r\\nhint: to use in all of your new repositories, which will suppress this warning,\\r\\nhint: call:\\r\\nhint:\\r\\nhint: \\tgit config --global init.defaultBranch <name>\\r\\nhint:\\r\\nhint: Names commonly chosen instead of 'master' are 'main', 'trunk' and\\r\\nhint: 'development'. The just-created branch can be renamed via this command:\\r\\nhint:\\r\\nhint: \\tgit branch -m <name>\\r\\nhint:\\r\\nhint: Disable this message with \\\"git config set advice.defaultBranchName false\\\"\\r\\n\",\n    \"stdout\": \"Initialized empty Git repository in D:/Code/deepseek-harness-win7-test/git-repo/.git/\\r\\n\"\n  },\n  \"sed\": \"ALPHA\",\n  \"gitLog\": \"7e23eec init\\r\\n\",\n  \"pipe\": \"alpha beta\"\n}\n--- stdout ---\n﻿DSH_STEP_RESULT posix FAIL bash=False ver=5.3.20(1)-release git=True\r\n\n--- stderr ---\n** WARNING: connection is not using a post-quantum key exchange algorithm.\r\n** This session may be vulnerable to \"store now, decrypt later\" attacks.\r\n** The server may need to be upgraded. See https://openssh.com/pq.html\r\n"
+    },
+    {
+      "name": "office",
+      "ok": false,
+      "elapsedMs": 665,
+      "text": "verdict: FAIL — sample.docx fixture missing (run python step first)\nssh exit=1 signal=none spawnError=none\nremote JSON: {\n  \"cli\": \"D:\\\\Code\\\\deepseek-harness-win7-test\\\\app\\\\resources\\\\app.asar.unpacked\\\\dsh\\\\node_modules\\\\@deepseek-ai\\\\libreoffice-kit\\\\lib\\\\cli.js\",\n  \"cap\": {\n    \"pid\": 884,\n    \"exitCode\": 216,\n    \"timedOut\": false,\n    \"stderr\": \"Node.js is only supported on Windows 10, Windows Server 2016, or higher.\\r\\nSetting the NODE_SKIP_PLATFORM_CHECK environment variable to 1 skips this\\r\\ncheck, but Node.js might not execute correctly. Any issues encountered on\\r\\nunsupported platforms will not be fixed.\\r\\n\",\n    \"stdout\": \"\"\n  }\n}\n--- stdout ---\n﻿DSH_STEP_RESULT office FAIL sample.docx fixture missing (run python step first)\r\n\n--- stderr ---\n** WARNING: connection is not using a post-quantum key exchange algorithm.\r\n** This session may be vulnerable to \"store now, decrypt later\" attacks.\r\n** The server may need to be upgraded. See https://openssh.com/pq.html\r\n"
+    },
+    {
+      "name": "terminal",
+      "ok": false,
+      "elapsedMs": 699,
+      "text": "verdict: FAIL — EXCEPTION: Exception calling \"Start\" with \"5\" argument(s): \"The specified executable is not a valid Win32 application.\"\nssh exit=1 signal=none spawnError=none\nremote JSON: {\n  \"position\": \"\\nAt D:\\\\Code\\\\deepseek-harness-win7-test\\\\probe.ps1:25 char:35\\n+     $cpid = [DshHpNs.DshHp]::Start <<<< ($exe, $argLine, $workDir, $env, $true)\",\n  \"line\": \"    $cpid = [DshHpNs.DshHp]::Start($exe, $argLine, $workDir, $env, $true)\",\n  \"stack\": \"System.Management.Automation.MethodInvocationException: Exception calling \\\"Start\\\" with \\\"5\\\" argument(s): \\\"The specified executable is not a valid Win32 application.\\\" ---> System.ComponentModel.Win32Exception: The specified executable is not a valid Win32 application.\\r\\n   at System.Diagnostics.Process.StartWithCreateProcess(ProcessStartInfo startInfo)\\r\\n   at DshHpNs.DshHp.Start(String exe, String args, String workDir, String[] envPairs, Boolean redirect)\\r\\n   at Start(Object , Object[] )\\r\\n   at System.Management.Automation.DotNetAdapter.AuxiliaryMethodInvoke(Object target, Object[] arguments, MethodInformation methodInformation, Object[] originalArguments)\\r\\n   --- End of inner exception stack trace ---\\r\\n   at System.Management.Automation.DotNetAdapter.AuxiliaryMethodInvoke(Object target, Object[] arguments, MethodInformation methodInformation, Object[] originalArguments)\\r\\n   at System.Management.Automation.DotNetAdapter.MethodInvokeDotNet(String methodName, Object target, MethodInformation[] methodInformation, Object[] arguments)\\r\\n   at System.Management.Automation.Adapter.BaseMethodInvoke(PSMethod method, Object[] arguments)\\r\\n   at System.Management.Automation.ParserOps.CallMethod(Token token, Object target, String methodName, Object[] paramArray, Boolean callStatic, Object valueToSet)\\r\\n   at System.Management.Automation.MethodCallNode.InvokeMethod(Object target, Object[] arguments, Object value)\\r\\n   at System.Management.Automation.MethodCallNode.Execute(Array input, Pipe outputPipe, ExecutionContext context)\\r\\n   at System.Management.Automation.AssignmentStatementNode.Execute(Array input, Pipe outputPipe, ExecutionContext context)\\r\\n   at System.Management.Automation.StatementListNode.ExecuteStatement(ParseTreeNode statement, Array input, Pipe outputPipe, ArrayList& resultList, ExecutionContext context)\"\n}\n--- stdout ---\n﻿DSH_STEP_RESULT terminal FAIL EXCEPTION: Exception calling \"Start\" with \"5\" argument(s): \"The specified executable is not a valid Win32 application.\"\r\n\n--- stderr ---\n** WARNING: connection is not using a post-quantum key exchange algorithm.\r\n** This session may be vulnerable to \"store now, decrypt later\" attacks.\r\n** The server may need to be upgraded. See https://openssh.com/pq.html\r\n"
+    },
+    {
+      "name": "cli",
+      "ok": false,
+      "elapsedMs": 180997,
+      "text": "verdict: FAIL — versionExit=1 webHelpExit=1 flagsFound=False\nssh exit=1 signal=none spawnError=none\nremote JSON: {\n  \"versionOut\": \"\",\n  \"versionErr\": \"\",\n  \"dshCmd\": \"D:\\\\Code\\\\deepseek-harness-win7-test\\\\app\\\\dsh.cmd\",\n  \"webHelpErr\": \"\",\n  \"webHelpOut\": \"\"\n}\n--- stdout ---\n﻿DSH_STEP_RESULT cli FAIL versionExit=1 webHelpExit=1 flagsFound=False\r\n\n--- stderr ---\n** WARNING: connection is not using a post-quantum key exchange algorithm.\r\n** This session may be vulnerable to \"store now, decrypt later\" attacks.\r\n** The server may need to be upgraded. See https://openssh.com/pq.html\r\n"
+    }
+  ]
+}

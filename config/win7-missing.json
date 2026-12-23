@@ -1077,10 +1077,10 @@
       "name": "SetThreadDpiAwarenessContext",
       "host": "user32.dll",
       "since": "10.0",
-      "strategy": "fail-open",
+      "strategy": "emulate",
       "kit": "win7fixups",
       "confidence": "verified",
-      "notes": "Win7 lacks per-thread DPI awareness contexts; returns NULL (documented failure return) so callers keep system DPI mode."
+      "notes": "KIM_REAL delegates to user32 on Win10+. Win7 has no per-thread DPI awareness contexts; NULL return (fail-open) was proven wrong on real Win7: dsoffice.exe RVA 0xc4e778 passes DPI_AWARENESS_CONTEXT_UNAWARE (-1) and jumps to 'Failed to configure Windows raster DPI' when rax==NULL. Kit now tracks a per-thread context token in TLS (initial previous context = SYSTEM_AWARE (-2) when IsProcessDPIAware() else UNAWARE (-1)), returns the previous non-NULL token on success so save/restore pairs balance, and returns NULL only for invalid NULL context argument. Semantic limit disclosed: token emulation only — Win7 GDI actual rendering DPI remains process/system DPI."
     },
     {
       "name": "SetThreadInformation",

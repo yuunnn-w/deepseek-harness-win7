@@ -1,4 +1,4 @@
-From 2c2dec19330b600f4b169879a04fe8aa35d2e32b Mon Sep 17 00:00:00 2001
+From ef24a6b39deb4abf232d84e962639fed7c5b2769 Mon Sep 17 00:00:00 2001
 From: deepseek-harness-win7 patchset <patchset@deepseek-harness-win7.invalid>
 Date: Wed, 23 Dec 2026 01:54:39 +0800
 Subject: [PATCH 09/10] 20-build/0002: run Win7 PE passes before runtime
@@ -12,11 +12,11 @@ Topic: 20-build
 Verified: 2026-12-23 9e7a095561
 ---
  .../desktop/scripts/native-package-builds.mjs |  2 +-
- apps/desktop/scripts/prepare-dsh.ts           | 15 +++++++++++-
- .../scripts/prepare-primary-runtime.ts        |  4 ++++
- apps/desktop/scripts/prepare-runtime.ts       | 23 +++++++++++++++----
- .../scripts/prepare-windows-installer.ps1     | 14 +++++++++--
- 5 files changed, 49 insertions(+), 9 deletions(-)
+ apps/desktop/scripts/prepare-dsh.ts           | 38 ++++++++++++++++++-
+ .../scripts/prepare-primary-runtime.ts        |  4 ++
+ apps/desktop/scripts/prepare-runtime.ts       | 23 ++++++++---
+ .../scripts/prepare-windows-installer.ps1     | 14 ++++++-
+ 5 files changed, 71 insertions(+), 10 deletions(-)
 
 diff --git a/apps/desktop/scripts/native-package-builds.mjs b/apps/desktop/scripts/native-package-builds.mjs
 index 3da96af2d6..6bf124d4a5 100644
@@ -32,23 +32,47 @@ index 3da96af2d6..6bf124d4a5 100644
    if (installation === '') throw new Error(`desktop native build: win32-${arch} needs Visual Studio C++ build tools (${component})`)
    const vcvarsall = join(installation, 'VC', 'Auxiliary', 'Build', 'vcvarsall.bat')
 diff --git a/apps/desktop/scripts/prepare-dsh.ts b/apps/desktop/scripts/prepare-dsh.ts
-index f1acddb8a8..30caf6a3a4 100644
+index f1acddb8a8..0dbdce7286 100644
 --- a/apps/desktop/scripts/prepare-dsh.ts
 +++ b/apps/desktop/scripts/prepare-dsh.ts
-@@ -2,7 +2,7 @@
+@@ -2,9 +2,9 @@
  
  import { resolveMacOSSignatureCacheDirectory } from './macos-signature-cache-directory.mjs'
  import { packagingStep } from './packaging-step.mjs'
 -import { spawn } from 'node:child_process'
 +import { execFileSync, spawn } from 'node:child_process'
  import { createHash } from 'node:crypto'
- import { copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+-import { copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
++import { copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
  import { tmpdir } from 'node:os'
-@@ -188,6 +188,19 @@ async function main(): Promise<void> {
+ import { delimiter, join, relative, resolve } from 'node:path'
+ import { desktopNodeEnvironment } from '../src/node-environment.ts'
+@@ -188,6 +188,40 @@ async function main(): Promise<void> {
        await packagingStep(process.env.DSH_DESKTOP_PACKAGING_RUN_DIR, 'sign:dsh-native', () => signMacOSRuntime(DSH_OUTPUT_ROOT, resolveDesktopAppId(process.env), resolveMacOSSigningEnvironment(process.env), target.arch, cacheDirectory))
        await packagingStep(process.env.DSH_DESKTOP_PACKAGING_RUN_DIR, 'sign:primary-native', () => signMacOSRuntime(join(RUNTIME_ROOT, 'primary-runtime'), resolveDesktopAppId(process.env), resolveMacOSSigningEnvironment(process.env), target.arch, cacheDirectory, 'primary'))
      }
 +    if (process.env.DSH_WIN7_COMPAT === '1') {
++      await packagingStep(process.env.DSH_DESKTOP_PACKAGING_RUN_DIR, 'win7:office-cleanup', async () => {
++        // External npm @deepseek-ai/libreoffice-kit cleans scratch via fs.promises.rm (JS async rimraf),
++        // which fails with EPERM on LibreOffice's ReadOnly profile\Documents on Win7 and explodes retries
++        // multiplicatively across nested dirs when maxRetries is set. Node's native fs.rmSync deletes the
++        // exact scratch tree reliably (measured 3/3 in ~2ms on real Win7). Run before runtime sealing.
++        const libDir = join(DSH_OUTPUT_ROOT, 'node_modules', '@deepseek-ai', 'libreoffice-kit', 'lib')
++        const fsFrom = 'import { closeSync, constants, createWriteStream, lstatSync, readSync, readdirSync, statSync } from "node:fs";'
++        const fsTo = 'import { closeSync, constants, createWriteStream, lstatSync, readSync, readdirSync, rmSync, statSync } from "node:fs";'
++        const rmPattern = () => /rm\(scratch,\s*\{\s*recursive:\s*true,\s*force:\s*true\s*\}\)/g
++        const rmTo = 'Promise.resolve().then(() => rmSync(scratch, { recursive: true, force: true }))'
++        for (const name of ['index.js', 'cli.js']) {
++          const file = join(libDir, name)
++          const text = readFileSync(file, 'utf8')
++          if (!text.includes(fsFrom) || (text.match(rmPattern()) ?? []).length !== 2) {
++            throw new Error(`win7 office cleanup patch: unexpected ${name} content`)
++          }
++          const tmpFile = `${file}.win7tmp`
++          writeFileSync(tmpFile, text.replace(fsFrom, fsTo).replace(rmPattern(), () => rmTo))
++          renameSync(tmpFile, file)
++        }
++      })
 +      await packagingStep(process.env.DSH_DESKTOP_PACKAGING_RUN_DIR, 'win7:pe-compat', async () => {
 +        const cliTool = process.env.DSH_WIN7_CLI as string
 +        // Patch sharedNative first (--stage none keeps lib/native clean), then run the DSH_OUTPUT_ROOT pass LAST so

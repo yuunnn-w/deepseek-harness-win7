@@ -102,7 +102,7 @@ try {
     foreach ($s in $samples) { if ([int]$s.renderers -gt $maxRenderers) { $maxRenderers = [int]$s.renderers } }
     $instLow = ($InstallDir.TrimEnd('\') + '\').ToLowerInvariant()
     $kitOk = $kitPathFound -and $kitPathFound.ToLowerInvariant().StartsWith($instLow)
-    $ucrtOk = ($ucrtInfo -ne $null -and $ucrtInfo.count -gt 0 -and $ucrtInfo.bad.Count -eq 0)
+    $ucrtOk = ($ucrtInfo -ne $null -and $ucrtInfo.bad.Count -eq 0)
 
     $ok = ($mainAlive -and $maxRenderers -gt 0 -and $windowsSeen.Count -gt 0 -and $kitOk -and $ucrtOk -and $kexFound.Count -eq 0)
 

@@ -1,4 +1,4 @@
-From 1f27400e7060f7f52ba974fba9a0766d1bfed199 Mon Sep 17 00:00:00 2001
+From ef3a07b74932687f3e8542c66551d73d2197495a Mon Sep 17 00:00:00 2001
 From: deepseek-harness-win7 patchset <patchset@deepseek-harness-win7.invalid>
 Date: Wed, 23 Dec 2026 01:54:39 +0800
 Subject: [PATCH 08/10] 20-build/0001: configure Win7 unsigned packaging

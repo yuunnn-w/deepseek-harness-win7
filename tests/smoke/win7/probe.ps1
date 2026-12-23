@@ -253,7 +253,7 @@ function Do-posix {
     $rootFw = $Root -replace '\\', '/'
 
     $shBody = @"
-export PATH=/usr/bin:/bin:/mingw64/bin
+export PATH=/usr/bin:/bin:/ucrt64/bin:/cmd:`$PATH
 echo `$BASH_VERSION > "$rootFw/out/bash_ver.txt"
 printf 'beta\nalpha\ngamma\n' > "$rootFw/tmp/posix_in.txt"
 sort "$rootFw/tmp/posix_in.txt" | head -n 2 | tr '\n' ' ' > "$rootFw/out/posix_pipe.txt"
@@ -272,7 +272,7 @@ git --version > "$rootFw/out/git_ver.txt"
     if (Test-Path "$out\awk_out.txt") { $awkTxt = ([IO.File]::ReadAllText("$out\awk_out.txt")).Trim() }
     if (Test-Path "$out\sed_out.txt") { $sedTxt = ([IO.File]::ReadAllText("$out\sed_out.txt")).Trim() }
     if (Test-Path "$out\grep_out.txt") { $grepTxt = ([IO.File]::ReadAllText("$out\grep_out.txt")).Trim() }
-    $bashOk = (-not $rb.timedOut -and $rb.exitCode -eq 0 -and $bashVer.StartsWith('5.3') -and $pipeTxt -eq 'alpha gamma' -and $awkTxt -eq '42' -and $sedTxt -eq 'ALPHA' -and $grepTxt -eq '1')
+    $bashOk = (-not $rb.timedOut -and $rb.exitCode -eq 0 -and $bashVer.StartsWith('5.3') -and $pipeTxt -eq 'alpha beta' -and $awkTxt -eq '42' -and $sedTxt -eq 'ALPHA' -and $grepTxt -eq '1')
 
     $repo = Join-Path $Root 'git-repo'
     if (Test-Path $repo) { Remove-Item $repo -Recurse -Force -ErrorAction SilentlyContinue }
@@ -368,12 +368,14 @@ function Do-web {
     $cpid = [DshHpNs.DshHp]::Start($cmdExe, $argStr, $Root, $env, $true)
 
     $deadline = (Get-Date).AddSeconds(120)
+    $cookieJar = New-Object System.Net.CookieContainer
     $urlFound = ''
     $htmlOk = $false
     $htmlSnippet = ''
     $httpCode = 0
     $lastOut = ''
     $lastErr = ''
+    $lastHttpErr = ''
     while ((Get-Date) -lt $deadline) {
         Start-Sleep -Milliseconds 1500
         $pk = [DshHpNs.DshHp]::Peek([int]$cpid)
@@ -382,22 +384,60 @@ function Do-web {
         if ($pk[0] -eq '1') { break }
         $m = [regex]::Match($lastOut, 'https?://127\.0\.0\.1:' + [string]$port + '[^\s"''<>]*')
         if ($m.Success) { $urlFound = $m.Value }
-        $tryUrl = if ($urlFound) { $urlFound } else { 'http://127.0.0.1:' + [string]$port + '/' }
-        try {
-            $wc = New-Object System.Net.WebClient
-            $wc.Proxy = $null
-            $wc.Headers.Add('User-Agent', 'dsh-win7-hostprobe')
-            $html = $wc.DownloadString($tryUrl)
-            $wc.Dispose()
-            if ($html -and $html.Length -gt 50 -and ($html -match '(?i)<html|<!doctype|<div')) {
-                $htmlOk = $true
-                $htmlSnippet = $html.Substring(0, [Math]::Min(240, $html.Length))
-                $httpCode = 200
-                break
+        $baseUrl = 'http://127.0.0.1:' + [string]$port + '/'
+        $tryUrls = @()
+        if ($urlFound) { $tryUrls += $urlFound }
+        $tryUrls += $baseUrl
+        foreach ($tryUrl in $tryUrls) {
+            $req = $null
+            $resp = $null
+            try {
+                $req = [System.Net.HttpWebRequest]::Create($tryUrl)
+                $req.Proxy = $null
+                $req.CookieContainer = $cookieJar
+                $req.AllowAutoRedirect = $true
+                $req.MaximumAutomaticRedirections = 5
+                $req.Method = 'GET'
+                $req.Timeout = 5000
+                $req.ReadWriteTimeout = 5000
+                $req.KeepAlive = $false
+                $req.UserAgent = 'dsh-win7-hostprobe'
+                $resp = $req.GetResponse()
+                $httpCode = [int]$resp.StatusCode
+                $stream = $resp.GetResponseStream()
+                $ms = New-Object System.IO.MemoryStream
+                $buf = New-Object byte[] 8192
+                $sw = [Diagnostics.Stopwatch]::StartNew()
+                while ($sw.ElapsedMilliseconds -lt 10000 -and $ms.Length -lt 2097152) {
+                    $n = $stream.Read($buf, 0, $buf.Length)
+                    if ($n -le 0) { break }
+                    $ms.Write($buf, 0, $n)
+                }
+                $bytes = $ms.ToArray()
+                $ms.Dispose()
+                $stream.Close()
+                $resp.Close()
+                $html = [Text.Encoding]::UTF8.GetString($bytes)
+                if ($html -and $html.Length -gt 50 -and ($html -match '(?i)<html|<!doctype|<div|id="root"|assets/')) {
+                    $htmlOk = $true
+                    $htmlSnippet = $html.Substring(0, [Math]::Min(240, $html.Length))
+                    break
+                }
+                $lastHttpErr = 'unexpected status=' + [string]$httpCode + ' len=' + [string]$html.Length + ' snippet=' + $html.Substring(0, [Math]::Min(120, $html.Length))
+            } catch [System.Net.WebException] {
+                $we = $_.Exception
+                $httpCode = -1
+                $lastHttpErr = 'WebException status=' + [string]$we.Status + ' msg=' + $we.Message
+                if ($we.Response -ne $null) {
+                    try { $httpCode = [int]$we.Response.StatusCode; $we.Response.Close() } catch {}
+                }
+            } catch {
+                $httpCode = -1
+                $lastHttpErr = $_.Exception.ToString()
             }
-        } catch {
-            $httpCode = -1
+            if ($lastHttpErr) { Start-Sleep -Milliseconds 300 }
         }
+        if ($htmlOk) { break }
     }
 
     $procs = Get-WmiObject Win32_Process -ErrorAction SilentlyContinue | Where-Object { $_.CommandLine -and $_.CommandLine -like ('*' + $Root + '\web-dsh-home*') }
@@ -418,7 +458,7 @@ function Do-web {
     foreach ($w in $left) { try { Stop-Process -Id $w.ProcessId -Force -ErrorAction SilentlyContinue } catch {} }
 
     $ok = ($htmlOk -and $allPids.Count -gt 0)
-    Save-StepResult $Root 'web' $ok ("http=" + $httpCode + " htmlOk=" + $htmlOk + " urlSeen=" + $urlFound) @{ url = $urlFound; htmlSnippet = $htmlSnippet; stdout = $lastOut; stderr = $lastErr; pids = $allPids }
+    Save-StepResult $Root 'web' $ok ("http=" + $httpCode + " htmlOk=" + $htmlOk + " urlSeen=" + $urlFound) @{ url = $urlFound; htmlSnippet = $htmlSnippet; httpErr = $lastHttpErr; stdout = $lastOut; stderr = $lastErr; pids = $allPids }
 }
 
 function Do-gui {

@@ -13,7 +13,7 @@ Current overlay modules (7 files):
 
 | Overlay path | Purpose |
 | --- | --- |
-| `packages/subprocess/subprocess-local/src/win7/runtime-env.ts` | `win7ResourcesDir`, `applyWin7BundledEnv` (injects win7-kit, posix, bundled python/node and pwsh into child `PATH` and sets `DSH_WIN7_COMPAT`/`DSH_WIN7_RESOURCES`; no-op outside bundled layout), `shouldUsePipeTerminal` (pre-Win10 kernels or `DSH_WIN7_FORCE_PIPE_TERMINAL=1`). |
+| `packages/subprocess/subprocess-local/src/win7/runtime-env.ts` | `win7ResourcesDir`, `applyWin7BundledEnv` (injects win7-kit, posix (`usr/bin`, `bin`, `ucrt64/bin`, `mingw64/bin`, `cmd`), bundled python/node and pwsh into child `PATH` and sets `DSH_WIN7_COMPAT`/`DSH_WIN7_RESOURCES`/`NODE_SKIP_PLATFORM_CHECK`; no-op outside bundled layout), `shouldUsePipeTerminal` (pre-Win10 kernels or `DSH_WIN7_FORCE_PIPE_TERMINAL=1`). |
 | `packages/subprocess/subprocess-local/src/win7/pipe-terminal.ts` | `PipeTerminalHandle` / `spawnPipeTerminal`: pipe-backed interactive terminal (`SubprocessTerminalHandle`) that never loads `node-pty`/ConPTY, merges stdout/stderr into `PassThrough`, resolves `done` on child close and terminates process trees idempotently via `taskkillProcessTree`. |
 | `apps/desktop/src/win7-process-env-shared.ts` | Pure Node builtin bootstrap (`findResources`, `bootstrapWin7ProcessEnv`) usable in main and non-Electron processes. |
 | `apps/desktop/src/win7-process-env.ts` | Electron main bootstrap `initDesktopWin7Env`: runs shared bootstrap and appends software compositing flags (`disable-gpu-compositing`, `disable-direct-composition`, `disable-smooth-scrolling`) on pre-Win10 kernels before `app` ready. |

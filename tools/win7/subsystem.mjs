@@ -1,19 +1,21 @@
 // SPDX-License-Identifier: LicenseRef-MITNC-1.0
 // `make win7-subsystem [scan|set]` — the image header's operating-system floor.
 //
-// Found on real hardware, not in a log: Electron 45's binaries carry
-// MajorSubsystemVersion = 10. The Windows loader compares that against the running OS, so on
-// Windows 7 the image is refused with ERROR_BAD_EXE_FORMAT (193) **before any import is resolved**
-// — no api-set forwarder or import rewrite can help, because the process never starts.
+// Found on real hardware, not in a log: Electron's main executable carries MajorSubsystemVersion = 10.
+// The Windows loader compares that against the running OS, so on Windows 7 CreateProcess refuses the
+// image with ERROR_BAD_EXE_FORMAT (193) **before any import is resolved** — no api-set forwarder or
+// import rewrite can help, because the process never starts.
 //
-// Lowering the recorded floor to 6.1 lets the image load; what happens next is then decided by the
-// imports and by runtime behaviour, which is exactly what compat/, win7-relink and the capability
-// plan are for. This is a deliberate, reviewable header edit — not a fake compatibility claim: the
-// API gaps stay visible to `win7 imports` and to the real-host test.
-import { readdir, readFile, writeFile, stat } from 'node:fs/promises';
+// Lowering the recorded OS/subsystem floor to at most 6.1 lets the image load; what happens next is then
+// decided by the imports and by runtime behaviour, which is exactly what compat/, win7-relink and the
+// capability plan are for. Only version floor fields (Major/MinorOperatingSystemVersion and
+// Major/MinorSubsystemVersion) are lowered — Major/MinorImageVersion (product version) and lower floors
+// such as 4.x/5.x/6.0 are left untouched. Every write uses writeFileReplace (atomic rename, never
+// writing through pnpm hard links), and `win7 apply` calls lowerSubsystemBuffer in-memory before hash
+// record refresh and runtime sealing so every descriptor hash matches the shipped bytes.
+import { readdir, readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
-import { fail, log } from '../lib/fsx.mjs';
-import { PeFile } from '../lib/pe.mjs';
+import { fail, log, writeFileReplace } from '../lib/fsx.mjs';
 
 /** [offset-in-optional-header] for the version fields, identical in PE32 and PE32+. */
 const FIELDS = {
@@ -21,6 +23,13 @@ const FIELDS = {
   MinorOperatingSystemVersion: 42,
   MajorImageVersion: 44,
   MinorImageVersion: 46,
+  MajorSubsystemVersion: 48,
+  MinorSubsystemVersion: 50,
+};
+
+const FLOOR_FIELDS = {
+  MajorOperatingSystemVersion: 40,
+  MinorOperatingSystemVersion: 42,
   MajorSubsystemVersion: 48,
   MinorSubsystemVersion: 50,
 };
@@ -37,6 +46,28 @@ export function readHeader(buf) {
   values.dllCharacteristics = buf.readUInt16LE(opt + 70);
   values.machine = buf.readUInt16LE(sig + 4);
   return values;
+}
+
+/**
+ * Lower OS and subsystem version floors above `floor` (default 6.1) in place in `buf`.
+ * Never raises a lower existing floor and never touches ImageVersion.
+ * @returns {{changed: number, header: object|null}} field count changed and resulting header.
+ */
+export function lowerSubsystemBuffer(buf, floor = { major: 6, minor: 1 }) {
+  const header = readHeader(buf);
+  if (!header) return { changed: 0, header: null };
+  const sig = buf.readUInt32LE(0x3c);
+  const opt = sig + 4 + 20;
+  let changed = 0;
+  for (const [name, off] of Object.entries(FLOOR_FIELDS)) {
+    const want = name.startsWith('Major') ? floor.major : floor.minor;
+    const current = buf.readUInt16LE(opt + off);
+    if (current > want) {
+      buf.writeUInt16LE(want, opt + off);
+      changed += 1;
+    }
+  }
+  return { changed, header: readHeader(buf) };
 }
 
 async function images(dir, depth = 0, out = []) {
@@ -79,23 +110,14 @@ export async function run(argv) {
       log(`  floor ${header.MajorSubsystemVersion}.${header.MinorSubsystemVersion} > ${floor.major}.${floor.minor}: ${rel}`);
       continue;
     }
-    const sig = buf.readUInt32LE(0x3c);
-    const opt = sig + 4 + 20;
-    for (const [name, off] of Object.entries(FIELDS)) {
-      const current = buf.readUInt16LE(opt + off);
-      const major = name.startsWith('Major');
-      const want = major ? floor.major : floor.minor;
-      if (current > want) buf.writeUInt16LE(want, opt + off);
+    const r = lowerSubsystemBuffer(buf, floor);
+    if (r.changed > 0) {
+      await writeFileReplace(file, buf);
+      changed += 1;
+      log(`  lowered to <= ${floor.major}.${floor.minor}: ${rel}`);
     }
-    await writeFile(file, buf);
-    const after = readHeader(await readFile(file));
-    if (after.MajorSubsystemVersion !== floor.major) fail(`${rel}: header did not take the new floor`);
-    changed += 1;
-    log(`  lowered to ${floor.major}.${floor.minor}: ${rel}`);
   }
 
   log(`subsystem: ${files.length} image(s) scanned, ${above} above the ${floor.major}.${floor.minor} floor, ${changed} adjusted`);
   return { ok: true, mode, scanned: files.length, above, changed };
 }
-
-export { PeFile };
