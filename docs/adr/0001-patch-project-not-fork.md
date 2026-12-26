@@ -12,7 +12,7 @@ The reference project `kimi-code-win7` solves the same problem as a **patch proj
 
 We model `deepseek-harness-win7` after `kimi-code-win7` as a standalone patch repository:
 
-- `upstream.json` pins `tracking.commit` to an exact upstream commit sha (currently `c6539ebc8944965a06ebcc78df817f79feaea9fb`, branch `master`, upstream version `0.4.0-alpha.1`), plus `tracking.pin` (`master`) and `repository` URL. `make sync` fetches and verifies that exact commit in `.cache/upstream.git`; once present locally, repeated builds are offline-verifiable for upstream source.
+- `upstream.json` pins `tracking.commit` to an exact upstream commit sha (currently `a27af8b2726eccfcbdbffc1c79b5100248bb81bc`, branch `master`, upstream version `0.4.0-rc.1`), plus `tracking.pin` (`master`) and `repository` URL. `make sync` fetches and verifies that exact commit in `.cache/upstream.git`; once present locally, repeated builds are offline-verifiable for upstream source.
 - `overlay/` holds new additive helper files. Prefixes outside `companion/` must be declared in `overlay/ALLOWED_PATHS.json` and must not exist at the upstream pin.
 - `patches/` holds `git format-patch` mail files listed in `patches/series`, generated only via `patch reroll` from commits stacked on the overlay base commit in `work/`.
 - `work/` is a **standalone non-bare clone** of `.cache/upstream.git` (branch `cm-patchset`), never a shared `git worktree` of a `core.bare=true` mirror (upstream's `install-lefthook.mjs` enables `extensions.worktreeConfig` which breaks on shared bare config).

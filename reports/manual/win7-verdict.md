@@ -2,7 +2,17 @@
 
 本文件记录补丁集的验证结论。`tools/release/prepare.mjs` 会提取下方 `## 当前结论` 段落写入 `dist/release-notes.md`。项目许可证与 `kimi-code-win7` 相同：**MITNC-1.0（`LicenseRef-MITNC-1.0`）**。
 
-## 当前结论（上游 pin `c6539ebc8944965a06ebcc78df817f79feaea9fb`，上游版本 `0.4.0-alpha.1`）
+## 当前结论（上游 pin `a27af8b2726eccfcbdbffc1c79b5100248bb81bc`，上游版本 `0.4.0-rc.1`）
+
+当前上游 pin：`upstream.json` `tracking.pin: "master"`、`tracking.commit: "a27af8b2726eccfcbdbffc1c79b5100248bb81bc"`（上游 `package.json` 版本 **`0.4.0-rc.1`**，对应上游 tag `dsh-v0.4.0-rc.1`），Electron **`44.11.5`** / 内嵌 Node **`24.22.3`** 与上一 pin 相同；`scripts/primary-runtime/lock.json` 的 `win-x64` 内容逐字节未变（仅新增 `win-arm64` 条目）。本轮回滚 11 条补丁：上游重构了桌面打包脚本（`desktop-build-paths.mjs`、`electron-builder-config.mjs`、`installer.nsh`、`package-target.ts`、`prepare-*` 等），`20-build/0001` 与 `20-build/0002` 按新上游结构逐项移植（代码行数 97+/16- 与 72+/10- 与旧补丁完全一致），其余 9 条干净应用/重滚；`patch lint` **11 条 0 错误 0 警告**、`patch verify --fetch=false` **11 exact**、`overlay check` **7 文件 0 错误**、`check` **4/4**（Win7 面审计新增 13 个文件逐项研判为良性：12 个为 JS 属性 `.node` 误报，1 个为构建期 CUA 辅助选择 `cua/src/native-build.ts`，CUA 已在 Win7 由 `10-win7/0004` 禁用；已更新审计基线）、维护单测 **55/55 通过**、kit **26 DLL** 构建与双模式 smoke 全 PASS。
+
+本地候选安装包 `deepseek-harness-win7-0.4.0-rc.1-win-x64-unsigned.exe`（`D:\dsh-win7-out\`，**502,055,949 字节**，SHA-256 **`9d4a6957daa8892f3e3fef2091b8be9646e0196fb3241702642512c694507954`**）实测结论：
+
+1. **构建机全量门禁全过**：`build dist` **exit 0**（上游 `run-gates` **12 门全过**、Office 文档往返转换通过；`package check` **87 项断言**在解包树与静默安装目录各全过一遍；6 入口 `win7 graph` **0 unresolved**；严格导入审计 **1360 PE / 13861 导入 / 0 unhandled**；kit 一致性 26 个 DLL 逐字节一致；`runcheck` **6/6**；宿主静默 per-user 安装/运行/卸载 `install-check` 通过）。
+2. **上游聚焦 `vitest` 全过**（隔离 Node 24.22.3）：**17 个测试文件通过、2 个跳过（324 通过 / 12 跳过）**，覆盖 `desktop-build-paths`、`desktop-package-environment`、`installer-packaging`、`native-package-builds`、`package-target*`、`prepare-runtime-patches`（该文件默认 5s 超时在本机整库扫描下超时，单独以 `--testTimeout=120000` 复跑 **16/16 通过**）、`primary-runtime-preparation`、`runtime-preparation`、`packaged-runtime-verification`、`pwsh-local`、`cua-windows`、`subprocess-local`。
+3. **真机 Windows 7 本轮未能复测（主机不可达）**：`azusa@192.168.0.107:22` ping 不通，原始 TCP 22 可连接但服务端不回 SSH banner 直接关闭（`ssh: Connection closed by 192.168.0.107 port 22` / `kex_exchange_identification: Connection closed by remote host`），`win7 hostprobe` 已将探测证据写入 `reports/manual/win7-unreachable-evidence.txt` 与 `win7-reachability-history.log`。因此本轮未对 `0.4.0-rc.1` 重跑真机 `hostprobe` / `llmprobe` / `upgradeprobe` / `coexistprobe`；上一 pin `c6539eb`（`0.4.0-alpha.1`）连续两轮 `hostprobe` 13/13 与 `llmprobe` 2× PASS、以及 `0.3.0-rc.4` 的四套真机矩阵结论完整保留在下方历史段落。GitHub CI 云端构建的 `v0.1.0+upstream-0.4.0-rc.1` Release 由其 `windows-2022` runner 独立构建并通过自动门禁（发布说明如实标注 CI 范围）。
+
+## 历史结论（pin `c6539ebc8944965a06ebcc78df817f79feaea9fb`，上游 `0.4.0-alpha.1`）
 
 当前上游 pin：`upstream.json` `tracking.pin: "master"`、`tracking.commit: "c6539ebc8944965a06ebcc78df817f79feaea9fb"`（上游 `package.json` 版本 **`0.4.0-alpha.1`**，`master` 已合并 `0.3.0-rc.5`），Electron **`44.11.5`** / 内嵌 Node **`24.22.3`**（与上一 pin 相同）；`scripts/primary-runtime/lock.json` 逐字节未变（Node `24.22.3`、Python `3.12.14`、python-build-standalone `20260901` 均未变）。**11 条补丁全部 `git am --3way` 干净应用、`patch verify` 11 `exact`；重滚后补丁相对旧补丁的 `+`/`-` 代码行净变更为 0 行**（仅提交哈希、blob `index` 与 `@@` 行号偏移头变化），`compat/` 与 `overlay/` 源码未改动。
 

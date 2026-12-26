@@ -6,12 +6,12 @@
 
 它**不是把上游源码整个 fork 进仓库**的项目：构建时由「精确 pin 的上游提交 + 增量 `overlay/` 文件 + 按顺序 `git am` 的 `patches/` 补丁序列」确定性地重建工作树，再对打包内二进制做 PE 导入/加载器兼容改写，最终生成内置全部运行环境的 per-user Windows 安装包。
 
-当前上游 pin（`upstream.json`）：`master` 分支提交 **`c6539ebc8944965a06ebcc78df817f79feaea9fb`**（上游包版本 `0.4.0-alpha.1`，已包含 `0.3.0-rc.5`），内嵌 Electron **`44.11.5`**（内置 Node **`24.22.3`**）。
+当前上游 pin（`upstream.json`）：`master` 分支提交 **`a27af8b2726eccfcbdbffc1c79b5100248bb81bc`**（上游包版本 `0.4.0-rc.1`，对应 tag `dsh-v0.4.0-rc.1`），内嵌 Electron **`44.11.5`**（内置 Node **`24.22.3`**）。
 
 [![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-red.svg)](./LICENSE)
 [![Release](https://img.shields.io/github/v/release/yuunnn-w/deepseek-harness-win7?color=blue)](https://github.com/yuunnn-w/deepseek-harness-win7/releases)
 
-GitHub 仓库：**https://github.com/yuunnn-w/deepseek-harness-win7** · 最新正式版本：**[Latest Release (`releases/latest`)](https://github.com/yuunnn-w/deepseek-harness-win7/releases/latest)**（补丁项目 `0.1.0` 版本线，当前基于上游 DeepSeek Harness `0.4.0-alpha.1`；首个发布组合为 `0.1.0 + upstream 0.3.0-rc.4`）。GitHub 上只保留最新两份 Release，更早的 Release 与其 tag 会被自动清理。
+GitHub 仓库：**https://github.com/yuunnn-w/deepseek-harness-win7** · 最新正式版本：**[Latest Release (`releases/latest`)](https://github.com/yuunnn-w/deepseek-harness-win7/releases/latest)**（补丁项目 `0.1.0` 版本线，当前基于上游 DeepSeek Harness `0.4.0-rc.1`；首个发布组合为 `0.1.0 + upstream 0.3.0-rc.4`）。GitHub 上只保留最新两份 Release，更早的 Release 与其 tag 会被自动清理。
 
 许可说明：本补丁项目采用 **MITNC-1.0（`MIT + NO CLAUDE`）** —— 这是与 `kimi-code-win7` 一致的 source-available 许可证（非 OSI 认证开源许可证，含对 Anthropic 及其管线的使用排除，全文见 [`LICENSE`](./LICENSE)）。许可证仅覆盖本仓库中的补丁、overlay、兼容层、工具与文档；上游 DeepSeek Harness 保持其 MIT 许可且不会提交进本仓库。
 
@@ -19,15 +19,15 @@ GitHub 仓库：**https://github.com/yuunnn-w/deepseek-harness-win7** · 最新�
 
 **永久有效的最新版下载入口（始终指向最新两份已发布 Release 中最新的一份）：** [https://github.com/yuunnn-w/deepseek-harness-win7/releases/latest](https://github.com/yuunnn-w/deepseek-harness-win7/releases/latest)
 
-- **当前上游构建**：Release tag **`v0.1.0+upstream-0.4.0-alpha.1`**（[Release 页面](https://github.com/yuunnn-w/deepseek-harness-win7/releases/tag/v0.1.0%2Bupstream-0.4.0-alpha.1)），安装包资产名 `deepseek-harness-win7-0.1.0+upstream-0.4.0-alpha.1-win-x64.exe` —— 由 `release.yml` 在 GitHub `windows-2022` 构建机上从 `upstream.json` + `overlay/` + `patches/series` 全自动构建并通过 REST API 发布（不上传本机二进制）。
-- **SHA-256 校验**：每个 Release 页面都写明该包精确 SHA-256 与字节数，并附 `SHA256SUMS.txt`。发布工具在上传前会核对 GitHub 服务端返回的资产 `size`、`state` 与 `digest`（sha256），并回读 `SHA256SUMS.txt` 逐字节比对。下载后用 `certutil -hashfile deepseek-harness-win7-0.1.0+upstream-0.4.0-alpha.1-win-x64.exe SHA256` 与该页 / `SHA256SUMS.txt` 的值核对即可。
-- **真机 Windows 7 验证记录**：首个基于 `0.3.0-rc.4` 的 `0.1.0` 安装包（`b41466ba…`）四套矩阵（`hostprobe` 13/13、`llmprobe`、`upgradeprobe` 15/15、`coexistprobe` 9/9）各连续两轮全过；当前新 pin `c6539eb`（`0.4.0-alpha.1`）的本地全量构建门禁与真机 `hostprobe` / `llmprobe` 实测结论记录在 [`reports/manual/win7-verdict.md`](./reports/manual/win7-verdict.md) 与 `reports/manual/` 下对应报告中（CI 构建包的发布说明也如实标明其通过的是自动构建/打包门禁）。
+- **当前上游构建**：Release tag **`v0.1.0+upstream-0.4.0-rc.1`**（[Release 页面](https://github.com/yuunnn-w/deepseek-harness-win7/releases/tag/v0.1.0%2Bupstream-0.4.0-rc.1)），安装包资产名 `deepseek-harness-win7-0.1.0+upstream-0.4.0-rc.1-win-x64.exe` —— 由 `release.yml` 在 GitHub `windows-2022` 构建机上从 `upstream.json` + `overlay/` + `patches/series` 全自动构建并通过 REST API 发布（不上传本机二进制）。
+- **SHA-256 校验**：每个 Release 页面都写明该包精确 SHA-256 与字节数，并附 `SHA256SUMS.txt`。发布工具在上传前会核对 GitHub 服务端返回的资产 `size`、`state` 与 `digest`（sha256），并回读 `SHA256SUMS.txt` 逐字节比对。下载后用 `certutil -hashfile deepseek-harness-win7-0.1.0+upstream-0.4.0-rc.1-win-x64.exe SHA256` 与该页 / `SHA256SUMS.txt` 的值核对即可。
+- **真机 Windows 7 验证记录**：首个基于 `0.3.0-rc.4` 的 `0.1.0` 安装包（`b41466ba…`）四套矩阵（`hostprobe` 13/13、`llmprobe`、`upgradeprobe` 15/15、`coexistprobe` 9/9）各连续两轮全过；`0.4.0-alpha.1` pin（`c6539eb`）真机 `hostprobe` 2×13/13 与 `llmprobe` 2× PASS。当前新 pin `a27af8b`（`0.4.0-rc.1`）本地全量构建门禁与上游聚焦测试全过；本轮真机 Win7 主机不可达（证据见 `reports/manual/win7-unreachable-evidence.txt`），故未对 `0.4.0-rc.1` 重跑真机探针。完整结论记录在 [`reports/manual/win7-verdict.md`](./reports/manual/win7-verdict.md) 与 `reports/manual/` 下对应报告中（CI 构建包的发布说明也如实标明其通过的是自动构建/打包门禁）。
 - **未签名 per-user 安装包**：首次运行 Windows SmartScreen 可能提示未知发布者，核对上面 SHA-256 一致后点「仍要运行」即可。默认 per-user 安装到 `%LOCALAPPDATA%\Programs\DeepSeek-Harness-win7`（无需管理员/UAC），裸 Windows 7 SP1 x64 零预装环境直接运行。
 - **升级与官方共存**：以后出新版直接运行新安装包即可原地升级（也支持 `/D=` 换路径迁移和从首版默认目录原地升级）；与官方版全量隔离（独立 `appId`、`dsh-win7` 协议、`userData`、`~/.dsh-win7` home、`DSH_WIN7_HOME` 优先、独立 PATH 归属键与 updater 缓存）。真机两轮升级矩阵与真实官方 VxKex 版同机共存矩阵结论见 [`reports/manual/win7-verdict.md`](./reports/manual/win7-verdict.md)。
 - **Release 版本号与 tag 规则**：每个 Release 的 tag 都是 `v<补丁版本>+upstream-<上游版本>`（同时带补丁项目版本号与上游 DeepSeek Harness 版本号），标题为 `v<补丁版本> (DeepSeek Harness <上游版本>)`，安装包资产名为 `deepseek-harness-win7-<补丁版本>+upstream-<上游版本>-win-x64.exe`。
 - **Release CI 发布逻辑（`release.yml`）**：
   - **满足条件的状态只构建一次**：上游发布新 GitHub Release（含 prerelease）、上游主分支 `master` 出现尚未构建过的新提交、或我们仓库 `main` 有新提交时，构建一次并发布 Release。每 30 分钟定时轮询一次（`7,37 * * * *`），另有 `push` 到 `main` 与手动 `workflow_dispatch`（可指定上游 `ref`）触发。已构建的上游 release tag、上游 commit 与 `(我们 main commit, 上游 commit)` 组合通过 Release 正文中的构建元数据标记去重，轮询不会重复构建同一状态；CI 构建过程绝不向 `main` 回写提交（避免自触发死循环）。
-  - **失败抑制规则（最高优先级）**：若最近一次真正执行了 `build-and-release` 的构建结果为失败（`failure`/`timed_out`），且从那之后我们 `main` 分支**没有新提交**，则**跳过一切构建**（包括上游新 release、上游主分支新提交），直到我们 `main` 有新提交后才按规范重新构建。门控判定跳过（`skipped`）和被取消（`cancelled`）的运行不算构建失败，不会触发也不会覆盖失败锁定。
+  - **失败抑制规则（按上游状态）**：若最近一次真正执行了 `build-and-release` 的构建结果为失败（`failure`/`timed_out`），且从那之后我们 `main` 分支**没有新提交**，则只**不重试同一个失败的上游提交**（从该次运行的 `decide` 日志读取）；上游出现**新的** release tag/提交或主分支新提交时仍会尝试构建一次（每个上游状态只构建一次），我们 `main` 有任何新提交后即恢复正常规范构建。release tag 对应的提交若已构建过（例如由 main push 构建），按提交去重不会重复构建。门控判定跳过（`skipped`）和被取消（`cancelled`）的运行不算构建失败。
   - **只保留最新的两份 Release（节省 GitHub 空间）**：每次 CI 成功发布 Release 后（以及每次本地执行 `release upload` 完成校验后），`tools/release/prune.mjs` 立即检查仓库 Release 列表，**只保留最新发布（`published_at` 最新）的两份非草稿 Release**，其余旧 Release 连同对应的 git tag 一起删除（草稿 Release 不动）。因此固定下载入口请始终用 **[最新版本 (`releases/latest`)](https://github.com/yuunnn-w/deepseek-harness-win7/releases/latest)**；当有更新两份 Release 顶上来之后，旧 tag 直链（含 `v0.1.0+upstream-0.3.0-rc.4`）会被清理而失效，届时请从最新 Release 页面下载并按该页 `SHA256SUMS.txt` / 页面标注 sha256 校验。
   - Release 通过 GitHub REST Releases API（`tools/release/upload.mjs`）直接创建（**不推送 git tag**，因此发布动作本身不会再次触发 tag 构建），流式上传安装包并在替换旧资产前核对 GitHub 服务端 `size`/`state`/`digest`（sha256）。
 - 维护者发布新补丁版本命令：`node tools/cli.mjs release prepare --version <版本>` 后执行 `PROXY=http://127.0.0.1:7890 make release-upload VERSION=<版本>`（流式上传并在移除旧资产前核对 GitHub 服务端 `digest` sha256，tag 自动带 `+upstream-<上游版本>`）。

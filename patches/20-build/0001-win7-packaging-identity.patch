@@ -1,6 +1,6 @@
-From 2badad5579e69b907d5be6286624caf9f68e8e2c Mon Sep 17 00:00:00 2001
+From 30861a0665dfcb22314f9de0cd7e68e667402fb7 Mon Sep 17 00:00:00 2001
 From: deepseek-harness-win7 patchset <patchset@deepseek-harness-win7.invalid>
-Date: Wed, 23 Dec 2026 01:54:39 +0800
+Date: Sun, 27 Dec 2026 00:46:45 +0800
 Subject: [PATCH 08/11] 20-build/0001: configure Win7 unsigned packaging
  identity and paths
 
@@ -9,7 +9,7 @@ Use local unsigned defaults with Win7 appId/productName, stage .pyd and win7-kit
 
 Upstream: not-required
 Topic: 20-build
-Verified: 2026-12-23 9e7a095561
+Verified: 2026-12-27 a27af8b272
 ---
  apps/desktop/scripts/desktop-build-paths.mjs  | 25 ++++++++--
  .../scripts/desktop-package-environment.mjs   |  4 +-
@@ -20,7 +20,7 @@ Verified: 2026-12-23 9e7a095561
  6 files changed, 97 insertions(+), 16 deletions(-)
 
 diff --git a/apps/desktop/scripts/desktop-build-paths.mjs b/apps/desktop/scripts/desktop-build-paths.mjs
-index ee631a782b..bfecf6ab44 100644
+index e5651e18f1..af969a0c93 100644
 --- a/apps/desktop/scripts/desktop-build-paths.mjs
 +++ b/apps/desktop/scripts/desktop-build-paths.mjs
 @@ -1,6 +1,6 @@
@@ -31,7 +31,7 @@ index ee631a782b..bfecf6ab44 100644
  
  const APP_ROOT = resolve(import.meta.dirname, '..')
  const BUILD_ROOT = join(APP_ROOT, '.desktop-build')
-@@ -52,7 +52,7 @@ export function desktopTargetBuildPaths(target, environment = process.env) {
+@@ -55,7 +55,7 @@ export function desktopTargetBuildPaths(target, environment = process.env) {
    return {
      root,
      artifacts: join(root, 'artifacts'),
@@ -41,15 +41,15 @@ index ee631a782b..bfecf6ab44 100644
      runtime: join(root, 'runtime'),
      packageSet: join(root, 'package-set'),
 @@ -109,7 +109,7 @@ export function unpackedDesktopPaths(artifacts, target) {
-   if (target === 'win-x64' || target === 'linux-x64') {
-     const windows = target === 'win-x64'
-     const root = join(artifacts, windows ? 'win-unpacked' : 'linux-unpacked')
--    return { executable: join(root, windows ? 'DeepSeek Harness.exe' : 'deepseek-harness'), resources: join(root, 'resources') }
-+    return { executable: join(root, windows ? (process.env.DSH_WIN7_COMPAT === '1' ? 'DeepSeek Harness Win7.exe' : 'DeepSeek Harness.exe') : 'deepseek-harness'), resources: join(root, 'resources') }
+   const directory = join(artifacts, directories[target])
+   if (!target.startsWith('mac-')) {
+     const windows = target.startsWith('win-')
+-    return { executable: join(directory, windows ? 'DeepSeek Harness.exe' : 'deepseek-harness'), resources: join(directory, 'resources') }
++    return { executable: join(directory, windows ? (process.env.DSH_WIN7_COMPAT === '1' ? 'DeepSeek Harness Win7.exe' : 'DeepSeek Harness.exe') : 'deepseek-harness'), resources: join(directory, 'resources') }
    }
-   const root = join(artifacts, target === 'mac-arm64' ? 'mac-arm64' : 'mac', 'DeepSeek Harness.app', 'Contents')
+   const root = join(directory, 'DeepSeek Harness.app', 'Contents')
    return { executable: join(root, 'MacOS', 'DeepSeek Harness'), resources: join(root, 'Resources') }
-@@ -158,3 +158,22 @@ export function desktopArtifactOutput(paths, mode) {
+@@ -157,3 +157,22 @@ export function desktopArtifactOutput(paths, mode) {
    if (mode.skipNotarization) return { directory: paths.unnotarizedArtifacts, suffix: '-unnotarized' }
    return { directory: paths.artifacts, suffix: '' }
  }
@@ -95,7 +95,7 @@ index 48a66b457a..6674dd18ba 100644
    else resolveWindowsPackageSettings(environment)
    if (options.unsigned) return
 diff --git a/apps/desktop/scripts/electron-builder-config.mjs b/apps/desktop/scripts/electron-builder-config.mjs
-index 4e5119db8b..21e5dad53e 100644
+index 660248fc7c..b012a344d5 100644
 --- a/apps/desktop/scripts/electron-builder-config.mjs
 +++ b/apps/desktop/scripts/electron-builder-config.mjs
 @@ -2,7 +2,7 @@ import { readInstallerLocales, renderInstallerStrings } from './installer-locale
@@ -107,16 +107,16 @@ index 4e5119db8b..21e5dad53e 100644
  import { readFile, writeFile } from 'node:fs/promises'
  import { join, relative, sep } from 'node:path'
  import { fileURLToPath } from 'node:url'
-@@ -68,7 +68,7 @@ export function createElectronBuilderConfig(
+@@ -67,7 +67,7 @@ export function createElectronBuilderConfig(
    if (skipNotarization && (unsigned || resolvedPlatform !== 'darwin')) throw new Error('Skipping notarization requires a signed macOS build')
-   const packagesMacOS = targetPlatform === 'darwin' || (targetPlatform === undefined && hostPlatform === 'darwin')
+   const packagesMacOS = resolvedPlatform === 'darwin'
    const packagesWindows = resolvedPlatform === 'win32'
 -  const policy = !packagesWindows && unsigned ? undefined : resolveDesktopPolicyEnvironment(env)
 +  const policy = env.DSH_WIN7_COMPAT === '1' || (!packagesWindows && unsigned) ? undefined : resolveDesktopPolicyEnvironment(env)
    if (resolvedPlatform === 'win32') installWindowsDirectoryInstaller()
    const macOSSigning = packagesMacOS && !unsigned ? resolveMacOSSigningEnvironment(env) : undefined
    if (packagesMacOS && !unsigned && !skipNotarization) resolveMacOSNotarizationEnvironment(env)
-@@ -87,7 +87,7 @@ export function createElectronBuilderConfig(
+@@ -86,7 +86,7 @@ export function createElectronBuilderConfig(
      '**/node_modules/@deepseek-ai/dsh-cua-windows/native/bin/**/*',
      // The animator reads the files its build leaves beside it from disk: the border shader on macOS, and its
      // configuration file on Windows.
@@ -125,7 +125,7 @@ index 4e5119db8b..21e5dad53e 100644
    const windowsSigner = packagesWindows && !unsigned
      ? createWindowsTokenSigner({
          certificateFile: env.DSH_DESKTOP_WINDOWS_CER_FILE,
-@@ -116,19 +116,20 @@ export function createElectronBuilderConfig(
+@@ -115,19 +115,20 @@ export function createElectronBuilderConfig(
    const packaged = resolveDesktopBuildCommit(env)
    return {
      appId,
@@ -149,7 +149,7 @@ index 4e5119db8b..21e5dad53e 100644
      directories: { output: output.directory },
      asar: true,
      electronDist: buildPaths.electron,
-@@ -173,7 +174,9 @@ export function createElectronBuilderConfig(
+@@ -172,7 +173,9 @@ export function createElectronBuilderConfig(
        { from: fileURLToPath(new URL('../resources/icon-windows.png', import.meta.url)), to: 'icon.png' },
        // Windows tray bitmaps; macOS keeps the Dock and ships no menu bar icon.
        ...(packagesWindows ? [{ from: fileURLToPath(new URL('../resources/tray-windows.ico', import.meta.url)), to: 'tray.ico' }] : []),
@@ -159,7 +159,7 @@ index 4e5119db8b..21e5dad53e 100644
      mac: {
        icon: fileURLToPath(new URL('../resources/icon-macos.png', import.meta.url)),
        category: 'public.app-category.developer-tools',
-@@ -199,6 +202,32 @@ export function createElectronBuilderConfig(
+@@ -198,6 +201,32 @@ export function createElectronBuilderConfig(
        writeUpdateInfo: false,
      },
      beforePack: async context => {
@@ -192,7 +192,7 @@ index 4e5119db8b..21e5dad53e 100644
        await verifySharedTextureAddons(fileURLToPath(new URL('..', import.meta.url)), { platform: resolvedPlatform, arch: resolvedArch })
        const office = await officePackageDirectories(buildPaths.dsh, { platform: resolvedPlatform, arch: resolvedArch })
        const patterns = office.map(directory => `**/${relative(buildPaths.dsh, directory).split(sep).join('/')}/**/*`)
-@@ -223,6 +252,10 @@ export function createElectronBuilderConfig(
+@@ -222,6 +251,10 @@ export function createElectronBuilderConfig(
        await verifyDesktopRuntime(buildPaths.dsh, productVersion, { platform: resolvedPlatform, arch: resolvedArch })
        // Unsigned Windows builds skip electron-builder's afterSign hook.
        if (packagesWindows && unsigned) await verifyWindowsAsarUnpack(buildPaths.dsh, resourcesDir, windowsCode)
@@ -203,7 +203,7 @@ index 4e5119db8b..21e5dad53e 100644
      },
      afterSign: async context => {
        if (windowsSigner !== undefined) {
-@@ -274,7 +307,8 @@ export function createElectronBuilderConfig(
+@@ -273,7 +306,8 @@ export function createElectronBuilderConfig(
        target: ['AppImage'],
      },
      nsis: {
@@ -214,10 +214,10 @@ index 4e5119db8b..21e5dad53e 100644
        uninstallerSidebar: join(buildPaths.root, 'installer-ui', 'uninstaller-sidebar.bmp'),
        include: fileURLToPath(new URL('./installer.nsh', import.meta.url)),
 diff --git a/apps/desktop/scripts/installer.nsh b/apps/desktop/scripts/installer.nsh
-index 914554369e..8cb1c66e0e 100644
+index b072325a4c..ea67dd2409 100644
 --- a/apps/desktop/scripts/installer.nsh
 +++ b/apps/desktop/scripts/installer.nsh
-@@ -43,6 +43,15 @@ ManifestDPIAware true
+@@ -52,6 +52,15 @@ ManifestDPIAware true
      Quit
    ${EndIf}
    !insertmacro setInstallModePerUser
@@ -233,7 +233,7 @@ index 914554369e..8cb1c66e0e 100644
    StrCpy $hasPerMachineInstallation 0
    StrCpy $hasPerUserInstallation 1
    StrCpy $InstallerPath $INSTDIR
-@@ -94,8 +103,8 @@ ManifestDPIAware true
+@@ -103,8 +112,8 @@ ManifestDPIAware true
  !macroend
  
  !macro customUnInstall
@@ -244,7 +244,7 @@ index 914554369e..8cb1c66e0e 100644
  !macroend
  
 diff --git a/apps/desktop/scripts/package-target.ts b/apps/desktop/scripts/package-target.ts
-index be51baa155..df608f3e1c 100644
+index ca8893abd8..f7fb6674e4 100644
 --- a/apps/desktop/scripts/package-target.ts
 +++ b/apps/desktop/scripts/package-target.ts
 @@ -1,6 +1,6 @@
@@ -255,7 +255,7 @@ index be51baa155..df608f3e1c 100644
  import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
  import { parseArgs } from 'node:util'
  import { join, resolve } from 'node:path'
-@@ -350,7 +350,7 @@ async function main(): Promise<void> {
+@@ -357,7 +357,7 @@ async function main(): Promise<void> {
    if (invocation.skipNotarization) {
      process.stdout.write('desktop package: skipping notarization and stapling; internal debugging only, not qualified for distribution or update publishing\n')
    }
@@ -264,7 +264,7 @@ index be51baa155..df608f3e1c 100644
      ? localUnsignedPackageEnvironment()
      : loadDesktopPackageEnvironment(target.platform, process.env, APP_ROOT, {
        unsigned: invocation.unsigned, prepareOnly: invocation.prepareOnly,
-@@ -585,6 +585,21 @@ export async function packageTarget(
+@@ -596,6 +596,21 @@ export async function packageTarget(
          await buildMacArtifact({ format, appPath, output: artifactsRoot })
        }
      } else {

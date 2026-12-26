@@ -1,4 +1,4 @@
-From c3820f455a8304bd32b4082e11bb7e3569471523 Mon Sep 17 00:00:00 2001
+From 6af38e1a429374d580415c18fd8ac97720efa91d Mon Sep 17 00:00:00 2001
 From: deepseek-harness-win7 patchset <patchset@deepseek-harness-win7.invalid>
 Date: Wed, 23 Dec 2026 01:54:37 +0800
 Subject: [PATCH 04/11] 10-win7/0004: disable native computer use on Windows 7
@@ -41,11 +41,11 @@ index c8b6cd911d..fe3ef3a17f 100644
              agentPreset: ptc
          - id: frame-forwarding
 diff --git a/packages/computer-use/cua-windows/src/index.ts b/packages/computer-use/cua-windows/src/index.ts
-index 245202af73..d17abac1c0 100644
+index 6c692d0fcd..c6ba24be32 100644
 --- a/packages/computer-use/cua-windows/src/index.ts
 +++ b/packages/computer-use/cua-windows/src/index.ts
-@@ -73,6 +73,10 @@ export const Config = Schema.object({
-  * @returns Completion after preparation and reversible registrations.
+@@ -75,6 +75,10 @@ export const Config = Schema.object({
+  * @returns Completion after registration, or without a provider if the build skipped the helper.
   */
  export async function apply(ctx: Context, config: Config): Promise<void> {
 +  if (process.env.DSH_WIN7_COMPAT === '1') {
@@ -54,4 +54,4 @@ index 245202af73..d17abac1c0 100644
 +  }
    const host = windowsHost()
    if (config.helperPath !== undefined && !isAbsolute(config.helperPath)) throw new Error('Windows CUA helperPath must be absolute')
-   const controller = new AbortController()
+   const packageRoot = resolve(fileURLToPath(new URL('..', import.meta.url)))

@@ -4,10 +4,11 @@
 //      OR upstream's main branch (master) has a new commit, OR our main branch has a new commit. Each qualifying
 //      state builds once (deduplicated against published release build-meta markers; never re-runs a commit
 //      already built). CI never commits back to main during a build, avoiding self-trigger loops.
-//   2. Failure suppression (highest priority): if the last actual build-and-release job failed and our main
-//      branch has NO new commits since that failed run (compare ahead_by == 0), do NOT build — even on new
-//      upstream releases/commits — until our main branch receives a new commit, then build per spec.
-//      Gate-skipped runs and cancelled runs never count as product build failures.
+//   2. Failure suppression: if the last actual build-and-release job failed and our main branch has NO new
+//      commits since that failed run (compare ahead_by == 0), do NOT retry the same failed upstream commit
+//      (its SHA is read from the failed run's decide job log). A NEW upstream release or upstream master
+//      commit is still attempted once (each upstream state builds once), and a new commit on our main
+//      re-arms every build per spec. Gate-skipped and cancelled runs never count as build failures.
 //   3. Release naming (in tools/release/meta.mjs): tag, title and asset all carry upstream version and patch version.
 
 import { appendFileSync } from 'node:fs';
@@ -61,10 +62,17 @@ export function decideReleaseBuild(input) {
     upstreamReleaseTag: c.upstreamReleaseTag || '',
   });
 
-  // Rule A: failure suppression until our main advances. Wins over every trigger source and schedule.
-  if (lastBuild && FAILED_CONCLUSIONS.has(lastBuild.conclusion) && Number(lastBuild.aheadByOnMain) === 0) {
-    return deny('previous-build-failed-main-has-no-new-commits');
-  }
+  // Failure suppression applies per upstream state: the upstream commit whose build just failed is not
+  // retried while our main has no new commits, but a different (new) upstream commit is still attempted.
+  // When the failed run predates the decide-log marker (failedCommit unknown), stay conservative.
+  const FAILED_REASON = 'previous-build-failed-main-has-no-new-commits';
+  let suppressed = false;
+  const isSuppressed = (candidate) => {
+    if (!lastBuild || !FAILED_CONCLUSIONS.has(lastBuild.conclusion) || Number(lastBuild.aheadByOnMain) !== 0) return false;
+    const failedCommit = String(lastBuild.upstreamCommit || '');
+    if (!failedCommit) return true;
+    return String(candidate.commit) === failedCommit;
+  };
 
   // Rule B: push to our own main branch -> build that commit's pinned upstream once.
   if (eventName === 'push') {
@@ -75,6 +83,7 @@ export function decideReleaseBuild(input) {
     if (builtRecords.some((r) => String(r.ourSha) === String(currentMainSha) && String(r.upstreamCommit) === String(candidate.commit))) {
       return deny('this-main-commit-already-built');
     }
+    if (isSuppressed(candidate)) return deny(FAILED_REASON);
     return allow('our-main-new-commit', candidate);
   }
 
@@ -83,41 +92,64 @@ export function decideReleaseBuild(input) {
     if (builtRecords.some((r) => String(r.upstreamCommit) === String(manualRef.commit))) {
       return deny('upstream-commit-already-built');
     }
-    return allow('manual-upstream-ref', {
+    const candidate = {
       commit: manualRef.commit,
       ref: manualRef.ref || manualRef.commit,
       version: manualRef.version || pinUpstreamVersion,
       upstreamReleaseTag: manualRef.upstreamReleaseTag || '',
-    });
+    };
+    if (isSuppressed(candidate)) return deny(FAILED_REASON);
+    return allow('manual-upstream-ref', candidate);
   }
 
   // Rule D: upstream poll (schedule / workflow_dispatch without ref / repository_dispatch).
-  // An upstream GitHub release builds once per upstream release tag (and never an older-version side tag below our pin version).
+  // An upstream GitHub release builds once per upstream release tag/commit (and never an older-version side
+  // tag below our pin version). A release whose tag commit was already built (e.g. by a main push) is not rebuilt.
   if (latestUpstreamRelease && latestUpstreamRelease.commit && latestUpstreamRelease.tag) {
     const tagAlreadyBuilt = builtRecords.some((r) => r.upstreamReleaseTag && String(r.upstreamReleaseTag) === String(latestUpstreamRelease.tag));
+    const commitAlreadyBuilt = builtRecords.some((r) => String(r.upstreamCommit) === String(latestUpstreamRelease.commit));
     const notOlderThanPin = !pinUpstreamVersion || compareTags(latestUpstreamRelease.version, pinUpstreamVersion) >= 0;
-    if (!tagAlreadyBuilt && notOlderThanPin) {
-      return allow('upstream-new-release', {
+    if (!tagAlreadyBuilt && !commitAlreadyBuilt && notOlderThanPin) {
+      const candidate = {
         commit: latestUpstreamRelease.commit,
         ref: latestUpstreamRelease.tag,
         version: latestUpstreamRelease.version,
         upstreamReleaseTag: latestUpstreamRelease.tag,
-      });
+      };
+      if (!isSuppressed(candidate)) return allow('upstream-new-release', candidate);
+      suppressed = true;
     }
   }
 
   if (upstreamMasterSha && String(upstreamMasterSha) !== String(configuredPinCommit)) {
     if (!builtRecords.some((r) => String(r.upstreamCommit) === String(upstreamMasterSha))) {
-      return allow('upstream-main-branch-commit', {
+      const candidate = {
         commit: upstreamMasterSha,
         ref: upstreamMasterSha,
         version: upstreamMasterVersion || pinUpstreamVersion,
         upstreamReleaseTag: '',
-      });
+      };
+      if (!isSuppressed(candidate)) return allow('upstream-main-branch-commit', candidate);
+      suppressed = true;
     }
   }
 
+  if (suppressed) return deny(FAILED_REASON);
   return deny('no-new-upstream-release-or-branch-commit');
+}
+
+async function ghJobLog(token, repo, jobId) {
+  const r = await fetch(`https://api.github.com/repos/${repo}/actions/jobs/${jobId}/logs`, {
+    signal: AbortSignal.timeout(60000),
+    headers: {
+      Authorization: `Bearer ${token}`,
+      Accept: 'application/vnd.github+json',
+      'User-Agent': 'deepseek-harness-win7-release-gate',
+      'X-GitHub-Api-Version': '2022-11-28',
+    },
+  });
+  if (!r.ok) return '';
+  return r.text();
 }
 
 async function ghApi(token, apiPath, raw = false) {
@@ -216,7 +248,22 @@ export async function run(argv = {}) {
           aheadByOnMain = 1;
         }
       }
-      lastBuild = { conclusion: c, headSha: String(r.head_sha), aheadByOnMain };
+      // For a failed build, read the decide job log to learn which upstream commit failed, so the gate
+      // suppresses only retries of that same upstream state and still attempts new upstream states once.
+      let failedUpstreamCommit = '';
+      if (FAILED_CONCLUSIONS.has(c)) {
+        const decideJob = (jobsBody.jobs ?? []).find((j) => j.name === 'decide');
+        if (decideJob && decideJob.id) {
+          try {
+            const logText = await ghJobLog(token, repo, decideJob.id);
+            const m = /release-gate: run=\S+ reason=\S+ upstreamCommit=([0-9a-f]{7,40})\b/.exec(logText);
+            if (m) failedUpstreamCommit = m[1];
+          } catch {
+            failedUpstreamCommit = '';
+          }
+        }
+      }
+      lastBuild = { conclusion: c, headSha: String(r.head_sha), aheadByOnMain, upstreamCommit: failedUpstreamCommit };
       break;
     }
   }

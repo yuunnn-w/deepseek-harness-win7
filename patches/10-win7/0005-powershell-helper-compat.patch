@@ -1,4 +1,4 @@
-From 9e87044042fabcedc21db104d1f1792d99b2f041 Mon Sep 17 00:00:00 2001
+From 3a5c48068cf6d28093449ab32a4f95df944ea115 Mon Sep 17 00:00:00 2001
 From: deepseek-harness-win7 patchset <patchset@deepseek-harness-win7.invalid>
 Date: Wed, 23 Dec 2026 01:54:38 +0800
 Subject: [PATCH 05/11] 10-win7/0005: PowerShell 2 safe queries and bundled
@@ -88,10 +88,10 @@ index 3b4807cc92..2164807303 100644
              Send-DshCommandEnvironmentChange
          }
 diff --git a/apps/desktop/scripts/installer.nsh b/apps/desktop/scripts/installer.nsh
-index 3504771056..914554369e 100644
+index 0a22df9a94..b072325a4c 100644
 --- a/apps/desktop/scripts/installer.nsh
 +++ b/apps/desktop/scripts/installer.nsh
-@@ -261,6 +261,29 @@ ManifestDPIAware true
+@@ -270,6 +270,29 @@ ManifestDPIAware true
    ${EndIf}
    ; Standard uninstall-entry metadata read by inventory tools; the upstream template records it only under its private key.
    WriteRegStr SHELL_CONTEXT "${UNINSTALL_REGISTRY_KEY}" InstallLocation "$INSTDIR"

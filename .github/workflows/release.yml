@@ -4,7 +4,8 @@ name: release
 #   * Build once when upstream publishes a new GitHub release (incl. prereleases) OR upstream master
 #     advances to a new commit OR our own main branch gets a new commit. CI never pushes commits back to main.
 #   * Failure suppression: if the last actual `build-and-release` job failed and our main has no new commits
-#     since that failed run, skip every trigger (even new upstream releases/commits) until main advances.
+#     since that failed run, do not retry the same failed upstream commit (read from the decide job log);
+#     a NEW upstream release/master commit is still attempted once, and a new main commit re-arms builds.
 #     Gate-skipped and cancelled runs never count as build failures.
 #   * Releases are created via REST inside tools/release/upload.mjs with tag `v<patch>+upstream-<upstreamVer>`
 #     (never by pushing a tag, so releases do not re-trigger builds).

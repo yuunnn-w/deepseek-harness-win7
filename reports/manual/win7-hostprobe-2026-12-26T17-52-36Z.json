@@ -1,0 +1,27 @@
+{
+  "generatedAt": "2026-12-26T17:52:42.222Z",
+  "host": {
+    "user": "azusa",
+    "bareHost": "192.168.0.107",
+    "target": "azusa@192.168.0.107",
+    "port": 22,
+    "dest": "D:\\Code\\deepseek-harness-win7-test",
+    "connectTimeoutSec": 10
+  },
+  "installer": "D:\\dsh-win7-out\\deepseek-harness-win7-0.4.0-rc.1-win-x64-unsigned.exe",
+  "installerSha256": "9d4a6957daa8892f3e3fef2091b8be9646e0196fb3241702642512c694507954",
+  "summary": {
+    "ok": false,
+    "passed": 0,
+    "total": 1
+  },
+  "stepResults": [],
+  "sections": [
+    {
+      "name": "reachability",
+      "ok": false,
+      "elapsedMs": 3,
+      "text": "Host unreachable. Evidence: D:\\Code\\TypeScript\\deepseek-harness-win7\\deepseek-harness-win7\\reports\\manual\\win7-unreachable-evidence.txt\nTCP: {\"ok\":true,\"elapsedMs\":3}\nSSH: Connection closed by 192.168.0.107 port 22\r\n"
+    }
+  ]
+}

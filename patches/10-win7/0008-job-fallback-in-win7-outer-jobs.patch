@@ -1,4 +1,4 @@
-From 36d6c97eeae2c5a66f91cc07ec663662a95f3a4d Mon Sep 17 00:00:00 2001
+From c418e1c3d96289de456cc693361e7f342113337b Mon Sep 17 00:00:00 2001
 From: deepseek-harness-win7 patchset <patchset@deepseek-harness-win7.invalid>
 Date: Wed, 23 Dec 2026 14:30:46 +0800
 Subject: [PATCH 11/11] 10-win7/0008: fall back from Job containment inside

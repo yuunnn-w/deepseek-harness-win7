@@ -1213,19 +1213,57 @@ describe('release CI gate decision contract (triggers, once-per-state, failure s
     assert.equal(d.upstreamReleaseTag, 'dsh-v0.3.0-rc.4-repack');
   });
 
-  test('failure suppression blocks ALL upstream and schedule triggers until main advances', () => {
-    const failing = { lastBuild: { conclusion: 'failure', headSha: 'our-main-1', aheadByOnMain: 0 } };
-    const dRel = decideReleaseBuild({ ...base, ...failing, latestUpstreamRelease: { tag: 'dsh-v0.3.0-rc.5', version: '0.3.0-rc.5', commit: 'up-rc5' } });
+  test('failure suppression blocks retrying the SAME failed upstream commit until main advances', () => {
+    const rc5 = { tag: 'dsh-v0.3.0-rc.5', version: '0.3.0-rc.5', commit: 'up-rc5' };
+    const failing = { lastBuild: { conclusion: 'failure', headSha: 'our-main-1', aheadByOnMain: 0, upstreamCommit: 'up-rc5' } };
+    const dRel = decideReleaseBuild({ ...base, ...failing, latestUpstreamRelease: rc5 });
     assert.equal(dRel.run, false);
     assert.equal(dRel.reason, 'previous-build-failed-main-has-no-new-commits');
-    const dMaster = decideReleaseBuild({ ...base, ...failing, upstreamMasterSha: 'up-master-new' });
+    const dMaster = decideReleaseBuild({ ...base, ...failing, latestUpstreamRelease: rc5, upstreamMasterSha: 'up-rc5', upstreamMasterVersion: '0.3.0-rc.5' });
     assert.equal(dMaster.run, false);
-    const dTimeout = decideReleaseBuild({ ...base, lastBuild: { conclusion: 'timed_out', headSha: 'our-main-1', aheadByOnMain: 0 } });
+    assert.equal(dMaster.reason, 'previous-build-failed-main-has-no-new-commits');
+    const dTimeout = decideReleaseBuild({
+      ...base,
+      lastBuild: { conclusion: 'timed_out', headSha: 'our-main-1', aheadByOnMain: 0, upstreamCommit: 'up-rc5' },
+      latestUpstreamRelease: rc5,
+    });
     assert.equal(dTimeout.run, false);
+    // Older failed runs without a recorded upstream commit stay conservative until main advances.
+    const unknown = decideReleaseBuild({ ...base, lastBuild: { conclusion: 'failure', headSha: 'our-main-1', aheadByOnMain: 0 }, latestUpstreamRelease: rc5 });
+    assert.equal(unknown.run, false);
+    assert.equal(unknown.reason, 'previous-build-failed-main-has-no-new-commits');
+  });
+
+  test('failure suppression still attempts a NEW upstream release/master commit once (no main commit needed)', () => {
+    const failing = { lastBuild: { conclusion: 'failure', headSha: 'our-main-1', aheadByOnMain: 0, upstreamCommit: 'up-rc5' } };
+    const rc6 = { tag: 'dsh-v0.3.0-rc.6', version: '0.3.0-rc.6', commit: 'up-rc6' };
+    const dRel = decideReleaseBuild({ ...base, ...failing, latestUpstreamRelease: rc6, upstreamMasterSha: 'up-rc6', upstreamMasterVersion: '0.3.0-rc.6' });
+    assert.equal(dRel.run, true);
+    assert.equal(dRel.reason, 'upstream-new-release');
+    assert.equal(dRel.upstreamCommit, 'up-rc6');
+    // Latest release is the same failed commit, but master moved to a different new commit -> master is attempted.
+    const rc5 = { tag: 'dsh-v0.3.0-rc.5', version: '0.3.0-rc.5', commit: 'up-rc5' };
+    const dMaster = decideReleaseBuild({ ...base, ...failing, latestUpstreamRelease: rc5, upstreamMasterSha: 'up-master-new' });
+    assert.equal(dMaster.run, true);
+    assert.equal(dMaster.reason, 'upstream-main-branch-commit');
+    assert.equal(dMaster.upstreamCommit, 'up-master-new');
+  });
+
+  test('a release whose tag commit was already built (e.g. by a main push) is not rebuilt', () => {
+    const rc1 = { tag: 'dsh-v0.4.0-rc.1', version: '0.4.0-rc.1', commit: 'up-rc1' };
+    const d = decideReleaseBuild({
+      ...base,
+      latestUpstreamRelease: rc1,
+      upstreamMasterSha: 'up-rc1',
+      upstreamMasterVersion: '0.4.0-rc.1',
+      builtRecords: [...base.builtRecords, { ourSha: 'our-main-1', upstreamCommit: 'up-rc1', upstreamVersion: '0.4.0-rc.1', upstreamReleaseTag: '' }],
+    });
+    assert.equal(d.run, false);
+    assert.equal(d.reason, 'no-new-upstream-release-or-branch-commit');
   });
 
   test('new commit on our main re-arms after failure and builds per spec (push and poll)', () => {
-    const failedBeforePush = { lastBuild: { conclusion: 'failure', headSha: 'our-main-0', aheadByOnMain: 1 } };
+    const failedBeforePush = { lastBuild: { conclusion: 'failure', headSha: 'our-main-0', aheadByOnMain: 1, upstreamCommit: 'up-master-new' } };
     const dPush = decideReleaseBuild({ ...base, ...failedBeforePush, eventName: 'push', currentMainSha: 'our-main-2', eventHeadSha: 'our-main-2', configuredPinCommit: 'pin-new' });
     assert.equal(dPush.run, true);
     assert.equal(dPush.reason, 'our-main-new-commit');
