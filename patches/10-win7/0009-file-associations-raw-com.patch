@@ -1,0 +1,187 @@
+From 06c5f4f16525f9198f5efda8c8602ea989699afb Mon Sep 17 00:00:00 2001
+From: deepseek-harness-win7 patchset <patchset@deepseek-harness-win7.invalid>
+Date: Sun, 27 Dec 2026 22:05:42 +0800
+Subject: [PATCH 12/13] 10-win7/0009: query Windows file associations through
+ raw COM vtables on Win7
+
+On Windows 7, .NET 6 (bundled pwsh 7.2.24) cannot wrap the object returned by SHAssocEnumHandlers:
+Marshal.GetObjectForIUnknown fails with E_FAIL, so nativeFileApplications threw before listing handlers.
+Call IEnumAssocHandlers, IAssocHandler and IShellItem directly through their COM vtables instead of RCWs,
+freeing CoTaskMem strings and releasing every interface pointer. Behavior is unchanged on Win8+.
+
+Upstream: not-required
+Topic: 10-win7
+Verified: 2026-12-27 a27af8b272
+---
+ .../src/file-applications-windows.ts          | 112 +++++++++++-------
+ 1 file changed, 68 insertions(+), 44 deletions(-)
+
+diff --git a/packages/util/native-command/src/file-applications-windows.ts b/packages/util/native-command/src/file-applications-windows.ts
+index 333fb43214..3b6de87c7d 100644
+--- a/packages/util/native-command/src/file-applications-windows.ts
++++ b/packages/util/native-command/src/file-applications-windows.ts
+@@ -30,32 +30,56 @@ using System.Drawing;
+ using System.Drawing.Imaging;
+ using System.IO;
+ using System.Runtime.InteropServices;
+-using System.Runtime.InteropServices.ComTypes;
+ using System.Text;
+ 
+ public static class DshFileAssociations {
+-  [ComImport, Guid("973810ae-9599-4b88-9e4d-6ee98c9552da"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+-  public interface IEnumHandlers {
+-    [PreserveSig] int Next(uint count, out IHandler handler, out uint fetched);
++  // Win7's SHAssocEnumHandlers object cannot be wrapped by .NET 6's RCW (Marshal.GetObjectForIUnknown E_FAIL),
++  // so the enumerator, handlers, and shell item are invoked directly through their COM vtables.
++  [UnmanagedFunctionPointer(CallingConvention.StdCall)]
++  delegate int EnumNextFn(IntPtr self, uint count, out IntPtr handler, out uint fetched);
++  [UnmanagedFunctionPointer(CallingConvention.StdCall)]
++  delegate int HandlerStringFn(IntPtr self, out IntPtr value);
++  [UnmanagedFunctionPointer(CallingConvention.StdCall)]
++  delegate int HandlerIconFn(IntPtr self, out IntPtr path, out int index);
++  [UnmanagedFunctionPointer(CallingConvention.StdCall)]
++  delegate int HandlerInvokeFn(IntPtr self, IntPtr data);
++  [UnmanagedFunctionPointer(CallingConvention.StdCall)]
++  delegate int ShellItemBindFn(IntPtr self, IntPtr context, ref Guid handler, ref Guid iid, out IntPtr data);
++  static T Vtable<T>(IntPtr instance, int slot) {
++    IntPtr table = Marshal.ReadIntPtr(instance);
++    return (T)(object)Marshal.GetDelegateForFunctionPointer(Marshal.ReadIntPtr(table, slot * IntPtr.Size), typeof(T));
+   }
+-  [ComImport, Guid("f04061ac-1659-4a3f-a954-775aa57fc083"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+-  public interface IHandler {
+-    void GetName([MarshalAs(UnmanagedType.LPWStr)] out string name);
+-    void GetUIName([MarshalAs(UnmanagedType.LPWStr)] out string name);
+-    void GetIconLocation([MarshalAs(UnmanagedType.LPWStr)] out string path, out int index);
+-    [PreserveSig] int IsRecommended();
+-    void MakeDefault([MarshalAs(UnmanagedType.LPWStr)] string description);
+-    void Invoke(IDataObject data);
+-    void CreateInvoker(IDataObject data, [MarshalAs(UnmanagedType.Interface)] out object invoker);
++  static string TakeString(IntPtr value) {
++    if (value == IntPtr.Zero) return null;
++    try { return Marshal.PtrToStringUni(value); } finally { Marshal.FreeCoTaskMem(value); }
+   }
+-  [ComImport, Guid("43826d1e-e718-42ee-bc55-a1e261c37bfe"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+-  public interface IShellItem {
+-    void BindToHandler(IntPtr context, ref Guid handler, ref Guid iid, [MarshalAs(UnmanagedType.Interface)] out IDataObject data);
++  sealed class HandlerRef {
++    internal readonly IntPtr Pointer;
++    internal HandlerRef(IntPtr pointer) { Pointer = pointer; }
++    internal string GetName() {
++      IntPtr value;
++      Marshal.ThrowExceptionForHR(Vtable<HandlerStringFn>(Pointer, 3)(Pointer, out value));
++      return TakeString(value);
++    }
++    internal string GetUIName() {
++      IntPtr value;
++      Marshal.ThrowExceptionForHR(Vtable<HandlerStringFn>(Pointer, 4)(Pointer, out value));
++      return TakeString(value);
++    }
++    internal string GetIconLocation(out int index) {
++      IntPtr value;
++      int hr = Vtable<HandlerIconFn>(Pointer, 5)(Pointer, out value, out index);
++      if (hr < 0) { index = 0; return null; }
++      return TakeString(value);
++    }
++    internal void Invoke(IntPtr data) {
++      Marshal.ThrowExceptionForHR(Vtable<HandlerInvokeFn>(Pointer, 8)(Pointer, data));
++    }
+   }
+-  [DllImport("shell32.dll", CharSet = CharSet.Unicode, PreserveSig = false)]
+-  static extern void SHAssocEnumHandlers(string extension, uint filter, out IEnumHandlers handlers);
+-  [DllImport("shell32.dll", CharSet = CharSet.Unicode, PreserveSig = false)]
+-  static extern void SHCreateItemFromParsingName(string path, IntPtr context, ref Guid iid, out IShellItem item);
++  [DllImport("shell32.dll", CharSet = CharSet.Unicode)]
++  static extern int SHAssocEnumHandlers(string extension, uint filter, out IntPtr handlers);
++  [DllImport("shell32.dll", CharSet = CharSet.Unicode)]
++  static extern int SHCreateItemFromParsingName(string path, IntPtr context, ref Guid iid, out IntPtr item);
+   [DllImport("shlwapi.dll", CharSet = CharSet.Unicode)]
+   static extern int AssocQueryString(uint flags, uint kind, string association, string extra, StringBuilder output, ref uint size);
+   [DllImport("shell32.dll", CharSet = CharSet.Unicode)]
+@@ -178,9 +202,9 @@ public static class DshFileAssociations {
+   }
+   // Best-effort fallback: some handlers return their executable path from GetName, but a
+   // packaged handler's name may be an AUMID or family name, which extracts no icon.
+-  static string IconData(IHandler handler, string id) {
++  static string IconData(HandlerRef handler, string id) {
+     string source = null; int index = 0;
+-    try { handler.GetIconLocation(out source, out index); } catch (Exception) {
++    try { source = handler.GetIconLocation(out index); } catch (Exception) {
+       // A handler without a drawable icon location falls back to its name.
+     }
+     if (!String.IsNullOrEmpty(source)) {
+@@ -196,20 +220,20 @@ public static class DshFileAssociations {
+       ? null
+       : PngFromIconSource(id, 0);
+   }
+-  static void Visit(string path, Action<IHandler> visit) {
++  static void Visit(string path, Action<HandlerRef> visit) {
+     var extension = Path.GetExtension(path);
+     if (extension.Length == 0) return;
+-    IEnumHandlers handlers;
+-    SHAssocEnumHandlers(extension, 0, out handlers);
++    IntPtr handlers;
++    Marshal.ThrowExceptionForHR(SHAssocEnumHandlers(extension, 0, out handlers));
+     try {
++      var next = Vtable<EnumNextFn>(handlers, 3);
+       while (true) {
+-        IHandler handler; uint fetched;
+-        int result = handlers.Next(1, out handler, out fetched);
+-        Marshal.ThrowExceptionForHR(result);
+-        if (result != 0 || fetched == 0) break;
+-        try { visit(handler); } finally { Marshal.FinalReleaseComObject(handler); }
++        IntPtr handler; uint fetched;
++        Marshal.ThrowExceptionForHR(next(handlers, 1, out handler, out fetched));
++        if (fetched == 0 || handler == IntPtr.Zero) break;
++        try { visit(new HandlerRef(handler)); } finally { Marshal.Release(handler); }
+       }
+-    } finally { Marshal.FinalReleaseComObject(handlers); }
++    } finally { Marshal.Release(handlers); }
+   }
+   public static Application[] List(string path) {
+     var extension = Path.GetExtension(path);
+@@ -217,9 +241,9 @@ public static class DshFileAssociations {
+     var appId = extension.Length == 0 ? null : Associated(extension, 21);
+     var apps = new List<Application>();
+     var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+-    Visit(path, delegate(IHandler handler) {
+-      string id, name;
+-      handler.GetName(out id); handler.GetUIName(out name);
++    Visit(path, delegate(HandlerRef handler) {
++      string id = handler.GetName();
++      string name = handler.GetUIName();
+       if (!seen.Add(id)) return;
+       apps.Add(new Application { id = id, name = name, icon = IconData(handler, id),
+         @default = String.Equals(id, executable, StringComparison.OrdinalIgnoreCase) || String.Equals(id, appId, StringComparison.OrdinalIgnoreCase) });
+@@ -231,22 +255,22 @@ public static class DshFileAssociations {
+   }
+   static void OpenRegistered(string path, string application) {
+     bool opened = false;
+-    Visit(path, delegate(IHandler handler) {
+-      string id; handler.GetName(out id);
++    Visit(path, delegate(HandlerRef handler) {
++      string id = handler.GetName();
+       if (opened || !String.Equals(id, application, StringComparison.OrdinalIgnoreCase)) return;
+-      var iid = typeof(IShellItem).GUID;
+-      IShellItem item;
+-      SHCreateItemFromParsingName(path, IntPtr.Zero, ref iid, out item);
+-      IDataObject data = null;
++      var iid = new Guid("43826d1e-e718-42ee-bc55-a1e261c37bfe");
++      IntPtr item;
++      Marshal.ThrowExceptionForHR(SHCreateItemFromParsingName(path, IntPtr.Zero, ref iid, out item));
++      IntPtr data = IntPtr.Zero;
+       try {
+         var bhid = new Guid("b8c0bd9f-ed24-455c-83e6-d5390c4fe8c4");
+-        var dataIid = typeof(IDataObject).GUID;
+-        item.BindToHandler(IntPtr.Zero, ref bhid, ref dataIid, out data);
++        var dataIid = new Guid("0000010e-0000-0000-c000-000000000046");
++        Marshal.ThrowExceptionForHR(Vtable<ShellItemBindFn>(item, 3)(item, IntPtr.Zero, ref bhid, ref dataIid, out data));
+         handler.Invoke(data);
+         opened = true;
+       } finally {
+-        if (data != null) Marshal.FinalReleaseComObject(data);
+-        Marshal.FinalReleaseComObject(item);
++        if (data != IntPtr.Zero) Marshal.Release(data);
++        Marshal.Release(item);
+       }
+     });
+     if (!opened) throw new InvalidOperationException("Application is not registered for this file");

@@ -1,7 +1,7 @@
-From c418e1c3d96289de456cc693361e7f342113337b Mon Sep 17 00:00:00 2001
+From 2ba6f1a8d04e645766baa654ceb13be22cf5033c Mon Sep 17 00:00:00 2001
 From: deepseek-harness-win7 patchset <patchset@deepseek-harness-win7.invalid>
 Date: Wed, 23 Dec 2026 14:30:46 +0800
-Subject: [PATCH 11/11] 10-win7/0008: fall back from Job containment inside
+Subject: [PATCH 11/13] 10-win7/0008: fall back from Job containment inside
  Win7 outer Jobs
 
 Windows 7 has no nested Job Objects and spawnCurrentTokenJobProcess omits CREATE_BREAKAWAY_FROM_JOB, so children spawned from a host inside an outer Job (OpenSSH session, Task Scheduler, CI) fail AssignProcessToJobObject with Win32 5. Upstream only probed CreateJobObjectW and then failed every spawn. On NT 6.1 probe IsProcessInJob in addition to the kill-on-close Job check so subprocess-local selects its first-class fallback channel inside outer Jobs and keeps native windows-job containment on normal desktop launches and Win8+.

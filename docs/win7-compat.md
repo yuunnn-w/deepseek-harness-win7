@@ -718,3 +718,27 @@ Official installer details recorded in every report (`officialSignature` verifie
 
 
 
+
+
+## 12. Win7 真机能力矩阵与平台限制（2026-12-27 实测，pin `a27af8b` / `0.4.0-rc.1`）
+
+完整原始结果见 `reports/manual/win7-capability-probe-2026-12-27.{md,json}`（交互式 Session 1，clean PATH，20/20 PASS，连续两轮一致）。
+
+### 12.1 已验证可用的能力
+
+- 核心运行时：Electron 44.11.5 / 内嵌 Node 24.22.3 / CPython 3.12.14 / pwsh 7.2.24 / MinGit 2.56.1.2（bash 5.3.20、git 2.56.1）/ LibreOffice；`hostprobe` 13/13（安装、kit、node、python、pwsh、posix、office、terminal、cli、web、gui、uninstall）。
+- Python：14 个预置包全部可导入（numpy/pandas/Pillow/lxml/python-docx/python-pptx/openpyxl/XlsxWriter/pypdf/python-dateutil/six/tzdata/typing_extensions/et_xmlfile），`pip 26.2.1`，`python -m venv` 可用。
+- 工作区依赖：`pnpm 11.28.5` 可离线安装 `file:` 本地依赖并正常 require。
+- 原生模块：`sharp`（libvips 8.18.7，创建/缩放 PNG 通过）、`node-pty` 加载、`koffi` FFI（`user32!GetSystemMetrics`）、`directory-picker-native` 模块导入（DPI API 缺失 try/catch 回退）。
+- Agent 默认 shell 工具：Windows 构建使用 `tool-pwsh` + `pwsh-sandbox`；在 Session 1 中模型实际调用 `pwsh` 工具（`Get-Content canary.txt -Raw`）读回随机 canary，连续两轮 PASS（`win7-pwshprobe-2026-12-27.*`）。
+- Windows ACL 沙箱（Session 1）：`workspace-write` 可写工作区、私有 temp 可写、`C:\Windows\Temp` 写入被拒；`read-only` 可执行但写工作区被拒（cmd/pwsh 均验证）。
+- 文件关联查询：`nativeFileApplications` 在 Win7 返回 11 个处理器（记事本/写字板/Notepad3/Firefox 等）。`10-win7/0009` 将 C# 脚本中的 `IEnumAssocHandlers`/`IAssocHandler`/`IShellItem` 改为原始 COM vtable 调用，绕过 .NET 6 RCW 在 Win7 上 `Marshal.GetObjectForIUnknown(SHAssocEnumHandlers 指针)` E_FAIL 的问题。
+- PowerShell 2.0 兼容：`host-environment` 版本/CPU 遥测（`$c.Properties_.Item(...)` 而非 `.Properties_(...)`；`-EncodedCommand` 启动后关闭 stdin 避免 PS2 等待 EOF；`root\cimv2` 模板字符串需写 `root\\cimv2`）、默认文档目录（PS2 无 `SpecialFolderOption::DoNotVerify`，回退 `%USERPROFILE%\Documents`）、open-in-app 图标提取脚本均在真机 PS2 通过。
+- 协议与命令：GUI 启动后注册 `HKCU\Software\Classes\dsh-win7\shell\open\command` → `"<install>\DeepSeek Harness Win7.exe" "%1"`；`command-manager.js inspect/install/remove` 正确前插/精确还原用户 PATH；根目录与 `resources\runtime\cli\bin\` 的 `dsh-win7.cmd` 均输出 `0.4.0-rc.1`。
+
+### 12.2 已知平台限制（实测，非回归）
+
+- **Session 0（SSH/服务会话）无法运行受限令牌沙箱子进程**：SSH 与 WMI（Session 0、脱离外层 Job）下 `cmd.exe`/`pwsh.exe`/`powershell.exe`(PS2)/`where.exe`/`hostname.exe`/`findstr.exe` 均以 `0xC0000142 STATUS_DLL_INIT_FAILED` 退出；Session 1 同一沙箱全部正常。桌面应用运行在交互式 Session 1 不受影响；Session 0 headless CLI 如需执行命令需使用 `DSH_PERMISSION_MODE=danger-full-access`。详见 `reports/manual/win7-sandbox-session0-evidence.md`。
+- **MSYS/Git Bash 在写限制受限令牌下无法启动**：`couldn't create signal pipe, Win32 error 5`（信号管显式 DACL 不含 restricting SID；见 `dsh-win-gitbash#10`、`microsoft/mxc#1061`）。上游 Windows 默认禁用 `tool-bash` 而使用 `tool-pwsh`，不影响默认 Agent 工作流；沙箱外 bash/git 正常。评估过 Git for Windows `v2.98.0-rc1`（msys2-runtime PR #148 只修 AppContainer，restricted token 仍失败）与 `msys-sandbox-compat` shim（Win7 上退出 1），均未采用，保持 MinGit 2.56.1.2。
+- **CUA（电脑操作）不可用**：详见 `reports/manual/win7-cua-assessment.md`。上游 helper 为框架依赖 `net48`（裸 Win7 无 .NET 4.8）、硬编码 Win10 19041 检查，并依赖 WinRT `Windows.Graphics.Capture`（`combase.dll` 缺失）、`GetDpiForWindow`/`SetThreadDpiAwarenessContext`、`shcore.dll`、`GetApplicationUserModelId`、`shell:AppsFolder`、D3D12/DirectComposition；`dsh-app-cast-helper.exe` 退出 3。保持 Win7 构建中禁用 CUA。
+- **外层 Job 回退**：`10-win7/0010` 在 `spawnJobProcess` 的 `AssignProcessToJobObject` 返回 Win32 5 且当前进程位于 Win7 外层 Job 时，保留空 Job 句柄并 resume 子进程（生命周期由外层 Job 负责），避免 ACL 沙箱 runner 在 SSH/Task Scheduler/CI 外层 Job 下直接失败。

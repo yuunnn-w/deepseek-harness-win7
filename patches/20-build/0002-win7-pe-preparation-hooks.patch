@@ -1,7 +1,7 @@
-From 6409b368d89ebb3bb57a9c2ee785eaaeaea88082 Mon Sep 17 00:00:00 2001
+From 6832c6e33a7c3a1d3bd65d6de38507f75281e0c2 Mon Sep 17 00:00:00 2001
 From: deepseek-harness-win7 patchset <patchset@deepseek-harness-win7.invalid>
 Date: Sun, 27 Dec 2026 00:52:19 +0800
-Subject: [PATCH 09/11] 20-build/0002: run Win7 PE passes before runtime
+Subject: [PATCH 09/13] 20-build/0002: run Win7 PE passes before runtime
  sealing and use VS2022
 
 Upstream hashes runtime descriptors and verifies ASAR-unpacked PE equality, so PE patches must precede sealing.

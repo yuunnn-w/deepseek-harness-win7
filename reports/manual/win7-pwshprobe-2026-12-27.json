@@ -1,0 +1,16 @@
+{
+  "ok": true,
+  "status": 0,
+  "elapsedMs": 8180,
+  "expectedCanary": "CANARY_03aa883463cce600",
+  "stdout": "CANARY_03aa883463cce600",
+  "stderr": "dsh: reasoning:\nThe user wants me to read canary.txt in the current working directory using pwsh. Let me do that.\ndsh: reasoning:\nCANARY_03aa883463cce600",
+  "dshHomeFiles": 7,
+  "pwshMentionedInSessions": 1,
+  "sessionHits": [
+    {
+      "file": "storages\\session_projcache\\sessions\\session-d27bfff2-de1e-41af-ac44-68dfcca46ad0.json",
+      "size": 7259
+    }
+  ]
+}

@@ -1,7 +1,7 @@
-From 3a5c48068cf6d28093449ab32a4f95df944ea115 Mon Sep 17 00:00:00 2001
+From 099479378b7165e18c3bef1257ca32b202bee50b Mon Sep 17 00:00:00 2001
 From: deepseek-harness-win7 patchset <patchset@deepseek-harness-win7.invalid>
 Date: Wed, 23 Dec 2026 01:54:38 +0800
-Subject: [PATCH 05/11] 10-win7/0005: PowerShell 2 safe queries and bundled
+Subject: [PATCH 05/13] 10-win7/0005: PowerShell 2 safe queries and bundled
  pwsh helpers
 
 Bare Win7 ships Windows PowerShell 2.0 (no Get-CimInstance, ConvertTo-Json, or ::new syntax).
@@ -16,10 +16,11 @@ Verified: 2026-12-23 9e7a095561
  apps/desktop/scripts/installer.nsh            | 23 +++++++++++++++
  .../scripts/uninstall-registration.ps1        |  3 +-
  apps/desktop/src/command-manager-entry.ts     |  4 ++-
- .../src/default-directory.ts                  |  2 +-
+ .../src/default-directory.ts                  |  7 +++--
+ .../host-environment/src/environment-query.ts |  2 ++
  .../host-environment/src/environment.ts       | 17 +++++++++--
  .../src/file-applications-windows.ts          | 29 +++++++++++++++++--
- 8 files changed, 86 insertions(+), 13 deletions(-)
+ 9 files changed, 91 insertions(+), 15 deletions(-)
 
 diff --git a/apps/desktop/installer/uninstall.nsh b/apps/desktop/installer/uninstall.nsh
 index 151d9c7b04..b3246cac6e 100644
@@ -158,20 +159,38 @@ index 9204485cc5..09eb150c16 100644
        { stdio: ['pipe', 'pipe', 'inherit'], windowsHide: true })
      child.stdout.pipe(process.stdout)
 diff --git a/packages/api/workspace-controller/src/default-directory.ts b/packages/api/workspace-controller/src/default-directory.ts
-index b15fea8b94..14386325c2 100644
+index b15fea8b94..d9f38d463d 100644
 --- a/packages/api/workspace-controller/src/default-directory.ts
 +++ b/packages/api/workspace-controller/src/default-directory.ts
-@@ -55,7 +55,7 @@ export async function defaultWorkspaceDirectory(
+@@ -55,9 +55,10 @@ export async function defaultWorkspaceDirectory(
        case 'win32':
          ({ stdout } = await run('powershell.exe', [
            '-NoLogo', '-NoProfile', '-NonInteractive', '-Command',
 -          '[Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false); '
+-          + '[Environment]::GetFolderPath([Environment+SpecialFolder]::MyDocuments, '
+-          + '[Environment+SpecialFolderOption]::DoNotVerify)',
 +          '[Console]::OutputEncoding = [System.Text.Encoding]::GetEncoding(65001); '
-           + '[Environment]::GetFolderPath([Environment+SpecialFolder]::MyDocuments, '
-           + '[Environment+SpecialFolderOption]::DoNotVerify)',
++          + '$d = [Environment]::GetFolderPath([Environment+SpecialFolder]::MyDocuments); '
++          + 'if (-not $d) { $d = Join-Path $env:USERPROFILE "Documents" }; '
++          + '$d',
          ], signal, 'hidden'))
+         break
+       case 'linux':
+diff --git a/packages/telemetry/host-environment/src/environment-query.ts b/packages/telemetry/host-environment/src/environment-query.ts
+index 4fdfd8f6eb..3cb66c1cc7 100644
+--- a/packages/telemetry/host-environment/src/environment-query.ts
++++ b/packages/telemetry/host-environment/src/environment-query.ts
+@@ -41,6 +41,8 @@ export async function queryEnvironment(command: string, args: readonly string[],
+     // Synchronous OS spawn failures create no child; other queries remain owned.
+     return { kind: 'missing', reason: 'query-failed' }
+   }
++  // Windows PowerShell 2.0 -EncodedCommand waits for stdin EOF before exiting; close the unused pipe.
++  child.stdin?.end()
+   // execFile can report abort before stdio closes; disposal owns both settlements.
+   const closed = new Promise<void>((resolve) => { child.once('close', () => { resolve() }) })
+   const [output] = await Promise.all([result.promise, closed])
 diff --git a/packages/telemetry/host-environment/src/environment.ts b/packages/telemetry/host-environment/src/environment.ts
-index 47d2b00423..9e774207e1 100644
+index 47d2b00423..0c5c902b1d 100644
 --- a/packages/telemetry/host-environment/src/environment.ts
 +++ b/packages/telemetry/host-environment/src/environment.ts
 @@ -40,12 +40,23 @@ const windowsCpu = z.array(z.object({ cores: z.number().int().positive().nullabl
@@ -193,10 +212,10 @@ index 47d2b00423..9e774207e1 100644
 -ConvertTo-Json -Compress -InputObject @(Get-CimInstance -ClassName Win32_Processor -Property NumberOfCores,Architecture | ForEach-Object { @{ cores = $_.NumberOfCores; architecture = $_.Architecture } })
 +$ProgressPreference = 'SilentlyContinue'
 +$locator = New-Object -ComObject WbemScripting.SWbemLocator
-+$wmi = $locator.ConnectServer('.', 'root\cimv2')
++$wmi = $locator.ConnectServer('.', 'root\\cimv2')
 +$cpuResult = $wmi.ExecQuery('SELECT NumberOfCores, Architecture FROM Win32_Processor')
 +$items = @()
-+foreach ($c in $cpuResult) { $items = $items + ('{"cores":' + [int]($c.Properties_('NumberOfCores').Value) + ',"architecture":' + [int]($c.Properties_('Architecture').Value) + '}') }
++foreach ($c in $cpuResult) { $items = $items + ('{"cores":' + [int]($c.Properties_.Item('NumberOfCores').Value) + ',"architecture":' + [int]($c.Properties_.Item('Architecture').Value) + '}') }
 +[Console]::Out.Write('[' + ($items -join ',') + ']')
  `
  

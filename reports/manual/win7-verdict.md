@@ -2,7 +2,21 @@
 
 本文件记录补丁集的验证结论。`tools/release/prepare.mjs` 会提取下方 `## 当前结论` 段落写入 `dist/release-notes.md`。项目许可证与 `kimi-code-win7` 相同：**MITNC-1.0（`LicenseRef-MITNC-1.0`）**。
 
-## 当前结论（上游 pin `a27af8b2726eccfcbdbffc1c79b5100248bb81bc`，上游版本 `0.4.0-rc.1`）
+## 当前结论（上游 pin `a27af8b2726eccfcbdbffc1c79b5100248bb81bc`，上游版本 `0.4.0-rc.1`，补丁版本 `0.1.1`）
+
+当前上游 pin：`upstream.json` `tracking.pin: "master"`、`tracking.commit: "a27af8b2726eccfcbdbffc1c79b5100248bb81bc"`（上游 `package.json` 版本 **`0.4.0-rc.1`**，对应上游 tag `dsh-v0.4.0-rc.1`）；Electron **`44.11.5`** / 内嵌 Node **`24.22.3`**；`scripts/primary-runtime/lock.json` 的 win-x64 内容未变。补丁集现为 **13 条**：在上一轮 11 条基础上新增 `10-win7/0009-file-associations-raw-com.patch`（Win7 .NET 6 RCW 无法包装 `SHAssocEnumHandlers` 返回对象 → 改用原始 COM vtable）与 `10-win7/0010-sandbox-job-fallback-in-win7-outer-jobs.patch`（ACL 沙箱 runner 在 Win7 外层 Job 下回退跳过内层 Job 分配），并修正 `10-win7/0005`（PS2 WMI 用 `.Properties_.Item(...)`、`-EncodedCommand` 关闭 stdin、Documents 目录回退）。`patch lint` **13 条 0 错误 0 警告**、`patch verify --fetch=false` **13 exact**、`overlay check` 7/0、`check` 4/4、维护单测 **55/55**、上游聚焦 `vitest` **9 文件 129 passed / 1 skipped**。
+
+本地最终候选安装包 `deepseek-harness-win7-0.4.0-rc.1-win-x64-unsigned.exe`（`D:\dsh-win7-out\`，**502,059,730 字节**，SHA-256 **`e650543380e243953bf6129efba20af6d0908a2f7767a5dee70e2bbc132403bb`**）实测结论：
+
+1. **构建机全量门禁全过**：`build dist` **exit 0**（上游 `run-gates` 12 门全过、Office 文档往返转换通过；`package check` **87 项断言**在解包树与静默安装目录各全过一遍；6 入口 `win7 graph` **0 unresolved**；严格导入审计 **1360 PE / 13861 导入 / 0 unhandled**；kit 一致性 26 个 DLL 逐字节一致；`runcheck` **6/6**；宿主静默 per-user 安装/运行/卸载 `install-check` 通过）。
+2. **真机 Windows 7 SP1 x64（`azusa@192.168.0.107:22`）`hostprobe`：13/13 PASS**（报告 `reports/manual/win7-hostprobe-2026-12-27T16-01-38Z`，覆盖 install/kit-smoke/node/python/pwsh/posix/office/terminal/cli/web/gui/uninstall）。
+3. **真机 `llmprobe`：PASS**（`http://192.168.0.110:8080/v1`，模型 `qwen3.8-flash-next-iq3_xxs`；报告 `win7-llmprobe-2026-12-27T16-04-58Z`，`modelsOk/chatOk/toolOk/homeIsoOk` 全 true，静默卸载零残留）。
+4. **Session 1 综合能力探针：20/20 PASS（连续两轮）**（`reports/manual/win7-capability-probe-2026-12-27.{md,json}`）：Python 14 个预置包导入、`pip 26.2.1`、`venv` 创建、`pnpm 11.28.5` 离线安装本地依赖、`sharp` 图像缩放、`node-pty` 加载、`koffi` FFI、`directory-picker-native` 导入、`nativeFileApplications` 文件关联（11 个处理器）、`host-environment` 遥测（`6.1.7601.27366`/x64/12 核）、`dsh-win7://` 协议注册、CLI shim `--version`、PS2 版本/CPU/文档目录查询、ACL 沙箱 pwsh workspace-write 写入/越界拒绝/read-only 拒绝。
+5. **Agent headless pwsh 工具端到端：连续两轮 PASS**（`win7-pwshprobe-2026-12-27.{md,json}`）：模型实际调用 `pwsh` 工具执行 `Get-Content canary.txt -Raw`（会话日志 `tool/call name=pwsh`、job completed），回复随机 canary 与文件一致；`command-manager` PATH install/remove 与 PS2 open-in-app 图标提取（2,653 字节 PNG）亦通过。
+6. **CUA（电脑操作）评估：保持禁用**（`reports/manual/win7-cua-assessment.md`）：上游 `dsh-cua-windows` 为框架依赖 `net48`（裸 Win7 无 .NET 4.8）、硬编码 Win10 19041 检查，并依赖 WinRT `Windows.Graphics.Capture`（`combase.dll`）、`GetDpiForWindow`/`SetThreadDpiAwarenessContext`、`shcore.dll`、`GetApplicationUserModelId`、`shell:AppsFolder`、D3D12/DirectComposition；真机 `dsh-cua-windows.exe` 输出 `UNSUPPORTED`（exit -1），`dsh-app-cast-helper.exe` exit 3。启用需要 fork 级重写，不属于最小补丁范围。
+7. **已知 Win7 平台限制**（`reports/manual/win7-sandbox-session0-evidence.md`）：交互式 Session 1 沙箱正常；Session 0（SSH/WMI）下受限令牌沙箱子进程（cmd/pwsh/where/hostname 等）均 `0xC0000142`；MSYS/Git Bash 在写限制受限令牌下报 `couldn't create signal pipe, Win32 error 5`（上游 Windows 默认禁用 bash 工具、使用 pwsh 工具；沙箱外 bash/git 正常）。已评估 MinGit `2.98.0-rc1`（PR #148 只修 AppContainer）与 `msys-sandbox-compat` shim（Win7 退出 1），均未采用。
+
+## 历史结论（pin `a27af8b2726eccfcbdbffc1c79b5100248bb81bc`，上游 `0.4.0-rc.1` 首次构建，补丁 0.1.0）
 
 当前上游 pin：`upstream.json` `tracking.pin: "master"`、`tracking.commit: "a27af8b2726eccfcbdbffc1c79b5100248bb81bc"`（上游 `package.json` 版本 **`0.4.0-rc.1`**，对应上游 tag `dsh-v0.4.0-rc.1`），Electron **`44.11.5`** / 内嵌 Node **`24.22.3`** 与上一 pin 相同；`scripts/primary-runtime/lock.json` 的 `win-x64` 内容逐字节未变（仅新增 `win-arm64` 条目）。本轮回滚 11 条补丁：上游重构了桌面打包脚本（`desktop-build-paths.mjs`、`electron-builder-config.mjs`、`installer.nsh`、`package-target.ts`、`prepare-*` 等），`20-build/0001` 与 `20-build/0002` 按新上游结构逐项移植（代码行数 97+/16- 与 72+/10- 与旧补丁完全一致），其余 9 条干净应用/重滚；`patch lint` **11 条 0 错误 0 警告**、`patch verify --fetch=false` **11 exact**、`overlay check` **7 文件 0 错误**、`check` **4/4**（Win7 面审计新增 13 个文件逐项研判为良性：12 个为 JS 属性 `.node` 误报，1 个为构建期 CUA 辅助选择 `cua/src/native-build.ts`，CUA 已在 Win7 由 `10-win7/0004` 禁用；已更新审计基线）、维护单测 **55/55 通过**、kit **26 DLL** 构建与双模式 smoke 全 PASS。
 

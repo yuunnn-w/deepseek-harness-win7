@@ -1,0 +1,156 @@
+{
+  "startedAt": "2026-12-27T16:13:01.571Z",
+  "appDir": "D:\\Code\\dsh-win7-cua",
+  "checks": {
+    "environment": {
+      "ok": true,
+      "node": "24.22.3",
+      "electron": "44.11.5",
+      "arch": "x64",
+      "platform": "win32",
+      "cwd": "D:\\Code\\dsh-win7-cua\\cap\\probe"
+    },
+    "pythonPackages14": {
+      "ok": true,
+      "status": 0,
+      "packages": 14,
+      "stderr": ""
+    },
+    "pipVersion": {
+      "ok": true,
+      "status": 0,
+      "stdout": "pip 26.2.1 from D:\\Code\\dsh-win7-cua\\resources\\runtime\\primary-runtime\\dependencies\\python\\Lib\\site-packages\\pip (python 3.12)",
+      "stderr": ""
+    },
+    "pythonVenv": {
+      "ok": true,
+      "status": 0,
+      "stdout": "D:\\Code\\dsh-win7-cua\\cap\\probe\\venv\r\n25.0.1",
+      "stderr": ""
+    },
+    "pnpmVersion": {
+      "ok": true,
+      "status": 0,
+      "stdout": "11.28.5",
+      "stderr": ""
+    },
+    "pnpmLocalInstall": {
+      "ok": true,
+      "status": 0,
+      "installStdout": "Progress: resolved 1, reused 0, downloaded 0, added 0\nPackages: +1\n+\nPackages are hard linked from the content-addressable store to the virtual store.\n  Content-addressable store is at: D:\\Code\\dsh-win7-cua\\cap\\probe\\pnpm-store\\v11\n  Virtual store is at:             node_modules/.pnpm\nProgress: resolved 1, reused 1, downloaded 0, added 1, done\n\ndependencies:\n+ local-dep 1.0.0\n\nDone in 758ms using pnpm v11.28.5\n",
+      "installStderr": "",
+      "requireStdout": "LOCAL_DEP_OK"
+    },
+    "sharp": {
+      "ok": true,
+      "width": 8,
+      "height": 8,
+      "format": "png",
+      "vips": "8.18.7"
+    },
+    "nodePtyLoad": {
+      "ok": true,
+      "exports": [
+        "native",
+        "spawn",
+        "fork",
+        "createTerminal",
+        "open"
+      ]
+    },
+    "koffiFfi": {
+      "ok": true,
+      "screenWidth": 1920
+    },
+    "directoryPickerNativeImport": {
+      "ok": true,
+      "exports": [
+        "default",
+        "pickNativeDirectory"
+      ]
+    },
+    "nativeFileApplications": {
+      "ok": true,
+      "count": 11,
+      "names": [
+        "记事本",
+        "写字板",
+        "Notepad3",
+        "Firefox"
+      ]
+    },
+    "hostEnvironment": {
+      "ok": true,
+      "os_version": "6.1.7601.27366",
+      "os_version_full": "6.1.7601.27366",
+      "os_build": "7601",
+      "os_arch": "x64",
+      "cpu_physical_core_count": 12,
+      "missing_fields": {}
+    },
+    "protocolRegistry": {
+      "ok": true,
+      "status": 0,
+      "command": "    (Ĭ��)    REG_SZ    \"D:\\Code\\dsh-win7-cua\\DeepSeek Harness Win7.exe\" \"%1\""
+    },
+    "cliShims": {
+      "ok": true,
+      "rootStatus": 0,
+      "nestedStatus": 0,
+      "stdout": "0.4.0-rc.1",
+      "stderr": ""
+    },
+    "ps2VersionQuery": {
+      "ok": true,
+      "status": 0,
+      "parsed": {
+        "major": 6,
+        "minor": 1,
+        "build": "7601",
+        "revision": 27366
+      },
+      "stderr": ""
+    },
+    "ps2CpuQuery": {
+      "ok": true,
+      "status": 0,
+      "parsed": [
+        {
+          "cores": 8,
+          "architecture": 9
+        },
+        {
+          "cores": 4,
+          "architecture": 9
+        }
+      ],
+      "stderr": ""
+    },
+    "ps2DefaultDirectory": {
+      "ok": true,
+      "status": 0,
+      "stdout": "D:\\Code\\dsh-win7-cua\\cap\\probe\\Documents",
+      "stderr": ""
+    },
+    "sandboxPwshWorkspaceWrite": {
+      "ok": true,
+      "status": 0,
+      "content": "PWSH_SB_OK",
+      "stderr": ""
+    },
+    "sandboxPwshOutsideDenied": {
+      "ok": true,
+      "status": 1,
+      "outsideExists": false,
+      "stderr": "Set-Content: Access to the path 'C:\\Windows\\Temp\\dsh-win7-cap-outside.txt' is denied."
+    },
+    "sandboxPwshReadOnlyDenied": {
+      "ok": true,
+      "status": 1,
+      "fileExists": false,
+      "stderr": "Set-Content: Access to the path 'D:\\Code\\dsh-win7-cua\\cap\\probe\\ws\\pwsh-ro-denied.txt' is denied."
+    }
+  },
+  "finishedAt": "2026-12-27T16:13:12.004Z",
+  "ok": true
+}

@@ -1,7 +1,7 @@
-From 6af38e1a429374d580415c18fd8ac97720efa91d Mon Sep 17 00:00:00 2001
+From f43cc0c582e99ced7818f0c1aa65fce6bacf8276 Mon Sep 17 00:00:00 2001
 From: deepseek-harness-win7 patchset <patchset@deepseek-harness-win7.invalid>
 Date: Wed, 23 Dec 2026 01:54:37 +0800
-Subject: [PATCH 04/11] 10-win7/0004: disable native computer use on Windows 7
+Subject: [PATCH 04/13] 10-win7/0004: disable native computer use on Windows 7
 
 dsh-cua-windows helper explicitly requires Windows 10 build 19041 and exits UNSUPPORTED on Win7.
 Disable the CUA group and native provider on Win7 so profiles never attempt to launch it or advertise it as enabled.

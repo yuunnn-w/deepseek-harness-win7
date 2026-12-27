@@ -1,0 +1,118 @@
+From acb1906702fce63b526526b3e52a28fa3c5ebf78 Mon Sep 17 00:00:00 2001
+From: deepseek-harness-win7 patchset <patchset@deepseek-harness-win7.invalid>
+Date: Sun, 27 Dec 2026 22:12:08 +0800
+Subject: [PATCH 13/13] 10-win7/0010: fall back from inner Job assignment
+ inside Win7 outer Jobs
+
+The Windows ACL sandbox runner spawns children through spawnInheritedJobProcess, which assigns each child
+to a new kill-on-close Job. On Windows 7 (no nested Jobs) inside an outer Job (OpenSSH session, Task
+Scheduler, CI), AssignProcessToJobObject fails with Win32 5 and every sandboxed command fails. Detect the
+NT 6.1 outer-Job case and resume the child without the inner Job; the outer Job still owns its lifetime,
+and the empty Job handle is returned so callers close it normally.
+
+Upstream: not-required
+Topic: 10-win7
+Verified: 2026-12-27 a27af8b272
+---
+ .../subprocess/win32-process/src/index.ts     |  1 +
+ .../subprocess/win32-process/src/process.ts   | 33 ++++++++++++++++---
+ .../tests/ordinary-process.spec.ts            | 18 ++++++++++
+ 3 files changed, 47 insertions(+), 5 deletions(-)
+
+diff --git a/packages/subprocess/win32-process/src/index.ts b/packages/subprocess/win32-process/src/index.ts
+index 5fc6de85ce..96501ee1a9 100644
+--- a/packages/subprocess/win32-process/src/index.ts
++++ b/packages/subprocess/win32-process/src/index.ts
+@@ -20,6 +20,7 @@ export type {
+ } from './ffi.ts'
+ export {
+   closeHandleChecked,
++  currentProcessInOuterJob,
+   drainPipe,
+   isJobEmpty,
+   pollProcessExit,
+diff --git a/packages/subprocess/win32-process/src/process.ts b/packages/subprocess/win32-process/src/process.ts
+index ab83f5555f..32819080a0 100644
+--- a/packages/subprocess/win32-process/src/process.ts
++++ b/packages/subprocess/win32-process/src/process.ts
+@@ -338,6 +338,24 @@ export function waitForProcessExit(api: Win32ProcessBindings, process: NativePtr
+   }
+ }
+ 
++/**
++ * Whether the current process already belongs to an outer Job on Windows 7.
++ * NT 6.1 has no nested Jobs; inside an outer Job assigning a child to a second kill-on-close Job fails
++ * with ERROR_ACCESS_DENIED, while the outer Job already owns the child's lifetime.
++ * @param api - Win32 process bindings.
++ * @param releaseVersion - OS release string selecting the NT 6.1 path (defaults to os.release()).
++ * @returns true when inner Job assignment may be skipped on Win7.
++ */
++export function currentProcessInOuterJob(
++  api: Pick<Win32ProcessBindings, 'getCurrentProcess' | 'isProcessInJob'>,
++  releaseVersion: string = os.release(),
++): boolean {
++  if (!releaseVersion.startsWith('6.1')) return false
++  const inJob = Buffer.alloc(4)
++  if (api.isProcessInJob(api.getCurrentProcess(), null, inJob) === 0) return false
++  return inJob.readUInt32LE(0) !== 0
++}
++
+ function createKillOnCloseJob(api: Win32ProcessBindings): NativePtr {
+   const job = api.createJobObjectW(null, null)
+   if (isNullPtr(job)) throwLastError(api, 'CreateJobObjectW')
+@@ -503,11 +521,16 @@ function spawnJobProcess(
+   }
+   if (api.assignProcessToJobObject(job, info.hProcess) === 0) {
+     const win32Code = api.getLastError()
+-    api.terminateProcess(info.hProcess, 1)
+-    closeBestEffort(api, info.hThread)
+-    closeBestEffort(api, info.hProcess)
+-    api.closeHandle(job)
+-    throwWin32(api, 'AssignProcessToJobObject', win32Code, `pid ${info.dwProcessId}`)
++    if (!(win32Code === abi.ERROR_ACCESS_DENIED && currentProcessInOuterJob(api))) {
++      api.terminateProcess(info.hProcess, 1)
++      closeBestEffort(api, info.hThread)
++      closeBestEffort(api, info.hProcess)
++      api.closeHandle(job)
++      throwWin32(api, 'AssignProcessToJobObject', win32Code, `pid ${info.dwProcessId}`)
++    }
++    // Windows 7 has no nested Jobs: the outer Job (OpenSSH, Task Scheduler, CI) already owns the child's
++    // lifetime. Keep the empty Job handle so callers close it normally and resume the child without the
++    // inner kill-on-close Job.
+   }
+   if (api.resumeThread(info.hThread) === 0xFFFFFFFF) {
+     const win32Code = api.getLastError()
+diff --git a/packages/subprocess/win32-process/tests/ordinary-process.spec.ts b/packages/subprocess/win32-process/tests/ordinary-process.spec.ts
+index 2810b5b5f8..2375578fa3 100644
+--- a/packages/subprocess/win32-process/tests/ordinary-process.spec.ts
++++ b/packages/subprocess/win32-process/tests/ordinary-process.spec.ts
+@@ -2,6 +2,7 @@ import koffi from 'koffi'
+ import { describe, expect, it, vi } from 'vitest'
+ import {
+   closeHandleChecked,
++  currentProcessInOuterJob,
+   isJobEmpty,
+   pollProcessExit,
+   probeCurrentTokenJobSupport,
+@@ -348,4 +349,21 @@ describe('ordinary Job process operations', () => {
+       expectFailure(invalid as NativePtr | null)
+     }
+   })
++
++  it('detects NT 6.1 processes inside an outer Job only', () => {
++    const inJob = vi.fn((_process: NativePtr, _job: NativePtr | null, result: Buffer) => {
++      result.writeUInt32LE(1, 0)
++      return 1
++    })
++    const notInJob = vi.fn((_process: NativePtr, _job: NativePtr | null, result: Buffer) => {
++      result.writeUInt32LE(0, 0)
++      return 1
++    })
++    const getCurrentProcess = vi.fn(() => 999n as NativePtr)
++    expect(currentProcessInOuterJob({ getCurrentProcess, isProcessInJob: inJob }, '6.1.7601')).toBe(true)
++    expect(getCurrentProcess).toHaveBeenCalled()
++    expect(currentProcessInOuterJob({ getCurrentProcess, isProcessInJob: notInJob }, '6.1.7601')).toBe(false)
++    expect(currentProcessInOuterJob({ getCurrentProcess, isProcessInJob: inJob }, '10.0.22631')).toBe(false)
++    expect(currentProcessInOuterJob({ getCurrentProcess, isProcessInJob: vi.fn(() => 0) }, '6.1.7601')).toBe(false)
++  })
+ })
