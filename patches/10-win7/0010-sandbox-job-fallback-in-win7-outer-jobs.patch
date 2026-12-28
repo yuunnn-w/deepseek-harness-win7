@@ -1,7 +1,7 @@
-From acb1906702fce63b526526b3e52a28fa3c5ebf78 Mon Sep 17 00:00:00 2001
+From 372919bb19a8d9a010686f759f6f2488207a2109 Mon Sep 17 00:00:00 2001
 From: deepseek-harness-win7 patchset <patchset@deepseek-harness-win7.invalid>
 Date: Sun, 27 Dec 2026 22:12:08 +0800
-Subject: [PATCH 13/13] 10-win7/0010: fall back from inner Job assignment
+Subject: [PATCH 13/14] 10-win7/0010: fall back from inner Job assignment
  inside Win7 outer Jobs
 
 The Windows ACL sandbox runner spawns children through spawnInheritedJobProcess, which assigns each child

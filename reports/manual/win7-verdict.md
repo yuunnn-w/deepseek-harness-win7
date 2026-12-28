@@ -2,7 +2,20 @@
 
 本文件记录补丁集的验证结论。`tools/release/prepare.mjs` 会提取下方 `## 当前结论` 段落写入 `dist/release-notes.md`。项目许可证与 `kimi-code-win7` 相同：**MITNC-1.0（`LicenseRef-MITNC-1.0`）**。
 
-## 当前结论（上游 pin `a27af8b2726eccfcbdbffc1c79b5100248bb81bc`，上游版本 `0.4.0-rc.1`，补丁版本 `0.1.1`）
+## 当前结论（上游 pin `a27af8b2726eccfcbdbffc1c79b5100248bb81bc`，上游版本 `0.4.0-rc.1`，补丁版本 `0.1.2`）
+
+当前上游 pin 不变：`a27af8b2726eccfcbdbffc1c79b5100248bb81bc`（上游 `0.4.0-rc.1`，Electron 44.11.5 / Node 24.22.3）。补丁集现为 **14 条**，在 0.1.1 的 13 条基础上新增 `10-win7/0011-sandbox-session0-desktop.patch`（Win7 Session 0 沙箱私有窗口站/桌面 + `STARTUPINFO.lpDesktop`），并更新 overlay：`pipe-terminal.ts` 增加活动/前台进程检测，新增 `session0-desktop.ts`；`stage-posix` 补齐同版本 GNU coreutils 9.0 `base64.exe`/`sha256sum.exe`（来自 sha256 固定的 PortableGit 2.56.1.2）。`patch lint` **14 条 0 错误 0 警告**、`patch verify --fetch=false` **14 exact**、`overlay check` **8 文件 0 错误**、维护单测 **55/55**、`tsc -b` 与 `oxlint` 对改动包/文件干净。
+
+本地 0.1.2 候选安装包 `deepseek-harness-win7-0.4.0-rc.1-win-x64-unsigned.exe`（`D:\Code\TypeScript\deepseek-harness-win7\out\`，**502,107,675 字节**，SHA-256 **`fc13faa3f73d0776a2a18c08b6bca3bfa2e287400c476e82b2325d2ffffb9952`**）实测结论：
+
+1. **构建机全量门禁全过**：`build dist` **exit 0**；`package check` **89 项断言**在解包树与静默安装树各全过；6 入口 `win7 graph` **0 unresolved**；严格导入审计 **1362 PE / 13867 导入 / 0 unhandled**；kit 一致性 26 DLL 逐字节一致；`runcheck` **6/6**；静默 per-user 安装/运行/卸载 `install-check` 通过。
+2. **管道终端活动/前台检测**：主机真实 `pwsh 7.2.24` 提示符标记测试与打包后 `terminal_probe.mjs`（`ELECTRON_RUN_AS_NODE=1 DSH_WIN7_FORCE_PIPE_TERMINAL=1`）通过：`TERM_PROBE_OK`，`busyDuringChild=true`、`foregroundIsChild=true`、`activityAfterChild="unknown"`、`busyClearedAfterChild=true`、`runningAfterTerminate=false`。
+3. **Win7 Session 0 沙箱修复**：`sandbox_probe.mjs` 在打包 `win-unpacked` 上（带/不带 `DSH_WIN7_FORCE_SESSION0_DESKTOP=1`）通过：`pipeExit=7`、`insideExists=true`、`outsideExists=false`、`inheritExit=7`、`readOnlyWrote=false`；强制私有桌面路径下子进程报告 `WINSTA=dsh-win7-<pid>-<id>`、`DESKTOP=Default`，构建主机 Session 0 SYSTEM 计划任务亦通过。Session 1 与 Win10+ 保持原行为。
+4. **MinGit 额外工具**：`runtime posix` 主机探针通过：`base64 (GNU coreutils) 9.0`、`sha256sum (GNU coreutils) 9.0`，编码/哈希结果精确匹配，`win7 graph` 对 `base64.exe`/`sha256sum.exe` 等 5 条链 0 unresolved。
+5. **真机 Windows 7 本轮未复测（主机离线）**：`azusa@192.168.0.107:22` 在 0.1.2 构建与验证期间持续 `Connection closed by 192.168.0.107 port 22`（ping 超时/网关不可达），因此 `hostprobe` 新增的第 14 步 `sandbox0` 以及增强后的 `posix`/`terminal` 真机断言尚未重跑。相关探针脚本（`tests/smoke/win7/{probe.ps1,terminal_probe.mjs,sandbox_probe.mjs}`）已就绪；真机恢复后运行 `node tools/cli.mjs win7 hostprobe --installer out/...` 即可复核并补齐本报告。
+6. **0.1.1 及更早的真机结论保留在下文历史段落**：0.4.0-rc.1 的 13 步 `hostprobe` 13/13、`llmprobe`、20/20 Session-1 能力探针、headless pwsh 工具 2× PASS，以及 0.3.0-rc.4 的四套矩阵均为真实 Win7 证据；0.1.2 未改动这些已通过路径的兼容逻辑（Session 1/桌面启动行为不变）。
+
+## 历史结论（上游 pin `a27af8b2726eccfcbdbffc1c79b5100248bb81bc`，上游版本 `0.4.0-rc.1`，补丁版本 `0.1.1`）
 
 当前上游 pin：`upstream.json` `tracking.pin: "master"`、`tracking.commit: "a27af8b2726eccfcbdbffc1c79b5100248bb81bc"`（上游 `package.json` 版本 **`0.4.0-rc.1`**，对应上游 tag `dsh-v0.4.0-rc.1`）；Electron **`44.11.5`** / 内嵌 Node **`24.22.3`**；`scripts/primary-runtime/lock.json` 的 win-x64 内容未变。补丁集现为 **13 条**：在上一轮 11 条基础上新增 `10-win7/0009-file-associations-raw-com.patch`（Win7 .NET 6 RCW 无法包装 `SHAssocEnumHandlers` 返回对象 → 改用原始 COM vtable）与 `10-win7/0010-sandbox-job-fallback-in-win7-outer-jobs.patch`（ACL 沙箱 runner 在 Win7 外层 Job 下回退跳过内层 Job 分配），并修正 `10-win7/0005`（PS2 WMI 用 `.Properties_.Item(...)`、`-EncodedCommand` 关闭 stdin、Documents 目录回退）。`patch lint` **13 条 0 错误 0 警告**、`patch verify --fetch=false` **13 exact**、`overlay check` 7/0、`check` 4/4、维护单测 **55/55**、上游聚焦 `vitest` **9 文件 129 passed / 1 skipped**。
 

@@ -1,6 +1,6 @@
 {
   "name": "deepseek-harness-win7",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "private": true,
   "description": "Patch project for DeepSeek Harness (dsh): Windows 7 SP1 x64 support with an in-install-directory compatibility layer and bundled runtimes.",
   "license": "SEE LICENSE IN LICENSE",

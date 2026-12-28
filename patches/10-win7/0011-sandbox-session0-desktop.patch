@@ -1,0 +1,190 @@
+From 42b232c4782d3f64ebb2d2399cd739b541a3da96 Mon Sep 17 00:00:00 2001
+From: deepseek-harness-win7 patchset <patchset@deepseek-harness-win7.invalid>
+Date: Mon, 28 Dec 2026 14:04:24 +0800
+Subject: [PATCH 14/14] 10-win7/0011: create a private desktop for Win7 Session
+ 0 sandbox children
+
+On Windows 7 Session 0 the service window station/desktop DACL and integrity label do not admit a Low-integrity WRITE_RESTRICTED token, so restricted-token children die during DLL initialization with 0xC0000142. Create a private window station and Default desktop whose DACL grants Everyone and whose mandatory label is Low, then pass the desktop name through STARTUPINFO.lpDesktop. The path is enabled only on NT 6.1 Session 0 (DSH_WIN7_FORCE_SESSION0_DESKTOP=1 is the host test override) and closes its handles with the sandbox.
+
+Upstream: not-required
+
+Topic: 10-win7
+
+Verified: 2026-12-28 a27af8b272
+---
+ .../sandbox/sandbox-windows-acl/src/index.ts  | 27 ++++++++++++++++++-
+ .../sandbox/sandbox-windows-acl/src/spawn.ts  |  4 +--
+ packages/subprocess/win32-process/src/ffi.ts  |  1 +
+ .../subprocess/win32-process/src/process.ts   |  4 +++
+ .../tests/ordinary-process.spec.ts            | 15 +++++++++++
+ 5 files changed, 48 insertions(+), 3 deletions(-)
+
+diff --git a/packages/sandbox/sandbox-windows-acl/src/index.ts b/packages/sandbox/sandbox-windows-acl/src/index.ts
+index eb0276e544..87e052ff7f 100644
+--- a/packages/sandbox/sandbox-windows-acl/src/index.ts
++++ b/packages/sandbox/sandbox-windows-acl/src/index.ts
+@@ -18,6 +18,7 @@ import { assertPrivateTempDisjoint } from './path-boundary.ts'
+ import { drainPipe, spawnSandboxed, spawnSandboxedInherited, waitForExit } from './spawn.ts'
+ import { createRestrictedToken, findLogonSid, makeWellKnownSid, openCurrentProcessToken, restrictTokenIntegrity, setTokenDefaultDaclGrant } from './token.ts'
+ import * as abi from './win32-abi.ts'
++import { createSession0Desktop, type Session0Desktop } from './win7/session0-desktop.ts'
+ 
+ export { AclWriteGrant } from './grant.ts'
+ export { assertTempRootOutsideWorkspace, isTempRootInsideWorkspace } from './path-boundary.ts'
+@@ -138,6 +139,7 @@ export class AclSandbox {
+   private tempDirResolved: string | null | undefined
+   private api: Win32Bindings | undefined
+   private token: NativePtr | undefined
++  private desktop: Session0Desktop | undefined
+   private writeSidPtr: NativePtr | undefined
+   private tempWriteSidPtr: NativePtr | undefined
+   /** The well-known/logon SID allocations init() makes; freed by dispose() alongside the write SIDs. */
+@@ -252,6 +254,7 @@ export class AclSandbox {
+       // check. Prefer the private temp SID so sibling Sessions cannot share the grant. Creation still
+       // requires access to the parent.
+       setTokenDefaultDaclGrant(api, restrictedToken, this.tempWriteSidPtr ?? this.writeSidPtr ?? worldSid)
++      this.desktop = createSession0Desktop()
+       if (api.closeHandle(currentToken) === 0) throwLastError(api, 'CloseHandle', 'current process token')
+       currentTokenOpen = false
+       this.api = api
+@@ -274,6 +277,15 @@ export class AclSandbox {
+           cleanupFailures.push(cleanupError)
+         }
+       }
++      const desktop = this.desktop
++      this.desktop = undefined
++      if (desktop !== undefined) {
++        try {
++          desktop.close()
++        } catch (cleanupError) {
++          cleanupFailures.push(cleanupError)
++        }
++      }
+       for (const [label, sidPtr] of [['workspace write SID', this.writeSidPtr], ['temp write SID', this.tempWriteSidPtr]] as const) {
+         freeSidBestEffort(api, sidPtr, label, cleanupFailures)
+       }
+@@ -319,6 +331,7 @@ export class AclSandbox {
+       const native = spawnSandboxedInherited(api, token, {
+         command: options.command, args, cwd,
+         ...options.controlFileDescriptor === undefined ? {} : { controlFileDescriptor: options.controlFileDescriptor },
++        ...this.desktop === undefined ? {} : { desktop: this.desktop.name },
+       })
+       let exitCodePromise: Promise<number> | undefined
+       return {
+@@ -332,7 +345,10 @@ export class AclSandbox {
+       }
+     }
+ 
+-    const native = spawnSandboxed(api, token, { command: options.command, args, cwd })
++    const native = spawnSandboxed(api, token, {
++      command: options.command, args, cwd,
++      ...this.desktop === undefined ? {} : { desktop: this.desktop.name },
++    })
+     const stdout = drainPipe(api, native.stdoutRead)
+     const stderr = drainPipe(api, native.stderrRead)
+     // waitForExit is deliberately NOT started here: WaitForSingleObject blocks
+@@ -382,6 +398,15 @@ export class AclSandbox {
+         failures.push(error)
+       }
+     }
++    const desktop = this.desktop
++    this.desktop = undefined
++    if (desktop !== undefined) {
++      try {
++        desktop.close()
++      } catch (error) {
++        failures.push(error)
++      }
++    }
+     for (const sidPtr of this.sidAllocations.splice(0)) {
+       freeSidBestEffort(api, sidPtr, 'init SID allocation', failures)
+     }
+diff --git a/packages/sandbox/sandbox-windows-acl/src/spawn.ts b/packages/sandbox/sandbox-windows-acl/src/spawn.ts
+index be04b8ad63..f84004b23a 100644
+--- a/packages/sandbox/sandbox-windows-acl/src/spawn.ts
++++ b/packages/sandbox/sandbox-windows-acl/src/spawn.ts
+@@ -29,7 +29,7 @@ export interface SpawnedInherited extends SpawnedJobProcess {}
+ export function spawnSandboxed(
+   api: Win32Bindings,
+   token: NativePtr,
+-  options: { command: string; args: readonly string[]; cwd: string },
++  options: { command: string; args: readonly string[]; cwd: string; desktop?: string },
+ ): SpawnedNative {
+   return spawnPipedProcess(api, { ...options, token })
+ }
+@@ -44,7 +44,7 @@ export function spawnSandboxed(
+ export function spawnSandboxedInherited(
+   api: Win32Bindings,
+   token: NativePtr,
+-  options: { command: string; args: readonly string[]; cwd: string; controlFileDescriptor?: 7 },
++  options: { command: string; args: readonly string[]; cwd: string; controlFileDescriptor?: 7; desktop?: string },
+ ): SpawnedInherited {
+   return spawnInheritedJobProcess(api, { ...options, token })
+ }
+diff --git a/packages/subprocess/win32-process/src/ffi.ts b/packages/subprocess/win32-process/src/ffi.ts
+index 538c4541ed..c5a2533beb 100644
+--- a/packages/subprocess/win32-process/src/ffi.ts
++++ b/packages/subprocess/win32-process/src/ffi.ts
+@@ -42,6 +42,7 @@ export interface StartupInfoInput {
+   hStdInput: NativePtr
+   hStdOutput: NativePtr
+   hStdError: NativePtr
++  lpDesktop?: string
+   cbReserved2?: number
+   lpReserved2?: NativePtr
+ }
+diff --git a/packages/subprocess/win32-process/src/process.ts b/packages/subprocess/win32-process/src/process.ts
+index 32819080a0..f2e656295d 100644
+--- a/packages/subprocess/win32-process/src/process.ts
++++ b/packages/subprocess/win32-process/src/process.ts
+@@ -77,6 +77,8 @@ interface ProcessSpawnOptions {
+   args: readonly string[]
+   /** Existing child working directory. */
+   cwd: string
++  /** Optional `window station\desktop` for restricted-token children on Win7 Session 0. */
++  desktop?: string
+ }
+ 
+ /** Ordinary process creation inputs used by the local Win32 runner. */
+@@ -235,6 +237,7 @@ export function spawnPipedProcess(
+       hStdInput: stdIn.read,
+       hStdOutput: stdOut.write,
+       hStdError: stdErr.write,
++      ...options.desktop === undefined ? {} : { lpDesktop: options.desktop },
+     })
+     processInfo = allocProcessInfo()
+     const created = createRestrictedProcess(
+@@ -476,6 +479,7 @@ function spawnJobProcess(
+       hStdInput: stdio.stdin,
+       hStdOutput: stdio.stdout,
+       hStdError: stdio.stderr,
++      ...options.desktop === undefined ? {} : { lpDesktop: options.desktop },
+       ...controlDescriptorBlock === undefined ? {} : {
+         cbReserved2: controlDescriptorBlock.length,
+         lpReserved2: controlDescriptorBlock.pointer,
+diff --git a/packages/subprocess/win32-process/tests/ordinary-process.spec.ts b/packages/subprocess/win32-process/tests/ordinary-process.spec.ts
+index 2375578fa3..f1a273af2f 100644
+--- a/packages/subprocess/win32-process/tests/ordinary-process.spec.ts
++++ b/packages/subprocess/win32-process/tests/ordinary-process.spec.ts
+@@ -107,6 +107,21 @@ describe('ordinary Job process operations', () => {
+     expect(flags).toHaveBeenCalledWith(107n, 1, 0)
+   })
+ 
++  it('passes an explicit window station and desktop through STARTUPINFOW', () => {
++    let desktop: string | undefined
++    const bindings = api({
++      createProcessW: vi.fn((_app, _line, _pa, _ta, _inherit, _flags, _env, _cwd, startupPointer, processInfo) => {
++        const startup = koffi.decode(startupPointer, startupInfoType()) as { lpDesktop?: string }
++        desktop = startup.lpDesktop
++        koffi.encode(processInfo, processInformationType(), { hProcess: 60n, hThread: 61n, dwProcessId: 1234, dwThreadId: 5678 })
++        return 1
++      }),
++    })
++    expect(spawnCurrentTokenJobProcess(bindings, options({ desktop: 'dsh-win7-test\\Default' })))
++      .toEqual({ pid: 1234, process: 60n, job: 50n })
++    expect(desktop).toBe('dsh-win7-test\\Default')
++  })
++
+   it('refuses a control carrier that is not a pipe before creating the target', () => {
+     const createProcessW = vi.fn()
+     const closeHandle = vi.fn(() => 1)

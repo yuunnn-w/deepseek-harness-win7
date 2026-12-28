@@ -80,7 +80,7 @@
       ],
       "status": "implemented",
       "decision": "prefer-bundled-bash-5-3-from-mingit-2-56-1-2",
-      "evidence": "Bundled Git for Windows 2.56.1.2 MinGit supplies bash 5.3.20, coreutils 9.0, sed 4.10, grep 3.12, awk 5.4.2; applyWin7BundledEnv injects bundled posix PATH and stage-posix supplies usr/bin/bash.exe.",
+      "evidence": "Bundled Git for Windows 2.56.1.2 MinGit supplies bash 5.3.20, coreutils 9.0, sed 4.10, grep 3.12, awk 5.4.2; applyWin7BundledEnv injects bundled posix PATH and stage-posix supplies usr/bin/bash.exe plus matching GNU coreutils 9.0 base64.exe/sha256sum.exe from sha256-pinned PortableGit 2.56.1.2 (MinGit minimal bundle omits them).",
       "patches": [
         "10-win7/0002-inject-bundled-path-into-subprocess.patch"
       ]
@@ -121,7 +121,7 @@
       "status": "implemented",
       "decision": "pipe-terminal-on-pre-win10-kernels",
       "notes": "ConPTY needs Win10 kernel condrv.sys driver (cannot be emulated in user mode). Pre-Win10 kernels use PipeTerminalHandle; Windows 10+ keeps upstream node-pty ConPTY unchanged.",
-      "evidence": "spawnTerminal routes to PipeTerminalHandle without requiring node-pty on Win7 (shouldUsePipeTerminal checks kernel major < 10); pipe-terminal owns lifecycle, merged output stream and idempotent taskkill tree cleanup.",
+      "evidence": "spawnTerminal routes to PipeTerminalHandle without requiring node-pty on Win7 (shouldUsePipeTerminal checks kernel major < 10); pipe-terminal owns lifecycle, merged output stream, idempotent taskkill tree cleanup, and activity/foreground observation via Toolhelp32 descendants (excluding conhost/OpenConsole) plus the controlled shell OSC 133;D prompt marker.",
       "patches": [
         "10-win7/0003-pipe-terminals-before-win10.patch"
       ],

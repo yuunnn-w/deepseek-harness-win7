@@ -1,7 +1,7 @@
-From ec1ae23ba1219707c28d9d6e3a8a103d526cb2d2 Mon Sep 17 00:00:00 2001
+From d2be036c7d9a3c00bde441de9707c6578278240a Mon Sep 17 00:00:00 2001
 From: deepseek-harness-win7 patchset <patchset@deepseek-harness-win7.invalid>
 Date: Wed, 23 Dec 2026 01:54:39 +0800
-Subject: [PATCH 10/13] 20-build/0003: make NSIS frame and cleanup compatible
+Subject: [PATCH 10/14] 20-build/0003: make NSIS frame and cleanup compatible
  with Win7
 
 DWM-disabled classic Win7 themes must not abort InstallerGuiInit, and uninstall cleanup scripts use PS5 syntax.

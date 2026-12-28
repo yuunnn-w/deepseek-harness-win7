@@ -49,9 +49,15 @@ async function download(url, target) {
   }
 }
 
-function unpackSevenZip(archive, into) {
-  for (const [cmd, args] of [['7z', ['x', `-o${into}`, archive]], ['7za', ['x', `-o${into}`, archive]]]) {
-    const r = spawnSync(cmd, args, { stdio: 'inherit', shell: false });
+function unpackSevenZip(archive, into, targets) {
+  const selections = targets?.length ? targets : [];
+  const candidates = [
+    '7z',
+    '7za',
+    path.join(process.env.ProgramFiles ?? 'C:\\Program Files', '7-Zip', '7z.exe'),
+  ];
+  for (const cmd of candidates) {
+    const r = spawnSync(cmd, ['x', '-y', `-o${into}`, archive, ...selections], { stdio: 'inherit', shell: false });
     if (!r.error && r.status === 0) return true;
   }
   return false;
@@ -124,7 +130,7 @@ export async function run(argv) {
           fail(`${artifact.name}: pinned paths are stale — update extract.targets in ${path.relative(process.cwd(), CONFIG.vendorManifest)} or pin the version deliberately.`);
         }
         for (const name of wanted) log(`found ${name}`);
-      } else if (!unpackSevenZip(archive, targetDir)) {
+      } else if (!unpackSevenZip(archive, targetDir, wanted)) {
         fail(`could not unpack ${path.basename(archive)} — no 7-Zip on this machine, and the pinned entries (${wanted.join(', ')}) are not in ${targetDir}.`);
       } else {
         for (const name of wanted) if (!(await findTarget(name))) missing.push(name);

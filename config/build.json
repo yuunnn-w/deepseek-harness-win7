@@ -65,7 +65,7 @@
         "env": {
           "DSH_WIN7_USE_PROXY": "1"
         },
-        "note": "fetch and sha256-verify YY-Thunks, MinGit, portable PowerShell and Electron zips"
+        "note": "fetch and sha256-verify YY-Thunks, MinGit, PortableGit coreutils tools, portable PowerShell and Electron archives"
       },
       {
         "cwd": ".",

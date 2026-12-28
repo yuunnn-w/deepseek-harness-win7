@@ -143,6 +143,8 @@ function Do-install {
         'resources\runtime\pwsh\pwsh.exe',
         'resources\runtime\pwsh\ucrtbase.dll',
         'resources\runtime\posix\usr\bin\bash.exe',
+        'resources\runtime\posix\usr\bin\base64.exe',
+        'resources\runtime\posix\usr\bin\sha256sum.exe',
         'resources\runtime\posix\usr\bin\win7fixups.dll',
         'resources\runtime\posix\cmd\git.exe',
         'resources\runtime\primary-runtime\dependencies\node\bin\node.exe',
@@ -261,18 +263,27 @@ awk 'BEGIN{print 6*7}' > "$rootFw/out/awk_out.txt"
 sed -n 's/alpha/ALPHA/p' "$rootFw/tmp/posix_in.txt" > "$rootFw/out/sed_out.txt"
 grep -c 'gamma' "$rootFw/tmp/posix_in.txt" > "$rootFw/out/grep_out.txt"
 git --version > "$rootFw/out/git_ver.txt"
+base64 --version > "$rootFw/out/base64_ver.txt"
+sha256sum --version > "$rootFw/out/sha256sum_ver.txt"
+printf 'win7-posix' | base64 > "$rootFw/out/base64_out.txt"
+printf 'win7-posix' | sha256sum | cut -d' ' -f1 > "$rootFw/out/sha256_out.txt"
 "@
     $shPath = Join-Path $Root 'posix_probe.sh'
     [IO.File]::WriteAllText($shPath, ($shBody -replace "`r`n", "`n"), (New-Object System.Text.UTF8Encoding($false)))
 
     $rb = Invoke-RunWait $bash ('--noprofile --norc ' + (Q (($shPath -replace '\\', '/')))) $Root '' @() 60000
     $pipeTxt = ''; $bashVer = ''; $awkTxt = ''; $sedTxt = ''; $grepTxt = ''
+    $base64Ver = ''; $sha256Ver = ''; $b64Txt = ''; $shaTxt = ''
     if (Test-Path "$out\bash_ver.txt") { $bashVer = ([IO.File]::ReadAllText("$out\bash_ver.txt")).Trim() }
     if (Test-Path "$out\posix_pipe.txt") { $pipeTxt = ([IO.File]::ReadAllText("$out\posix_pipe.txt")).Trim() }
     if (Test-Path "$out\awk_out.txt") { $awkTxt = ([IO.File]::ReadAllText("$out\awk_out.txt")).Trim() }
     if (Test-Path "$out\sed_out.txt") { $sedTxt = ([IO.File]::ReadAllText("$out\sed_out.txt")).Trim() }
     if (Test-Path "$out\grep_out.txt") { $grepTxt = ([IO.File]::ReadAllText("$out\grep_out.txt")).Trim() }
-    $bashOk = (-not $rb.timedOut -and $rb.exitCode -eq 0 -and $bashVer.StartsWith('5.3') -and $pipeTxt -eq 'alpha beta' -and $awkTxt -eq '42' -and $sedTxt -eq 'ALPHA' -and $grepTxt -eq '1')
+    if (Test-Path "$out\base64_ver.txt") { $base64Ver = ([IO.File]::ReadAllText("$out\base64_ver.txt")).Trim() }
+    if (Test-Path "$out\sha256sum_ver.txt") { $sha256Ver = ([IO.File]::ReadAllText("$out\sha256sum_ver.txt")).Trim() }
+    if (Test-Path "$out\base64_out.txt") { $b64Txt = ([IO.File]::ReadAllText("$out\base64_out.txt")).Trim() }
+    if (Test-Path "$out\sha256_out.txt") { $shaTxt = ([IO.File]::ReadAllText("$out\sha256_out.txt")).Trim() }
+    $bashOk = (-not $rb.timedOut -and $rb.exitCode -eq 0 -and $bashVer.StartsWith('5.3') -and $pipeTxt -eq 'alpha beta' -and $awkTxt -eq '42' -and $sedTxt -eq 'ALPHA' -and $grepTxt -eq '1' -and $base64Ver.StartsWith('base64 (GNU coreutils) 9.0') -and $sha256Ver.StartsWith('sha256sum (GNU coreutils) 9.0') -and $b64Txt -eq 'd2luNy1wb3NpeA==' -and $shaTxt -eq '43463375e710cb392172b2be2743d2e74bd3adf0b02d80bc70e9d30be3207a70')
 
     $repo = Join-Path $Root 'git-repo'
     if (Test-Path $repo) { Remove-Item $repo -Recurse -Force -ErrorAction SilentlyContinue }
@@ -285,7 +296,7 @@ git --version > "$rootFw/out/git_ver.txt"
     $g4 = Invoke-RunWait $git (('-C ' + (Q $repo) + ' log --oneline -1')) $Root $posixPath @() 60000
     $gitOk = ($g1.exitCode -eq 0 -and $g2.exitCode -eq 0 -and $g3.exitCode -eq 0 -and $g4.exitCode -eq 0 -and $g4.stdout.Trim().Length -gt 3)
 
-    Save-StepResult $Root 'posix' ($bashOk -and $gitOk) ("bash=" + $bashOk + " ver=" + $bashVer + " git=" + $gitOk) @{ bashRun = $rb; pipe = $pipeTxt; awk = $awkTxt; sed = $sedTxt; gitInit = $g1; gitCommit = $g3; gitLog = $g4.stdout }
+    Save-StepResult $Root 'posix' ($bashOk -and $gitOk) ("bash=" + $bashOk + " ver=" + $bashVer + " git=" + $gitOk + " base64=" + $base64Ver + " sha256sum=" + $sha256Ver) @{ bashRun = $rb; pipe = $pipeTxt; awk = $awkTxt; sed = $sedTxt; base64Ver = $base64Ver; sha256Ver = $sha256Ver; b64 = $b64Txt; sha = $shaTxt; gitInit = $g1; gitCommit = $g3; gitLog = $g4.stdout }
 }
 
 function Do-office {
@@ -333,6 +344,20 @@ function Do-terminal {
     if (Test-Path $fp) { $j = Read-DshJsonFile $fp }
     $ok = (-not $r.timedOut -and $r.exitCode -eq 0 -and $j -ne $null -and $j.ok -eq $true)
     Save-StepResult $Root 'terminal' $ok ("exit=" + $r.exitCode + " termOk=" + ($j -ne $null -and $j.ok)) @{ run = $r; terminal = $j }
+}
+
+function Do-sandbox0 {
+    $install = $script:InstallDir
+    $out = Join-Path $Root 'out'
+    $mainExe = Join-Path $install 'DeepSeek Harness Win7.exe'
+    $scriptPath = Join-Path $Root 'sandbox_probe.mjs'
+    $fp = Join-Path $out 'sandbox-result.json'
+    if (Test-Path $fp) { Remove-Item $fp -Force }
+    $r = Invoke-RunWait $mainExe ((Q $scriptPath) + ' ' + (Q $install) + ' ' + (Q (Join-Path $Root 'sandbox-work')) + ' ' + (Q $out)) $Root '' @('ELECTRON_RUN_AS_NODE=1') 120000
+    $j = $null
+    if (Test-Path $fp) { $j = Read-DshJsonFile $fp }
+    $ok = (-not $r.timedOut -and $r.exitCode -eq 0 -and $j -ne $null -and $j.ok -eq $true)
+    Save-StepResult $Root 'sandbox0' $ok ("exit=" + $r.exitCode + " sandboxOk=" + ($j -ne $null -and $j.ok)) @{ run = $r; sandbox = $j }
 }
 
 function Do-cli {
@@ -532,7 +557,7 @@ function Do-uninstall {
     Save-StepResult $Root 'uninstall' $ok ("uninstallExit=" + $uExit + " mainExeGone=" + $exeGone + " regLeft=" + $regLeft.Count + " protocolKeyLeft=" + $protoLeft + " targetDirLeft=" + $targetLeft) @{ uninstallExit = $uExit; exeGone = $exeGone; regLeft = $regLeft; protocolKeyLeft = $protoLeft; targetDirLeft = $targetLeft }
 }
 
-$ALL = @('preconditions', 'install', 'kit-smoke', 'node', 'python', 'pwsh', 'posix', 'office', 'terminal', 'cli', 'web', 'gui', 'uninstall')
+$ALL = @('preconditions', 'install', 'kit-smoke', 'node', 'python', 'pwsh', 'posix', 'office', 'terminal', 'sandbox0', 'cli', 'web', 'gui', 'uninstall')
 
 $selected = @()
 if ($StepList) {

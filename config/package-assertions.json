@@ -83,6 +83,16 @@
       "why": "Bundled GNU bash 5.3 from MinGit 2.56.1.2 (created from sh.exe binary copy)"
     },
     {
+      "path": "resources/runtime/posix/usr/bin/base64.exe",
+      "minBytes": 30000,
+      "why": "GNU coreutils 9.0 base64.exe staged from matching Git for Windows 2.56.1.2 PortableGit (MinGit minimal bundle omits it)"
+    },
+    {
+      "path": "resources/runtime/posix/usr/bin/sha256sum.exe",
+      "minBytes": 40000,
+      "why": "GNU coreutils 9.0 sha256sum.exe staged from matching Git for Windows 2.56.1.2 PortableGit (MinGit minimal bundle omits it)"
+    },
+    {
       "path": "resources/runtime/posix/usr/bin/win7fixups.dll",
       "minBytes": 50000,
       "why": "Kit staged beside bash so msys/bash imports of kit resolve"

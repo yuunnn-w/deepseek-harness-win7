@@ -99,7 +99,7 @@
             },
             {
               "file": "packages/subprocess/win32-process/src/ffi.ts",
-              "line": 145,
+              "line": 146,
               "match": "koffi"
             }
           ]
@@ -213,6 +213,38 @@
               "file": "packages/extensions/cordis-client-runner/src/client/slot-catalog.ts",
               "line": 491,
               "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "packages/sandbox/sandbox-windows-acl/src/win7/session0-desktop.ts",
+          "count": 14,
+          "samples": [
+            {
+              "file": "packages/sandbox/sandbox-windows-acl/src/win7/session0-desktop.ts",
+              "line": 17,
+              "match": "koffi"
+            },
+            {
+              "file": "packages/sandbox/sandbox-windows-acl/src/win7/session0-desktop.ts",
+              "line": 19,
+              "match": "koffi"
+            }
+          ]
+        },
+        {
+          "file": "packages/subprocess/subprocess-local/src/win7/pipe-terminal.ts",
+          "count": 14,
+          "samples": [
+            {
+              "file": "packages/subprocess/subprocess-local/src/win7/pipe-terminal.ts",
+              "line": 34,
+              "match": "koffi"
+            },
+            {
+              "file": "packages/subprocess/subprocess-local/src/win7/pipe-terminal.ts",
+              "line": 36,
+              "match": "koffi"
             }
           ]
         },
@@ -1043,7 +1075,7 @@
             },
             {
               "file": "packages/subprocess/win32-process/src/process.ts",
-              "line": 448,
+              "line": 469,
               "match": "koffi"
             }
           ]
@@ -2739,8 +2771,8 @@
           ]
         }
       ],
-      "hits": 867,
-      "fileCount": 190
+      "hits": 895,
+      "fileCount": 192
     },
     {
       "id": "posix-bash-git-version-policy",
@@ -3046,10 +3078,21 @@
               "match": "bash"
             }
           ]
+        },
+        {
+          "file": "packages/subprocess/subprocess-local/src/win7/pipe-terminal.ts",
+          "count": 1,
+          "samples": [
+            {
+              "file": "packages/subprocess/subprocess-local/src/win7/pipe-terminal.ts",
+              "line": 27,
+              "match": "bash"
+            }
+          ]
         }
       ],
-      "hits": 267,
-      "fileCount": 19
+      "hits": 268,
+      "fileCount": 20
     },
     {
       "id": "python-primary-runtime-version",
@@ -4912,12 +4955,12 @@
           "samples": [
             {
               "file": "packages/subprocess/win32-process/src/ffi.ts",
-              "line": 248,
+              "line": 249,
               "match": "CreateProcess"
             },
             {
               "file": "packages/subprocess/win32-process/src/ffi.ts",
-              "line": 289,
+              "line": 290,
               "match": "CreateProcess"
             }
           ]
@@ -4960,12 +5003,12 @@
           "samples": [
             {
               "file": "packages/subprocess/win32-process/tests/ordinary-process.spec.ts",
-              "line": 177,
+              "line": 193,
               "match": "CreateProcess"
             },
             {
               "file": "packages/subprocess/win32-process/tests/ordinary-process.spec.ts",
-              "line": 185,
+              "line": 201,
               "match": "CreateProcess"
             }
           ]
@@ -5036,7 +5079,7 @@
           "samples": [
             {
               "file": "packages/util/native-command/src/file-applications-windows.ts",
-              "line": 285,
+              "line": 309,
               "match": "CreateProcess"
             }
           ]

@@ -100,11 +100,35 @@ try {
   result.sawExpectedOutput = collected.includes('PIPE_MARK_42');
   result.outputSample = collected.slice(-400);
 
+  const nodeExe = join(resources, 'runtime', 'primary-runtime', 'dependencies', 'node', 'bin', 'node.exe');
+  if (existsSync(nodeExe)) {
+    await handle.write(`"${nodeExe.replace(/\\/g, '/')}" -e "setTimeout(()=>{},3000)"\n`);
+    await new Promise((r) => setTimeout(r, 600));
+    const busy = await handle.inspectActivity();
+    const fg = await handle.inspectForeground();
+    result.busyDuringChild = busy.state === 'busy';
+    result.foregroundChildPid = fg?.processGroupId ?? null;
+    result.foregroundIsChild = fg !== undefined && fg.processGroupId !== handle.pid;
+    let after = busy;
+    const afterDeadline = Date.now() + 12000;
+    while (Date.now() < afterDeadline) {
+      after = await handle.inspectActivity();
+      if (after.state !== 'busy') break;
+      await new Promise((r) => setTimeout(r, 150));
+    }
+    result.activityAfterChild = after.state;
+    result.busyClearedAfterChild = after.state !== 'busy';
+  } else {
+    result.activitySkipped = `bundled node not found at ${nodeExe}`;
+  }
+
   await handle.terminate();
   const timeout = new Promise((_, rej) => setTimeout(() => rej(new Error('terminal done did not settle')), 6000));
   result.outcome = await Promise.race([handle.done, timeout]);
   result.runningAfterTerminate = Boolean(handle.running);
-  result.ok = result.sawExpectedOutput && result.runningAfterTerminate === false;
+  const activityOk = result.activitySkipped !== undefined
+    || (result.busyDuringChild === true && result.foregroundIsChild === true && result.busyClearedAfterChild === true);
+  result.ok = result.sawExpectedOutput && activityOk && result.runningAfterTerminate === false;
 } catch (error) {
   result.error = error instanceof Error ? `${error.message}\n${error.stack ?? ''}` : String(error);
 } finally {

@@ -28,7 +28,7 @@ import { run as kitSmoke } from '../kit/smoke.mjs';
 
 export const ALL_STEPS = [
   'preconditions', 'install', 'kit-smoke', 'node', 'python', 'pwsh',
-  'posix', 'office', 'terminal', 'cli', 'web', 'gui', 'uninstall',
+  'posix', 'office', 'terminal', 'sandbox0', 'cli', 'web', 'gui', 'uninstall',
 ];
 
 const SCRIPT_FILES = [
@@ -39,6 +39,7 @@ const SCRIPT_FILES = [
   { local: 'tests/smoke/win7/py_probe.py', remoteName: 'py_probe.py', psBom: false },
   { local: 'tests/smoke/win7/node_probe.cjs', remoteName: 'node_probe.cjs', psBom: false },
   { local: 'tests/smoke/win7/terminal_probe.mjs', remoteName: 'terminal_probe.mjs', psBom: false },
+  { local: 'tests/smoke/win7/sandbox_probe.mjs', remoteName: 'sandbox_probe.mjs', psBom: false },
 ];
 
 const STEP_TIMEOUTS_MS = {
@@ -51,6 +52,7 @@ const STEP_TIMEOUTS_MS = {
   posix: 240000,
   office: 420000,
   terminal: 150000,
+  sandbox0: 180000,
   cli: 240000,
   web: 240000,
   gui: 300000,

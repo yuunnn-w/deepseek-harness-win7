@@ -5,6 +5,7 @@
 /vendor/downloads/
 /vendor/yy-thunks/
 /vendor/posix/
+/vendor/portablegit/
 /vendor/win7-redist/
 /compat/out/
 /compat/out.staging-*/

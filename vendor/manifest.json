@@ -31,6 +31,20 @@
       "sha256": "e9a9cad9be796c049d2bf709aadb728d85615011675b8e0c67548bda66f30d28"
     },
     {
+      "name": "portablegit-2.56.1.2-coreutils",
+      "purpose": "Matching GNU coreutils 9.0 tools (usr/bin/base64.exe, usr/bin/sha256sum.exe) omitted from MinGit 2.56.1.2 minimal bundle; staged into the bundled POSIX runtime",
+      "url": "https://github.com/git-for-windows/git/releases/download/v2.56.1.windows.2/PortableGit-2.56.1.2-64-bit.7z.exe",
+      "into": "vendor/portablegit",
+      "license": "GPL-2.0-only / GPL-3.0-or-later / MIT (mixed; Git for Windows; see NOTICE and bundled license files)",
+      "extract": {
+        "targets": [
+          "usr/bin/base64.exe",
+          "usr/bin/sha256sum.exe"
+        ]
+      },
+      "sha256": "61c3b2828a05e801c8b0f70abfd6df3d8af8c25dfd117d96aadb28f6f326f391"
+    },
+    {
       "name": "powershell-7.2.24-win-x64-zip",
       "purpose": "Official portable PowerShell 7.2.24 LTS payload staged inside <install>/resources/runtime/pwsh/ (no MSI, no admin, no system PowerShell modification); 7.2 is the highest PowerShell line running on Win7",
       "url": "https://github.com/PowerShell/PowerShell/releases/download/v7.2.24/PowerShell-7.2.24-win-x64.zip",
