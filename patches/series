@@ -13,3 +13,4 @@
 10-win7/0009-file-associations-raw-com.patch
 10-win7/0010-sandbox-job-fallback-in-win7-outer-jobs.patch
 10-win7/0011-sandbox-session0-desktop.patch
+20-build/0004-preserve-user-files-on-upgrade.patch

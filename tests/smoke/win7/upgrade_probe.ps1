@@ -791,14 +791,29 @@ function Do-repeat-upgrade {
     $userMarkerDir = Join-Path $Root 'user-keep-state'
     New-Item -ItemType Directory -Path (Join-Path $userMarkerDir 'profiles\p') -Force | Out-Null
     [IO.File]::WriteAllText((Join-Path $userMarkerDir 'keep-me.txt'), 'USER-DATA-MUST-SURVIVE-UPGRADE-12345', [Text.Encoding]::UTF8)
-    $extraJunk = Join-Path $appDir 'obsolete-junk-file-should-be-removed.txt'
-    [IO.File]::WriteAllText($extraJunk, 'OBSOLETE-OLD-PAYLOAD', [Text.Encoding]::ASCII)
+    $userInside = Join-Path $appDir 'user-file-inside-install-keep.txt'
+    [IO.File]::WriteAllText($userInside, 'USER-FILE-INSIDE-INSTALL-KEEP', [Text.Encoding]::UTF8)
+    $obsoletePayload = Join-Path $appDir 'obsolete-payload-should-be-removed.bin'
+    [IO.File]::WriteAllText($obsoletePayload, 'OBSOLETE-OLD-PAYLOAD', [Text.Encoding]::ASCII)
+    $manifestPath = Join-Path $appDir '.dsh-win7-install-manifest'
+    $manifestText = [IO.File]::ReadAllText($manifestPath, [Text.Encoding]::Unicode)
+    [IO.File]::WriteAllText($manifestPath, ($manifestText + "obsolete-payload-should-be-removed.bin`r`n"), [Text.Encoding]::Unicode)
+    $junctionTarget = Join-Path $Root 'junction-keep-target'
+    New-Item -ItemType Directory -Force -Path $junctionTarget | Out-Null
+    [IO.File]::WriteAllText((Join-Path $junctionTarget 'keep.txt'), 'JUNCTION-TARGET-KEEP', [Text.Encoding]::UTF8)
+    $junctionLink = Join-Path $appDir 'junction-user-link'
+    cmd /c mklink /J "$junctionLink" "$junctionTarget" | Out-Null
 
     $r = Invoke-NsisSilent $NewInstaller ''
     Start-Sleep -Seconds 2
     $loc = Get-RegValueData $script:Win7RegRel 'InstallLocation'
     $unKeys = @(Get-Win7UninstallKeys)
-    $junkGone = -not (Test-Path -LiteralPath $extraJunk)
+    $obsoletePayloadGone = -not (Test-Path -LiteralPath $obsoletePayload)
+    $userInsideText = ''
+    if (Test-Path -LiteralPath $userInside) { $userInsideText = [IO.File]::ReadAllText($userInside) }
+    $userInsideKept = ($userInsideText -eq 'USER-FILE-INSIDE-INSTALL-KEEP')
+    $junctionTargetKept = (Test-Path -LiteralPath (Join-Path $junctionTarget 'keep.txt'))
+    $manifestPresent = Test-Path -LiteralPath $manifestPath
     $markerText = ''
     if (Test-Path -LiteralPath (Join-Path $userMarkerDir 'keep-me.txt')) { $markerText = [IO.File]::ReadAllText((Join-Path $userMarkerDir 'keep-me.txt')) }
     $markerKept = ($markerText -eq 'USER-DATA-MUST-SURVIVE-UPGRADE-12345')
@@ -813,8 +828,8 @@ function Do-repeat-upgrade {
     $cmp = Compare-OfficialBaseline
     $locSame = ((Norm-Dir $loc) -eq (Norm-Dir $appDir))
     $basicsOk = (Test-MainInstallBasics $appDir)['ok']
-    $ok = ($r.exitCode -eq 0 -and -not $r.timedOut -and $locSame -and $unKeys.Count -eq 1 -and $junkGone -and $markerKept -and $ownerPreserved -and $pathStillHasBin -and $stale.Count -eq 0 -and $cmp['ok'] -and $basicsOk)
-    Save-StepResult $Root 'repeat-upgrade' $ok ("rc=" + $r.exitCode + " samePath=" + $locSame + " junkGone=" + $junkGone + " markerKept=" + $markerKept + " ownerKept=" + $ownerPreserved + " pathKept=" + $pathStillHasBin + " stale=" + $stale.Count + " officialOk=" + $cmp['ok']) @{
+    $ok = ($r.exitCode -eq 0 -and -not $r.timedOut -and $locSame -and $unKeys.Count -eq 1 -and $obsoletePayloadGone -and $userInsideKept -and $junctionTargetKept -and $manifestPresent -and $markerKept -and $ownerPreserved -and $pathStillHasBin -and $stale.Count -eq 0 -and $cmp['ok'] -and $basicsOk)
+    Save-StepResult $Root 'repeat-upgrade' $ok ("rc=" + $r.exitCode + " samePath=" + $locSame + " obsoletePayloadGone=" + $obsoletePayloadGone + " userInsideKept=" + $userInsideKept + " junctionTargetKept=" + $junctionTargetKept + " manifest=" + $manifestPresent + " markerKept=" + $markerKept + " ownerKept=" + $ownerPreserved + " pathKept=" + $pathStillHasBin + " stale=" + $stale.Count + " officialOk=" + $cmp['ok']) @{
         stale = $stale; mismatches = $cmp['mismatches']; uninstallKeys = $unKeys; stderr = $r.stderr
     }
 }
@@ -878,7 +893,12 @@ function Do-old-custom-install {
     $oldPkgTouchedOfficialUpdaterDir = (-not (Test-ListSame $offUpBeforeOld $offUpAfterOld))
     $mainExe = Join-Path $oldDir 'DeepSeek Harness Win7.exe'
     $loc = Get-RegValueData $script:Win7RegRel 'InstallLocation'
-    $oldShimAbsent = -not (Test-Path -LiteralPath (Join-Path $oldDir 'dsh-win7.cmd'))
+    # The first Win7 build (0.1.0) shipped no dsh-win7.cmd shims; 0.1.1+ ships both root and bin shims.
+    $oldRootShim = Test-Path -LiteralPath (Join-Path $oldDir 'dsh-win7.cmd')
+    $oldBinShim = Test-Path -LiteralPath (Join-Path $oldDir 'resources\runtime\cli\bin\dsh-win7.cmd')
+    $oldShimConsistent = ($oldRootShim -eq $oldBinShim)
+    $oldGeneration = 'legacy'
+    if ($oldRootShim) { $oldGeneration = 'modern' }
     $oldAsar = Join-Path $oldDir 'resources\app.asar'
     $oldAsarSha = Sha256FileHex $oldAsar
 
@@ -902,15 +922,16 @@ function Do-old-custom-install {
         $legacyNote = 'legacyDir=' + $legDir + ' rc=' + $ins['rc'] + ' err=' + $ins['stderr']
     }
     $locOk = ((Norm-Dir $loc) -eq (Norm-Dir $oldDir))
-    $ok = ($r.exitCode -eq 0 -and (Test-Path -LiteralPath $mainExe) -and $locOk -and $oldShimAbsent -and $oldAsarSha -and $legacyInstallOk)
+    $ok = ($r.exitCode -eq 0 -and (Test-Path -LiteralPath $mainExe) -and $locOk -and $oldShimConsistent -and $oldAsarSha -and $legacyInstallOk)
     if (Test-Path -LiteralPath $mainExe) {
         $owned = Load-Owned
         $owned['oldCustomAsarSha'] = $oldAsarSha
+        $owned['oldGeneration'] = $oldGeneration
         Set-CurrentInstall $owned $oldDir
         $owned['legacyOverwrittenByOldInstall'] = $true
         Save-Owned $owned
     }
-    Save-StepResult $Root 'old-custom-install' $ok ("oldInstaller rc=" + $r.exitCode + " oldDir=" + $oldDir + " oldShimAbsent=" + $oldShimAbsent + " legacyInstallOk=" + $legacyInstallOk + " oldPkgWroteSharedUpdaterCache=" + $oldPkgTouchedOfficialUpdaterDir) @{
+    Save-StepResult $Root 'old-custom-install' $ok ("oldInstaller rc=" + $r.exitCode + " oldDir=" + $oldDir + " oldGeneration=" + $oldGeneration + " oldShimConsistent=" + $oldShimConsistent + " legacyInstallOk=" + $legacyInstallOk + " oldPkgWroteSharedUpdaterCache=" + $oldPkgTouchedOfficialUpdaterDir) @{
         legacyNote = $legacyNote; location = $loc; stderr = $r.stderr; oldPkgWroteSharedUpdaterCache = $oldPkgTouchedOfficialUpdaterDir
     }
 }
@@ -976,6 +997,16 @@ function Do-uninstall-upgraded-custom {
 }
 
 function Do-old-default-to-new-default-upgrade {
+    $ownedPre = Load-Owned
+    $oldGen = [string]$ownedPre['oldGeneration']
+    if (-not $oldGen) { $oldGen = 'legacy' }
+    # Legacy (0.1.0) defaults to the space-containing dir and ships no shims; modern builds default to -win7 and ship shims.
+    $expectedDefault = $script:OldDefDir
+    $otherDefault = $script:DefDir
+    if ($oldGen -eq 'modern') {
+        $expectedDefault = $script:DefDir
+        $otherDefault = $script:OldDefDir
+    }
     $baselinePreOld = Read-DshJsonFile (Join-Path $Root 'baseline.json')
     $offUpBeforeOld = $baselinePreOld['dirDigests']['officialUpdater']
     $rOld = Invoke-NsisSilent $OldInstaller ''
@@ -984,35 +1015,37 @@ function Do-old-default-to-new-default-upgrade {
     $baselinePreOld['dirDigests']['officialUpdater'] = $offUpAfterOld
     Write-DshJsonFile (Join-Path $Root 'baseline.json') $baselinePreOld
     $oldPkgTouchedOfficialUpdaterDir = (-not (Test-ListSame $offUpBeforeOld $offUpAfterOld))
-    $oldMain = Join-Path $script:OldDefDir 'DeepSeek Harness Win7.exe'
+    $oldMain = Join-Path $expectedDefault 'DeepSeek Harness Win7.exe'
     $locAfterOld = Get-RegValueData $script:Win7RegRel 'InstallLocation'
-    $oldAtOldDef = ((Test-Path -LiteralPath $oldMain) -and (Norm-Dir $locAfterOld) -eq (Norm-Dir $script:OldDefDir))
-    $oldShimAbsent = -not (Test-Path -LiteralPath (Join-Path $script:OldDefDir 'dsh-win7.cmd'))
-    $oldAsarSha = Sha256FileHex (Join-Path $script:OldDefDir 'resources\app.asar')
-    $newDefNotCreatedByOld = -not (Test-Path -LiteralPath (Join-Path $script:DefDir 'DeepSeek Harness Win7.exe'))
+    $oldAtOldDef = ((Test-Path -LiteralPath $oldMain) -and (Norm-Dir $locAfterOld) -eq (Norm-Dir $expectedDefault))
+    $oldShimPresent = Test-Path -LiteralPath (Join-Path $expectedDefault 'dsh-win7.cmd')
+    $oldShimExpected = ($oldGen -eq 'modern')
+    $oldShimOk = ($oldShimPresent -eq $oldShimExpected)
+    $oldAsarSha = Sha256FileHex (Join-Path $expectedDefault 'resources\app.asar')
+    $newDefNotCreatedByOld = -not (Test-Path -LiteralPath (Join-Path $otherDefault 'DeepSeek Harness Win7.exe'))
 
-    if ($oldAtOldDef -and $oldShimAbsent -and $newDefNotCreatedByOld) {
+    if ($oldAtOldDef -and $oldShimOk -and $newDefNotCreatedByOld) {
         $owned = Load-Owned
-        Set-CurrentInstall $owned $script:OldDefDir
+        Set-CurrentInstall $owned $expectedDefault
         $rNew = Invoke-NsisSilent $NewInstaller ''
         Start-Sleep -Seconds 3
         $locAfterNew = Get-RegValueData $script:Win7RegRel 'InstallLocation'
         $unKeys = @(Get-Win7UninstallKeys)
-        $newAsarSha = Sha256FileHex (Join-Path $script:OldDefDir 'resources\app.asar')
-        $newShimThere = Test-Path -LiteralPath (Join-Path $script:OldDefDir 'dsh-win7.cmd')
-        $inPlaceAtRegistered = ((Norm-Dir $locAfterNew) -eq (Norm-Dir $script:OldDefDir) -and $newShimThere -and ($newAsarSha -ne $oldAsarSha))
-        $noDuplicateDefault = -not (Test-Path -LiteralPath (Join-Path $script:DefDir 'DeepSeek Harness Win7.exe'))
+        $newAsarSha = Sha256FileHex (Join-Path $expectedDefault 'resources\app.asar')
+        $newShimThere = Test-Path -LiteralPath (Join-Path $expectedDefault 'dsh-win7.cmd')
+        $inPlaceAtRegistered = ((Norm-Dir $locAfterNew) -eq (Norm-Dir $expectedDefault) -and $newShimThere -and ($newAsarSha -ne $oldAsarSha))
+        $noDuplicateDefault = -not (Test-Path -LiteralPath (Join-Path $otherDefault 'DeepSeek Harness Win7.exe'))
         $unstr = Get-RegValueData $script:Win7UnRel 'UninstallString'
-        $unstrOk = ($unstr -and $unstr.Contains($script:OldDefDir))
+        $unstrOk = ($unstr -and $unstr.Contains($expectedDefault))
         $cmp = Compare-OfficialBaseline
         $ok = ($rNew.exitCode -eq 0 -and -not $rNew.timedOut -and $inPlaceAtRegistered -and $noDuplicateDefault -and $unKeys.Count -eq 1 -and $unstrOk -and $cmp['ok'])
-        Save-StepResult $Root 'old-default-to-new-default-upgrade' $ok ("oldInstalledAtOldDefault=" + $oldAtOldDef + " newInPlaceAtRegisteredPath=" + $inPlaceAtRegistered + " noDuplicateNewDefault=" + $noDuplicateDefault + " unKeys=" + $unKeys.Count + " officialOk=" + $cmp['ok'] + " oldPkgWroteSharedUpdaterCache=" + $oldPkgTouchedOfficialUpdaterDir) @{
-            oldDefaultDir = $script:OldDefDir; newDefaultDir = $script:DefDir; locAfterOld = $locAfterOld; locAfterNew = $locAfterNew
+        Save-StepResult $Root 'old-default-to-new-default-upgrade' $ok ("oldGeneration=" + $oldGen + " oldInstalledAtExpectedDefault=" + $oldAtOldDef + " oldDefaultDir=" + $expectedDefault + " newInPlaceAtRegisteredPath=" + $inPlaceAtRegistered + " noDuplicateOtherDefault=" + $noDuplicateDefault + " unKeys=" + $unKeys.Count + " officialOk=" + $cmp['ok'] + " oldPkgWroteSharedUpdaterCache=" + $oldPkgTouchedOfficialUpdaterDir) @{
+            oldGeneration = $oldGen; oldDefaultDir = $expectedDefault; otherDefaultDir = $otherDefault; locAfterOld = $locAfterOld; locAfterNew = $locAfterNew
             mismatches = $cmp['mismatches']; oldStderr = $rOld.stderr; newStderr = $rNew.stderr; oldPkgWroteSharedUpdaterCache = $oldPkgTouchedOfficialUpdaterDir
         }
         return
     }
-    Save-StepResult $Root 'old-default-to-new-default-upgrade' $false ("old default install unexpected: oldMain=" + (Test-Path -LiteralPath $oldMain) + " loc=" + $locAfterOld + " oldShimAbsent=" + $oldShimAbsent + " newDefNotCreatedByOld=" + $newDefNotCreatedByOld) @{ oldStdout = $rOld.stdout; oldStderr = $rOld.stderr }
+    Save-StepResult $Root 'old-default-to-new-default-upgrade' $false ("old default install unexpected: oldGeneration=" + $oldGen + " oldMain=" + (Test-Path -LiteralPath $oldMain) + " loc=" + $locAfterOld + " expectedDefault=" + $expectedDefault + " oldShimOk=" + $oldShimOk + " otherDefaultNotCreatedByOld=" + $newDefNotCreatedByOld) @{ oldStdout = $rOld.stdout; oldStderr = $rOld.stderr }
 }
 
 function Do-final-uninstall-audit {
@@ -1058,6 +1091,20 @@ function Do-cleanup-sentinels {
 
     $preCleanupCmp = $null
     if ($baseline -ne $null) {
+        # A run aborted between old-custom-install and old-to-new-custom-upgrade leaves the probe's own
+        # legacy OwnerKey (written for the old installer under $Root) pointing at the probe dir; restore the
+        # baseline sentinel before auditing so only real product leaks are reported.
+        if ($owned -ne $null -and $owned['createdOfficialOwnerDirVal']) {
+            $legacyNow = Get-RegValueData $script:LegacyOwnerKeyRel 'Directory'
+            if ($legacyNow -and $legacyNow.StartsWith($Root + '\')) {
+                try {
+                    Set-RegValueData $script:LegacyOwnerKeyRel 'Directory' $script:FakeOfficialBin
+                    $kLeg = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey($script:LegacyOwnerKeyRel, $true)
+                    if ($kLeg) { try { $kLeg.DeleteValue('PathWasAbsent', $false); $kLeg.DeleteValue('RetainedEntries', $false) } finally { $kLeg.Close() } }
+                    [void]$notes.Add('probe-owned legacy OwnerKey restored before audit')
+                } catch { [void]$notes.Add('legacy owner pre-cleanup restore failed') }
+            }
+        }
         try { $preCleanupCmp = Compare-OfficialBaseline } catch { [void]$notes.Add('pre-cleanup compare exception: ' + $_.Exception.Message) }
     }
 

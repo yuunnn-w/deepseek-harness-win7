@@ -7,6 +7,7 @@
     "apps/desktop/src/win7-process-env-shared.ts",
     "apps/desktop-host/src/win7-process-env.ts",
     "apps/cli/src/win7-cli-env.ts",
-    "apps/cli/src/win7-process-env.ts"
+    "apps/cli/src/win7-process-env.ts",
+    "apps/desktop/installer/install-manifest.h"
   ]
 }

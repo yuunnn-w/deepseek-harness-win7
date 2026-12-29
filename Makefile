@@ -15,7 +15,7 @@ export HTTP_PROXY = $(PROXY)
 export NODE_USE_ENV_PROXY = 1
 endif
 
-VERSION ?= 0.1.2
+VERSION ?= 0.1.3
 
 .DEFAULT_GOAL := help
 

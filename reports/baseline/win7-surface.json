@@ -4479,7 +4479,7 @@
         },
         {
           "file": "apps/desktop/installer/window-frame.cpp",
-          "count": 4,
+          "count": 5,
           "samples": [
             {
               "file": "apps/desktop/installer/window-frame.cpp",
@@ -4488,7 +4488,7 @@
             },
             {
               "file": "apps/desktop/installer/window-frame.cpp",
-              "line": 44,
+              "line": 45,
               "match": "uninstall"
             }
           ]
@@ -4505,6 +4505,22 @@
             {
               "file": "apps/desktop/installer/locales/en_US.json",
               "line": 49,
+              "match": "uninstall"
+            }
+          ]
+        },
+        {
+          "file": "apps/desktop/installer/install-manifest.h",
+          "count": 2,
+          "samples": [
+            {
+              "file": "apps/desktop/installer/install-manifest.h",
+              "line": 10,
+              "match": "uninstall"
+            },
+            {
+              "file": "apps/desktop/installer/install-manifest.h",
+              "line": 206,
               "match": "uninstall"
             }
           ]
@@ -4603,8 +4619,8 @@
           ]
         }
       ],
-      "hits": 104,
-      "fileCount": 13
+      "hits": 107,
+      "fileCount": 14
     },
     {
       "id": "interactive-terminal-conpty",

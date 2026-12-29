@@ -10,9 +10,11 @@
 //   - home/env isolation: shipped home-paths lib + real Cordis subprocess bash child env + real headless
 //     model runs (DSH_WIN7_HOME override, ambient official DSH_HOME/DSH_AGENTS_HOME ignored);
 //   - PATH command ownership (Software\DeepSeekHarnessWin7\Command), GUI userData/deep-link isolation;
-//   - upgrades: same-path repeat install, relocation upgrade (/D= to a new dir), real previous installer
-//     -> new installer in-place custom-path upgrade (incl. legacy OwnerKey migration), previous default
-//     install upgraded via new default installer without duplicating installs;
+//   - upgrades: same-path repeat install (keeps user files/nested dirs/junction targets inside the install dir,
+//     removes obsolete payload, writes the install manifest), relocation upgrade (/D= to a new dir), real previous
+//     installer -> new installer in-place custom-path upgrade (incl. legacy OwnerKey migration; the old-phase is
+//     generation-aware: legacy 0.1.0 has no shims + old space-containing default dir, modern 0.1.1+ has shims +
+//     -win7 default dir), previous default install upgraded via new default installer without duplicating installs;
 //   - uninstall leaves official traces and shortcuts identical to baseline, then removes probe sentinels.
 // Writes incremental Markdown/JSON evidence to reports/manual/win7-upgradeprobe-<stamp>.{md,json}.
 

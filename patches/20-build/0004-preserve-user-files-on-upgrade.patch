@@ -1,0 +1,143 @@
+From 62df815121c5730013a06a727ca3478114008490 Mon Sep 17 00:00:00 2001
+From: deepseek-harness-win7 patchset <patchset@deepseek-harness-win7.invalid>
+Date: Tue, 29 Dec 2026 18:51:36 +0800
+Subject: [PATCH 15/15] 20-build/0004: preserve user files inside install dir
+ on upgrade
+
+Upstream's directory replacement removes the entire previous installation directory, so portable homes, workspaces and links users keep inside it vanish on every upgrade. Record a payload manifest at install time, move entries the previous installation did not own back into the promoted directory, and delete staging/backup trees through the reparse-safe remover so junctions are unlinked without traversing targets. Upstream's stage/promote/rollback transaction stays unchanged.
+
+Topic: 20-build
+
+Upstream: not-required
+
+Verified: 2026-12-29 a27af8b272
+---
+ apps/desktop/installer/window-frame.cpp       | 16 +++++++
+ .../desktop/scripts/installer-directories.nsh | 47 +++++++++++++++++--
+ 2 files changed, 59 insertions(+), 4 deletions(-)
+
+diff --git a/apps/desktop/installer/window-frame.cpp b/apps/desktop/installer/window-frame.cpp
+index 042c92941a..6ce804aed6 100644
+--- a/apps/desktop/installer/window-frame.cpp
++++ b/apps/desktop/installer/window-frame.cpp
+@@ -41,6 +41,7 @@ static HRESULT ApplyInstallerDwmFrame(HWND window) {
+ #include "extract-report.h"
+ #include "directory-report.h"
+ #include "uninstall-data.h"
++#include "install-manifest.h"
+ #include "uninstall-report.h"
+ 
+ using namespace Gdiplus;
+@@ -92,6 +93,21 @@ extern "C" __declspec(dllexport) int __cdecl InstallerReportExtractFailure(
+     }
+ }
+ 
++// Records the payload entries this installation owns so the next upgrade can tell them from user files.
++extern "C" __declspec(dllexport) DWORD __cdecl InstallerWriteManifest(LPCWSTR directory) {
++    return install_manifest::Write(directory);
++}
++
++// Preserves user files from the previous installation directory, then removes its payload without following links.
++extern "C" __declspec(dllexport) DWORD __cdecl InstallerFinalizeDirectories(LPCWSTR oldDirectory, LPCWSTR newDirectory) {
++    return install_manifest::Finalize(oldDirectory, newDirectory);
++}
++
++// Reparse-safe directory removal for installer staging, rollback and upgrade cleanup.
++extern "C" __declspec(dllexport) DWORD __cdecl InstallerRemoveTree(LPCWSTR directory) {
++    return uninstall_data::RemoveTree(directory);
++}
++
+ // Returns a Win32 error code; no cleanup request may traverse a linked root or touch the protected root.
+ extern "C" __declspec(dllexport) DWORD __cdecl UninstallRemoveData(LPCWSTR path, LPCWSTR installation, LPCWSTR protectedRoot) {
+     return uninstall_data::Remove(path, installation, protectedRoot);
+diff --git a/apps/desktop/scripts/installer-directories.nsh b/apps/desktop/scripts/installer-directories.nsh
+index e189f787f8..da6e1a3153 100644
+--- a/apps/desktop/scripts/installer-directories.nsh
++++ b/apps/desktop/scripts/installer-directories.nsh
+@@ -71,6 +71,20 @@ Var dshRecoveryStopped
+   !endif
+ !macroend
+ 
++; Removes an installer-created directory without following junctions or reparse points.
++!macro dshRemoveTree PATH
++  Push $0
++  ${If} ${FileExists} "$PLUGINSDIR\window-frame.dll"
++    System::Call '$PLUGINSDIR\window-frame.dll::InstallerRemoveTree(w "${PATH}") i.r0 ?c'
++  ${Else}
++    StrCpy $0 1
++  ${EndIf}
++  ${If} $0 != 0
++    RMDir /r "\\?\${PATH}"
++  ${EndIf}
++  Pop $0
++!macroend
++
+ !macro dshExtractPayload FILE
+   !ifmacrodef customInstallerExtract
+     !insertmacro customInstallerExtract "${FILE}"
+@@ -127,6 +141,12 @@ Var dshRecoveryStopped
+   !ifdef UNINSTALLER_ICON
+     File /oname=uninstallerIcon.ico "${UNINSTALLER_ICON}"
+   !endif
++  ; Record payload entries so the next upgrade preserves files the installer did not create.
++  ${If} ${FileExists} "$PLUGINSDIR\window-frame.dll"
++    Push $0
++    System::Call '$PLUGINSDIR\window-frame.dll::InstallerWriteManifest(w "$dshNewDirectory") i.r0 ?c'
++    Pop $0
++  ${EndIf}
+   StrCpy $INSTDIR $dshFinalDirectory
+   SetOutPath $PLUGINSDIR
+ !macroend
+@@ -148,7 +168,7 @@ FunctionEnd
+ Function dshRollbackDirectories
+   SetOutPath $PLUGINSDIR
+   ${If} $dshNewMoved == "1"
+-    RMDir /r "\\?\$dshFinalDirectory"
++    !insertmacro dshRemoveTree "$dshFinalDirectory"
+     StrCpy $dshNewMoved ""
+   ${EndIf}
+   ${If} $dshOldMoved == "1"
+@@ -156,13 +176,13 @@ Function dshRollbackDirectories
+     ${If} $dshRestoreError != 0
+       ; Leave the complete backup in place if another process prevents restoration.
+       DetailPrint $dshOldDirectory
+-      RMDir /r "\\?\$dshNewDirectory"
++      !insertmacro dshRemoveTree "$dshNewDirectory"
+       Return
+     ${EndIf}
+     StrCpy $dshOldMoved ""
+   ${EndIf}
+   ${If} $dshNewDirectory != ""
+-    RMDir /r "\\?\$dshNewDirectory"
++    !insertmacro dshRemoveTree "$dshNewDirectory"
+   ${EndIf}
+   StrCpy $INSTDIR $dshFinalDirectory
+ FunctionEnd
+@@ -218,7 +238,26 @@ FunctionEnd
+ !macro dshFinishDirectories
+   StrCpy $dshNewMoved ""
+   ${If} $dshOldMoved == "1"
+-    RMDir /r "\\?\$dshOldDirectory"
++    ${If} ${FileExists} "$PLUGINSDIR\window-frame.dll"
++      Push $0
++      Push $1
++      System::Call '$PLUGINSDIR\window-frame.dll::InstallerFinalizeDirectories(w "$dshOldDirectory", w "$dshFinalDirectory") i.r0 ?c'
++      ${If} $0 != 0
++        DetailPrint "Preserved user data in $dshOldDirectory; cleanup deferred (Win32 $0)"
++        ClearErrors
++        FileOpen $1 "$PLUGINSDIR\directory-operations.log" a
++        ${IfNot} ${Errors}
++          FileSeek $1 0 END
++          FileWrite $1 "finalize: cleanup deferred; preserved user data in old installation directory"
++          FileClose $1
++        ${EndIf}
++      ${EndIf}
++      Pop $1
++      Pop $0
++    ${Else}
++      RMDir /r "\\?\$dshOldDirectory"
++    ${EndIf}
+     StrCpy $dshOldMoved ""
+   ${EndIf}
+ !macroend
++

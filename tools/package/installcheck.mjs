@@ -47,6 +47,12 @@ export async function run(argv) {
 
   const exe = path.join(target, 'DeepSeek Harness Win7.exe');
   if (!existsSync(exe)) fail('the installer reported success but "DeepSeek Harness Win7.exe" is not in the target directory');
+  const manifest = path.join(target, '.dsh-win7-install-manifest');
+  if (!existsSync(manifest)) fail('the installer did not write .dsh-win7-install-manifest');
+  const manifestText = readFileSync(manifest, 'utf16le');
+  for (const entry of ['DeepSeek Harness Win7.exe', 'resources\\app.asar']) {
+    if (!manifestText.includes(entry)) fail(`install manifest is missing ${entry}`);
+  }
 
   const against = argv['--against'] ? path.resolve(argv['--against']) : unpackedDir();
   const builtExe = path.join(against, 'DeepSeek Harness Win7.exe');

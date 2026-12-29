@@ -2,7 +2,21 @@
 
 本文件记录补丁集的验证结论。`tools/release/prepare.mjs` 会提取下方 `## 当前结论` 段落写入 `dist/release-notes.md`。项目许可证与 `kimi-code-win7` 相同：**MITNC-1.0（`LicenseRef-MITNC-1.0`）**。
 
-## 当前结论（上游 pin `a27af8b2726eccfcbdbffc1c79b5100248bb81bc`，上游版本 `0.4.0-rc.1`，补丁版本 `0.1.2`）
+## 当前结论（上游 pin `a27af8b2726eccfcbdbffc1c79b5100248bb81bc`，上游版本 `0.4.0-rc.1`，补丁版本 `0.1.3`）
+
+本轮修复升级/重装时安装目录内用户文件被清除的问题（上游目录事务替换会把旧安装目录整体改名为 `.old-*` 后 `RMDir /r` 删除，连安装目录内的非载荷用户文件/便携 home/工作区/链接都会丢失，且 `RMDir /r` 会跟随 junction 删除目标）。遵循“只打补丁不改变上游重装逻辑”：上游 `dshStageApplication` / `dshPromoteDirectories` / `dshRollbackDirectories` / `dshFinishDirectories` 的阶段划分、`.new-*`/`.old-*` 命名、`MoveFileExW` 重试与回滚流程全部保持不变，仅新增 `20-build/0004-preserve-user-files-on-upgrade.patch` + overlay `apps/desktop/installer/install-manifest.h`（第 9 个 overlay 文件，编入 `window-frame.dll`）：安装时写入 `<install>\.dsh-win7-install-manifest` 记录载荷条目；升级完成前 `InstallerFinalizeDirectories` 把旧目录中不属于旧载荷的用户文件/子目录/junction 迁入新目录（旧版无 manifest 时按“新载荷中不存在即用户文件”回退；同名冲突保留新载荷；junction 只移动链接本身不进入目标），再用快照式、不跟随重解析点的 `uninstall_data::RemoveTree` 删除旧目录；迁移/清理失败则保留 `.old-*` 并延迟清理；回滚路径的 `RMDir /r` 同样换成不跟随重解析点的 `InstallerRemoveTree`。常规重装/升级对 Harness home（`~/.dsh-win7`）与 Electron `userData`（`%APPDATA%\DeepSeek Harness Win7`）的保留行为与官方逻辑一致，实测摘要完全不变；仅手动完整卸载按官方逻辑删除 `userData`、保留 Harness home。
+
+补丁集现为 **15 条**（`10-win7` 11 条 + `20-build` 4 条）、overlay **9 个文件**；`patch lint` **15 条 0 错误 0 警告**、`patch verify --fetch=false` **15 exact**、`overlay check` **9 文件 0 错误**、`check` **4/4**、维护单测 **55/55**。
+
+本地 0.1.3 候选安装包 `deepseek-harness-win7-0.4.0-rc.1-win-x64-unsigned.exe`（**502,120,722 字节**，SHA-256 **`c53a4003ac3798e852afb22dd62fa849d6e3321f017ad071727a2c84480275a5`**）实测结论：
+
+1. **构建机全量门禁全过**：`build dist` **exit 0**；`package check` **89 项断言**（解包树与静默安装树各一遍）；6 入口 `win7 graph` **0 unresolved**；严格导入审计 **1362 PE / 13867 导入 / 0 unhandled**；kit 一致性 26 DLL 逐字节一致；`runcheck` **6/6**；静默 per-user 安装/运行/卸载 `install-check` 通过（并断言 `.dsh-win7-install-manifest` 含主程序与 `resources\app.asar`）。主机上用编译后的 `window-frame.dll` 直接验证：用户根文件/嵌套文件/目录保留、旧载荷与旧目录删除、junction 不跟随（外部目标保留）、旧版无 manifest 回退、同名新载荷优先、`InstallerRemoveTree` 只删链接。
+2. **真机 Windows 7 SP1 x64 真实 0.1.2 → 0.1.3 原地升级**（已装 0.1.2，含 21 个文件的 `~/.dsh-win7`、86 个文件的 `%APPDATA%\DeepSeek Harness Win7`，并在安装目录内放置用户文件/嵌套目录/junction）：`/S` 安装器 **exit 0**（14.8 s），`userFileKept=True userNestedKept=True junctionIsReparse=True junctionTargetKept=True manifestPresent=True manifestEntries=11507 homeDigestSame=True userDataDigestSame=True locSame=True unSame=True protoSame=True pathSame=True`，无 `.old-*` 残留。
+3. **真机 Win7 `upgradeprobe` 15/15 PASS**（`reports/manual/win7-upgradeprobe-2026-12-29T12-26-27Z.{md,json}`，`cleanupOk=true`、`stagingRemoved=true`，旧包为真实 0.1.2 `fc13faa3…`，模型 `http://192.168.0.112:8080/v1` `deepseek-v4.1-flash-1214`）：`repeat-upgrade` 断言 `obsoletePayloadGone=True userInsideKept=True junctionTargetKept=True manifest=True markerKept=True ownerKept=True pathKept=True stale=0`；真实 0.1.2（无 manifest）自定义路径原地升级 `asarChanged=True newShims=True keepOk=True legacyMigrated=True legacyRestored=True pathKept=True`；`old-default-to-new-default-upgrade` 原地升级到 `-win7` 默认目录且无重复目录；`final-uninstall-audit` `officialMismatches=0 shortcutsExactBaseline=True pathRestoredByUninstaller=True userDataClean=True payloadLeft=0`。
+4. **真机 Win7 `hostprobe` 14/14 PASS**（`reports/manual/win7-hostprobe-2026-12-29T12-36-26Z.{md,json}`），GUI 截图人工目视确认正常渲染。
+5. 0.1.2 及更早的真机结论保留在下文历史段落。
+
+## 历史结论（上游 pin `a27af8b2726eccfcbdbffc1c79b5100248bb81bc`，上游版本 `0.4.0-rc.1`，补丁版本 `0.1.2`）
 
 当前上游 pin 不变：`a27af8b2726eccfcbdbffc1c79b5100248bb81bc`（上游 `0.4.0-rc.1`，Electron 44.11.5 / Node 24.22.3）。补丁集现为 **14 条**，在 0.1.1 的 13 条基础上新增 `10-win7/0011-sandbox-session0-desktop.patch`（Win7 Session 0 沙箱私有窗口站/桌面 + `STARTUPINFO.lpDesktop`），并更新 overlay：`pipe-terminal.ts` 增加活动/前台进程检测，新增 `session0-desktop.ts`；`stage-posix` 补齐同版本 GNU coreutils 9.0 `base64.exe`/`sha256sum.exe`（来自 sha256 固定的 PortableGit 2.56.1.2）。`patch lint` **14 条 0 错误 0 警告**、`patch verify --fetch=false` **14 exact**、`overlay check` **8 文件 0 错误**、维护单测 **55/55**、`tsc -b` 与 `oxlint` 对改动包/文件干净。
 
