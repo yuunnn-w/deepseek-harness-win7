@@ -1,4 +1,4 @@
-From 058a14771cf6727d6bd75e63fed877cf2ad30c53 Mon Sep 17 00:00:00 2001
+From 2fee15b4e6a8053ae4492c1750ee2a5c3b73e678 Mon Sep 17 00:00:00 2001
 From: deepseek-harness-win7 patchset <patchset@deepseek-harness-win7.invalid>
 Date: Sun, 27 Dec 2026 00:52:19 +0800
 Subject: [PATCH 09/15] 20-build/0002: run Win7 PE passes before runtime
@@ -12,11 +12,11 @@ Topic: 20-build
 Verified: 2026-12-27 a27af8b272
 ---
  .../desktop/scripts/native-package-builds.mjs |  2 +-
- apps/desktop/scripts/prepare-dsh.ts           | 39 ++++++++++++++++++-
+ apps/desktop/scripts/prepare-dsh.ts           | 39 +++++++++++++++++-
  .../scripts/prepare-primary-runtime.ts        |  4 ++
- apps/desktop/scripts/prepare-runtime.ts       | 23 ++++++++---
+ apps/desktop/scripts/prepare-runtime.ts       | 41 ++++++++++++-------
  .../scripts/prepare-windows-installer.ps1     | 14 ++++++-
- 5 files changed, 72 insertions(+), 10 deletions(-)
+ 5 files changed, 81 insertions(+), 19 deletions(-)
 
 diff --git a/apps/desktop/scripts/native-package-builds.mjs b/apps/desktop/scripts/native-package-builds.mjs
 index b137cfc432..4c062b4f70 100644
@@ -112,7 +112,7 @@ index d67eadba2c..59461ea3f0 100644
  }
  
 diff --git a/apps/desktop/scripts/prepare-runtime.ts b/apps/desktop/scripts/prepare-runtime.ts
-index ca6fc083fa..e567615822 100644
+index cd3df0ebec..91bbd6dc2f 100644
 --- a/apps/desktop/scripts/prepare-runtime.ts
 +++ b/apps/desktop/scripts/prepare-runtime.ts
 @@ -1,7 +1,7 @@
@@ -124,7 +124,7 @@ index ca6fc083fa..e567615822 100644
  import { createRequire } from 'node:module'
  import { join } from 'node:path'
  import { parseArgs } from 'node:util'
-@@ -23,10 +23,18 @@ type DesktopTarget = ReturnType<typeof desktopTargetPlatform>
+@@ -24,19 +24,27 @@ type DesktopTarget = ReturnType<typeof desktopTargetPlatform>
  async function prepareElectron({ platform, arch }: DesktopTarget): Promise<string> {
    const require = createRequire(import.meta.url)
    const { version } = require('electron/package.json') as { version: string }
@@ -132,6 +132,15 @@ index ca6fc083fa..e567615822 100644
 -    () => downloadArtifact({ version, platform, arch, artifactName: 'electron', cacheRoot: BUILD_PATHS.downloads }))
 -  rmSync(BUILD_PATHS.electron, { recursive: true, force: true })
 -  await packagingStep(process.env.DSH_DESKTOP_PACKAGING_RUN_DIR, 'extract:electron', () => extractZip(archive, { dir: BUILD_PATHS.electron }))
+-  if (isFocusPatchSupported(platform, arch)) {
+-    await packagingStep(process.env.DSH_DESKTOP_PACKAGING_RUN_DIR, 'patch:electron-focus',
+-      async () => {
+-        patchElectronDistribution(BUILD_PATHS.electron, platform, arch)
+-        // The Node smoke loads the modified framework before electron-builder signs the final app.
+-        if (platform === 'darwin') {
+-          execFileSync('/usr/bin/codesign', ['--force', '--deep', '--sign', '-', join(BUILD_PATHS.electron, 'Electron.app')], { stdio: 'pipe' })
+-        }
+-      })
 +  if (process.env.DSH_WIN7_COMPAT === '1' && process.env.DSH_WIN7_ELECTRON_SOURCE) {
 +    const source = process.env.DSH_WIN7_ELECTRON_SOURCE
 +    const sourceVersion = (readFileSync(join(source, 'version'), 'utf8')).trim().replace(/^v/, '')
@@ -143,11 +152,20 @@ index ca6fc083fa..e567615822 100644
 +      () => downloadArtifact({ version, platform, arch, artifactName: 'electron', cacheRoot: BUILD_PATHS.downloads }))
 +    rmSync(BUILD_PATHS.electron, { recursive: true, force: true })
 +    await packagingStep(process.env.DSH_DESKTOP_PACKAGING_RUN_DIR, 'extract:electron', () => extractZip(archive, { dir: BUILD_PATHS.electron }))
-+  }
++    if (isFocusPatchSupported(platform, arch)) {
++      await packagingStep(process.env.DSH_DESKTOP_PACKAGING_RUN_DIR, 'patch:electron-focus',
++        async () => {
++          patchElectronDistribution(BUILD_PATHS.electron, platform, arch)
++          // The Node smoke loads the modified framework before electron-builder signs the final app.
++          if (platform === 'darwin') {
++            execFileSync('/usr/bin/codesign', ['--force', '--deep', '--sign', '-', join(BUILD_PATHS.electron, 'Electron.app')], { stdio: 'pipe' })
++          }
++        })
++    }
+   }
    const executable = preparedElectronExecutable(BUILD_PATHS.electron, platform)
    // A Windows host may not run the target CPU. The workspace Electron is the same release and embeds the same Node.
-   const probe = platform === 'win32' ? require('electron') as string : executable
-@@ -70,6 +78,11 @@ async function main(): Promise<void> {
+@@ -81,6 +89,11 @@ async function main(): Promise<void> {
    const { pnpm } = await readPrimaryRuntime(join(RUNTIME_ROOT, 'primary-runtime'))
    if (pnpm === undefined) throw new Error('desktop runtime: primary-runtime manifest has no pnpm version')
    await packagingStep(process.env.DSH_DESKTOP_PACKAGING_RUN_DIR, 'prepare:cli', async () => { prepareCli(target) })

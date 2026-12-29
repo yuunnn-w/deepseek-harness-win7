@@ -161,7 +161,7 @@ export function render(data) {
       const h = (data.artifactHashes ?? []).find((x) => x.path === a);
       lines.push(h ? `- \`${a}\` (${(h.bytes / 1048576).toFixed(1)} MiB, sha256 \`${h.sha256}\`)` : `- \`${a}\``);
     }
-  } else lines.push('- （本次记录未在 dist/ 或 D:/dsh-win7-out/ 下发现安装包文件；以构建任务产物为准。）');
+  } else lines.push('- （本次记录未在 dist/、out/build/ 或 D:/dsh-win7-out/ 下发现安装包文件；以构建任务产物为准。）');
   lines.push('');
 
   if (data.verdict) {

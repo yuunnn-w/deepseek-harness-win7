@@ -1,6 +1,6 @@
 {
   "kind": "win7",
-  "upstreamCommit": "a27af8b2726eccfcbdbffc1c79b5100248bb81bc",
+  "upstreamCommit": "c66d0951286d8351e85186dc50d660ae2703ba4c",
   "signals": [
     {
       "id": "koffi-native-ffi-surface",
@@ -185,6 +185,22 @@
           ]
         },
         {
+          "file": "packages/extensions/cordis-client-runner/src/client/slot-catalog.ts",
+          "count": 15,
+          "samples": [
+            {
+              "file": "packages/extensions/cordis-client-runner/src/client/slot-catalog.ts",
+              "line": 431,
+              "match": ".node"
+            },
+            {
+              "file": "packages/extensions/cordis-client-runner/src/client/slot-catalog.ts",
+              "line": 491,
+              "match": ".node"
+            }
+          ]
+        },
+        {
           "file": "packages/experimental/exec-host-ssh/src/bootstrap/node-runtime.ts",
           "count": 14,
           "samples": [
@@ -196,22 +212,6 @@
             {
               "file": "packages/experimental/exec-host-ssh/src/bootstrap/node-runtime.ts",
               "line": 135,
-              "match": ".node"
-            }
-          ]
-        },
-        {
-          "file": "packages/extensions/cordis-client-runner/src/client/slot-catalog.ts",
-          "count": 14,
-          "samples": [
-            {
-              "file": "packages/extensions/cordis-client-runner/src/client/slot-catalog.ts",
-              "line": 431,
-              "match": ".node"
-            },
-            {
-              "file": "packages/extensions/cordis-client-runner/src/client/slot-catalog.ts",
-              "line": 491,
               "match": ".node"
             }
           ]
@@ -350,12 +350,12 @@
           "samples": [
             {
               "file": "packages/typert/generator/src/compiler/analyzer.ts",
-              "line": 904,
+              "line": 911,
               "match": ".node"
             },
             {
               "file": "packages/typert/generator/src/compiler/analyzer.ts",
-              "line": 1890,
+              "line": 1897,
               "match": ".node"
             }
           ]
@@ -419,7 +419,7 @@
             },
             {
               "file": "packages/typert/generator/src/emit/emitter.ts",
-              "line": 635,
+              "line": 648,
               "match": ".node"
             }
           ]
@@ -510,12 +510,12 @@
           "samples": [
             {
               "file": "packages/client/ui-chat/src/client/contract/slots.ts",
-              "line": 224,
+              "line": 223,
               "match": ".node"
             },
             {
               "file": "packages/client/ui-chat/src/client/contract/slots.ts",
-              "line": 225,
+              "line": 224,
               "match": ".node"
             }
           ]
@@ -724,6 +724,22 @@
             {
               "file": "packages/client/ui-sidebar-right/src/client/service.ts",
               "line": 627,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "packages/experimental/auto-review/src/facts.ts",
+          "count": 5,
+          "samples": [
+            {
+              "file": "packages/experimental/auto-review/src/facts.ts",
+              "line": 213,
+              "match": ".node"
+            },
+            {
+              "file": "packages/experimental/auto-review/src/facts.ts",
+              "line": 280,
               "match": ".node"
             }
           ]
@@ -1166,12 +1182,12 @@
           "samples": [
             {
               "file": "packages/boot/app-boot/src/profile-resolution/resolver.ts",
-              "line": 291,
+              "line": 332,
               "match": ".node"
             },
             {
               "file": "packages/boot/app-boot/src/profile-resolution/resolver.ts",
-              "line": 371,
+              "line": 412,
               "match": ".node"
             }
           ]
@@ -1316,6 +1332,22 @@
             {
               "file": "packages/core/tool-registry-ptc/src/ts-types.ts",
               "line": 164,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "packages/experimental/auto-review/src/context.ts",
+          "count": 3,
+          "samples": [
+            {
+              "file": "packages/experimental/auto-review/src/context.ts",
+              "line": 75,
+              "match": ".node"
+            },
+            {
+              "file": "packages/experimental/auto-review/src/context.ts",
+              "line": 220,
               "match": ".node"
             }
           ]
@@ -1577,6 +1609,22 @@
           ]
         },
         {
+          "file": "packages/client/ui-chat/src/client/chat/ChatFlow.tsx",
+          "count": 2,
+          "samples": [
+            {
+              "file": "packages/client/ui-chat/src/client/chat/ChatFlow.tsx",
+              "line": 37,
+              "match": ".node"
+            },
+            {
+              "file": "packages/client/ui-chat/src/client/chat/ChatFlow.tsx",
+              "line": 61,
+              "match": ".node"
+            }
+          ]
+        },
+        {
           "file": "packages/client/ui-layout/src/client/theme-presenter.ts",
           "count": 2,
           "samples": [
@@ -1667,7 +1715,7 @@
             },
             {
               "file": "packages/client/ui-primitives/src/client/markdown/render.tsx",
-              "line": 513,
+              "line": 515,
               "match": ".node"
             }
           ]
@@ -1742,12 +1790,12 @@
           "samples": [
             {
               "file": "packages/client/ui-user-questions/src/client/index.ts",
-              "line": 456,
+              "line": 458,
               "match": ".node"
             },
             {
               "file": "packages/client/ui-user-questions/src/client/index.ts",
-              "line": 457,
+              "line": 459,
               "match": ".node"
             }
           ]
@@ -1780,6 +1828,22 @@
             {
               "file": "packages/context/agent-instructions/src/index.ts",
               "line": 412,
+              "match": ".node"
+            }
+          ]
+        },
+        {
+          "file": "packages/experimental/auto-review/src/index.ts",
+          "count": 2,
+          "samples": [
+            {
+              "file": "packages/experimental/auto-review/src/index.ts",
+              "line": 190,
+              "match": ".node"
+            },
+            {
+              "file": "packages/experimental/auto-review/src/index.ts",
+              "line": 197,
               "match": ".node"
             }
           ]
@@ -2166,17 +2230,6 @@
           ]
         },
         {
-          "file": "packages/client/ui-chat/src/client/chat/ChatFlow.tsx",
-          "count": 1,
-          "samples": [
-            {
-              "file": "packages/client/ui-chat/src/client/chat/ChatFlow.tsx",
-              "line": 32,
-              "match": ".node"
-            }
-          ]
-        },
-        {
           "file": "packages/client/ui-chat/src/client/chat/ChatNodeSeat.tsx",
           "count": 1,
           "samples": [
@@ -2193,7 +2246,7 @@
           "samples": [
             {
               "file": "packages/client/ui-chat/src/client/chat/ChatView.tsx",
-              "line": 92,
+              "line": 77,
               "match": ".node"
             }
           ]
@@ -2325,7 +2378,7 @@
           "samples": [
             {
               "file": "packages/client/ui-tool/src/client/contract/slots.ts",
-              "line": 149,
+              "line": 168,
               "match": ".node"
             }
           ]
@@ -2441,12 +2494,12 @@
           ]
         },
         {
-          "file": "packages/experimental/auto-review/src/index.ts",
+          "file": "packages/experimental/auto-review/src/request.ts",
           "count": 1,
           "samples": [
             {
-              "file": "packages/experimental/auto-review/src/index.ts",
-              "line": 419,
+              "file": "packages/experimental/auto-review/src/request.ts",
+              "line": 426,
               "match": ".node"
             }
           ]
@@ -2771,8 +2824,8 @@
           ]
         }
       ],
-      "hits": 895,
-      "fileCount": 192
+      "hits": 907,
+      "fileCount": 195
     },
     {
       "id": "posix-bash-git-version-policy",
@@ -2782,7 +2835,7 @@
       "files": [
         {
           "file": "packages/shell/bash-local/tests/executor.spec.ts",
-          "count": 117,
+          "count": 120,
           "samples": [
             {
               "file": "packages/shell/bash-local/tests/executor.spec.ts",
@@ -2798,7 +2851,7 @@
         },
         {
           "file": "packages/shell/bash-local/README.md",
-          "count": 21,
+          "count": 20,
           "samples": [
             {
               "file": "packages/shell/bash-local/README.md",
@@ -2814,7 +2867,7 @@
         },
         {
           "file": "packages/shell/bash-local/README.zh.md",
-          "count": 21,
+          "count": 20,
           "samples": [
             {
               "file": "packages/shell/bash-local/README.zh.md",
@@ -2845,22 +2898,6 @@
           ]
         },
         {
-          "file": "packages/shell/bash-local/src/index.ts",
-          "count": 17,
-          "samples": [
-            {
-              "file": "packages/shell/bash-local/src/index.ts",
-              "line": 2,
-              "match": "bash"
-            },
-            {
-              "file": "packages/shell/bash-local/src/index.ts",
-              "line": 3,
-              "match": "bash"
-            }
-          ]
-        },
-        {
           "file": "packages/subprocess/subprocess-local/tests/spawn-runner.spec.ts",
           "count": 16,
           "samples": [
@@ -2872,6 +2909,22 @@
             {
               "file": "packages/subprocess/subprocess-local/tests/spawn-runner.spec.ts",
               "line": 402,
+              "match": "bash"
+            }
+          ]
+        },
+        {
+          "file": "packages/shell/bash-local/src/index.ts",
+          "count": 11,
+          "samples": [
+            {
+              "file": "packages/shell/bash-local/src/index.ts",
+              "line": 3,
+              "match": "bash"
+            },
+            {
+              "file": "packages/shell/bash-local/src/index.ts",
+              "line": 29,
               "match": "bash"
             }
           ]
@@ -2919,7 +2972,7 @@
             },
             {
               "file": "packages/shell/bash-local/tests/program.spec.ts",
-              "line": 11,
+              "line": 16,
               "match": "bash"
             }
           ]
@@ -3091,7 +3144,7 @@
           ]
         }
       ],
-      "hits": 268,
+      "hits": 263,
       "fileCount": 20
     },
     {
@@ -3208,7 +3261,7 @@
       "files": [
         {
           "file": "packages/shell/bash-local/tests/executor.spec.ts",
-          "count": 117,
+          "count": 120,
           "samples": [
             {
               "file": "packages/shell/bash-local/tests/executor.spec.ts",
@@ -3224,7 +3277,7 @@
         },
         {
           "file": "packages/shell/bash-local/README.md",
-          "count": 21,
+          "count": 20,
           "samples": [
             {
               "file": "packages/shell/bash-local/README.md",
@@ -3240,7 +3293,7 @@
         },
         {
           "file": "packages/shell/bash-local/README.zh.md",
-          "count": 21,
+          "count": 20,
           "samples": [
             {
               "file": "packages/shell/bash-local/README.zh.md",
@@ -3272,16 +3325,16 @@
         },
         {
           "file": "packages/shell/bash-local/src/index.ts",
-          "count": 17,
+          "count": 11,
           "samples": [
             {
               "file": "packages/shell/bash-local/src/index.ts",
-              "line": 2,
+              "line": 3,
               "match": "bash"
             },
             {
               "file": "packages/shell/bash-local/src/index.ts",
-              "line": 3,
+              "line": 29,
               "match": "bash"
             }
           ]
@@ -3297,7 +3350,7 @@
             },
             {
               "file": "packages/shell/bash-local/tests/program.spec.ts",
-              "line": 11,
+              "line": 16,
               "match": "bash"
             }
           ]
@@ -3319,7 +3372,7 @@
           ]
         }
       ],
-      "hits": 203,
+      "hits": 198,
       "fileCount": 7
     },
     {
@@ -3713,6 +3766,22 @@
           ]
         },
         {
+          "file": "packages/bundle/web-app/tests/dual-host-office.spec.ts",
+          "count": 2,
+          "samples": [
+            {
+              "file": "packages/bundle/web-app/tests/dual-host-office.spec.ts",
+              "line": 25,
+              "match": "libreoffice"
+            },
+            {
+              "file": "packages/bundle/web-app/tests/dual-host-office.spec.ts",
+              "line": 36,
+              "match": "libreoffice"
+            }
+          ]
+        },
+        {
           "file": "packages/document/office-kit/src/types.ts",
           "count": 2,
           "samples": [
@@ -3793,7 +3862,7 @@
           "samples": [
             {
               "file": "packages/bundle/web-app/package.json",
-              "line": 272,
+              "line": 275,
               "match": "libreoffice"
             }
           ]
@@ -3826,7 +3895,7 @@
           "samples": [
             {
               "file": "packages/document/office-kit/package.json",
-              "line": 65,
+              "line": 64,
               "match": "libreoffice"
             }
           ]
@@ -3859,7 +3928,7 @@
           "samples": [
             {
               "file": "packages/extensions/cordis-host-runner/src/api-catalog.ts",
-              "line": 9203,
+              "line": 9246,
               "match": "libreoffice"
             }
           ]
@@ -3876,8 +3945,8 @@
           ]
         }
       ],
-      "hits": 178,
-      "fileCount": 37
+      "hits": 180,
+      "fileCount": 38
     },
     {
       "id": "powershell-spawn-and-resolution",
@@ -3903,7 +3972,7 @@
         },
         {
           "file": "packages/shell/pwsh-local/README.md",
-          "count": 28,
+          "count": 26,
           "samples": [
             {
               "file": "packages/shell/pwsh-local/README.md",
@@ -3919,7 +3988,7 @@
         },
         {
           "file": "packages/shell/pwsh-local/README.zh.md",
-          "count": 28,
+          "count": 26,
           "samples": [
             {
               "file": "packages/shell/pwsh-local/README.zh.md",
@@ -3929,22 +3998,6 @@
             {
               "file": "packages/shell/pwsh-local/README.zh.md",
               "line": 12,
-              "match": "pwsh"
-            }
-          ]
-        },
-        {
-          "file": "packages/shell/pwsh-local/src/index.ts",
-          "count": 25,
-          "samples": [
-            {
-              "file": "packages/shell/pwsh-local/src/index.ts",
-              "line": 5,
-              "match": "pwsh"
-            },
-            {
-              "file": "packages/shell/pwsh-local/src/index.ts",
-              "line": 20,
               "match": "pwsh"
             }
           ]
@@ -3961,6 +4014,22 @@
             {
               "file": "packages/shell/pwsh-local/README.i18n.yaml",
               "line": 8,
+              "match": "pwsh"
+            }
+          ]
+        },
+        {
+          "file": "packages/shell/pwsh-local/src/index.ts",
+          "count": 16,
+          "samples": [
+            {
+              "file": "packages/shell/pwsh-local/src/index.ts",
+              "line": 5,
+              "match": "pwsh"
+            },
+            {
+              "file": "packages/shell/pwsh-local/src/index.ts",
+              "line": 18,
               "match": "pwsh"
             }
           ]
@@ -4008,7 +4077,7 @@
             },
             {
               "file": "packages/shell/pwsh-local/tests/program.spec.ts",
-              "line": 10,
+              "line": 15,
               "match": "pwsh"
             }
           ]
@@ -4030,7 +4099,7 @@
           ]
         }
       ],
-      "hits": 169,
+      "hits": 156,
       "fileCount": 9
     },
     {
@@ -4061,12 +4130,12 @@
           "samples": [
             {
               "file": "packages/bundle/web-app/cua.patch.yml",
-              "line": 19,
+              "line": 17,
               "match": "cua-windows"
             },
             {
               "file": "packages/bundle/web-app/cua.patch.yml",
-              "line": 20,
+              "line": 18,
               "match": "cua-windows"
             }
           ]
@@ -4077,12 +4146,12 @@
           "samples": [
             {
               "file": "packages/computer-use/cua/src/index.ts",
-              "line": 638,
+              "line": 634,
               "match": "cuaEnabled"
             },
             {
               "file": "packages/computer-use/cua/src/index.ts",
-              "line": 701,
+              "line": 697,
               "match": "cuaEnabled"
             }
           ]
@@ -4146,7 +4215,7 @@
             },
             {
               "file": "packages/computer-use/cua-windows/README.md",
-              "line": 112,
+              "line": 114,
               "match": "cua-windows"
             }
           ]
@@ -4162,7 +4231,7 @@
             },
             {
               "file": "packages/computer-use/cua-windows/README.zh.md",
-              "line": 112,
+              "line": 114,
               "match": "cua-windows"
             }
           ]
@@ -5382,7 +5451,7 @@
             },
             {
               "file": "apps/desktop/src/main.ts",
-              "line": 80,
+              "line": 81,
               "match": "initDesktopWin7Env"
             }
           ]
@@ -5435,12 +5504,12 @@
           "samples": [
             {
               "file": "apps/desktop/scripts/prepare-runtime.ts",
-              "line": 13,
+              "line": 14,
               "match": "preparePrimaryRuntime"
             },
             {
               "file": "apps/desktop/scripts/prepare-runtime.ts",
-              "line": 67,
+              "line": 78,
               "match": "preparePrimaryRuntime"
             }
           ]
@@ -5529,12 +5598,12 @@
           "samples": [
             {
               "file": "packages/shell/pwsh-local/src/index.ts",
-              "line": 41,
+              "line": 35,
               "match": "GetEncoding(65001)"
             },
             {
               "file": "packages/shell/pwsh-local/src/index.ts",
-              "line": 41,
+              "line": 35,
               "match": "OutputEncoding"
             }
           ]
@@ -5561,12 +5630,12 @@
           "samples": [
             {
               "file": "packages/shell/pwsh-local/tests/executor.spec.ts",
-              "line": 243,
+              "line": 259,
               "match": "OutputEncoding"
             },
             {
               "file": "packages/shell/pwsh-local/tests/executor.spec.ts",
-              "line": 244,
+              "line": 260,
               "match": "OutputEncoding"
             }
           ]

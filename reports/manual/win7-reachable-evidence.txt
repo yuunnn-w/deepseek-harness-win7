@@ -1,5 +1,5 @@
-Windows 7 host reachable check — 2026-12-29T12:36:26.968Z
+Windows 7 host reachable check — 2026-12-29T16:33:32.707Z
 host azusa@192.168.0.107:22
-TCP connect ok=true elapsedMs=7
-SSH 'ver' ok=true status=0 elapsedMs=403
+TCP connect ok=true elapsedMs=861
+SSH 'ver' ok=true status=0 elapsedMs=423
 stdout: Microsoft Windows [Version 6.1.7601]

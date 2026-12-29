@@ -1,4 +1,4 @@
-From 4e7561f85cac75682622d54f533562b87d6f1c93 Mon Sep 17 00:00:00 2001
+From 829619202b42f60b620ac0b9be2abc168f035ad2 Mon Sep 17 00:00:00 2001
 From: deepseek-harness-win7 patchset <patchset@deepseek-harness-win7.invalid>
 Date: Wed, 23 Dec 2026 01:54:38 +0800
 Subject: [PATCH 05/15] 10-win7/0005: PowerShell 2 safe queries and bundled

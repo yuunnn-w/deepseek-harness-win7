@@ -1,4 +1,4 @@
-From 2eef4297ccb979bae212ca56aa1958b34fd2a0c8 Mon Sep 17 00:00:00 2001
+From e8f599afac2c706b34e69871932a58e68188bc78 Mon Sep 17 00:00:00 2001
 From: deepseek-harness-win7 patchset <patchset@deepseek-harness-win7.invalid>
 Date: Sun, 27 Dec 2026 22:12:08 +0800
 Subject: [PATCH 13/15] 10-win7/0010: fall back from inner Job assignment

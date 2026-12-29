@@ -3,15 +3,16 @@
 // dist/ to publish by hand, while upstream's package-target script writes electron-builder's output
 // into work/apps/desktop/.desktop-build/targets/win-x64/unsigned-artifacts/. A finder that checks
 // only one directory makes a green build fail `install-check` or `hostprobe` with "no installer".
-import { readdirSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { resolveRepo } from './fsx.mjs';
 import { DIST_DIR } from './paths.mjs';
 
 export const UNSIGNED_ROOT = resolveRepo('work', 'apps', 'desktop', '.desktop-build', 'targets', 'win-x64', 'unsigned-artifacts');
+const WORKSPACE_BUILD_DIR = path.resolve(resolveRepo('.'), '..', 'out', 'build');
 export const WIN7_UNSIGNED_ROOT = process.env.DSH_WIN7_ARTIFACTS_DIR
   ? path.resolve(process.env.DSH_WIN7_ARTIFACTS_DIR)
-  : path.join(path.parse(resolveRepo('.')).root, 'dsh-win7-out');
+  : (existsSync(WORKSPACE_BUILD_DIR) ? WORKSPACE_BUILD_DIR : path.join(path.parse(resolveRepo('.')).root, 'dsh-win7-out'));
 export const ARTIFACTS_ROOT = resolveRepo('work', 'apps', 'desktop', '.desktop-build', 'targets', 'win-x64', 'artifacts');
 
 export function unpackedDir() {
@@ -22,6 +23,7 @@ export function artifactSearchDirs() {
   return [
     DIST_DIR,
     WIN7_UNSIGNED_ROOT,
+    WORKSPACE_BUILD_DIR,
     UNSIGNED_ROOT,
     ARTIFACTS_ROOT,
     resolveRepo('work', 'apps', 'desktop', 'dist-app'),

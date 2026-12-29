@@ -7,6 +7,7 @@ import { rm, mkdir, cp, writeFile, readFile } from 'node:fs/promises';
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import os from 'node:os';
+import { pathToFileURL } from 'node:url';
 import { exists, fail, log, readJson, resolveRepo, sha256File } from '../lib/fsx.mjs';
 import { VENDOR_DIR, WORK_DIR } from '../lib/paths.mjs';
 import { extractZipAll } from '../lib/zip.mjs';
@@ -37,6 +38,21 @@ export async function run(argv) {
   const onDiskVersion = (await readFile(path.join(target, 'version'), 'utf8')).trim().replace(/^v/, '');
   if (version && onDiskVersion !== String(version).replace(/^v/, '')) {
     fail(`electronDist version file ${onDiskVersion} does not match electron/package.json version ${version}`);
+  }
+
+  // Upstream 0.4.1+ applies a pinned Electron focus patch to the stock distribution inside
+  // prepare-runtime.ts. Our Win7 flow copies this pre-patched source instead, so apply the same
+  // upstream patch here to the pristine electron.exe before the Win7 PE pass rewrites it.
+  const focusModule = path.join(WORK_DIR, 'apps', 'desktop', 'packaging', 'electron-focus-patch', 'patch.ts');
+  if (!(await exists(focusModule))) fail(`upstream Electron focus patch module not found: ${focusModule}`);
+  const focus = await import(pathToFileURL(focusModule).href);
+  const focusPatch = { applied: false, electronVersion: focus.PATCHED_ELECTRON_VERSION ?? null };
+  if (focus.isFocusPatchSupported('win32', 'x64')) {
+    focus.patchElectronDistribution(target, 'win32', 'x64');
+    focusPatch.applied = true;
+    log(`electron: applied upstream focus patch (pinned Electron ${focus.PATCHED_ELECTRON_VERSION})`);
+  } else {
+    log('electron: upstream focus patch does not support win32/x64 at this pin; keeping stock focus routing');
   }
 
   // Start a fresh cumulative shim report for this clean package pass.
@@ -73,6 +89,7 @@ export async function run(argv) {
     nodeVersion,
     zipSha256: art.sha256,
     extractedFiles: extracted.extracted,
+    focusPatch,
     chromiumSites: { processPrng: vPrng.sites, getHostNameW: vHost.sites, userAgentHint: vUa.sites },
     sha256: await sha256File(exe),
   }, null, 2) + '\n', 'utf8');

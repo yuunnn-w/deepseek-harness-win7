@@ -73,6 +73,8 @@ export function buildStepEnv(config, versions, stepEnv = {}) {
     DSH_WIN7_VERSION: versions.self,
     DSH_UPSTREAM_VERSION: versions.upstream,
   };
+  // Keep local build artifacts inside the workspace (short, space-free path); CI sets this explicitly.
+  if (!env.DSH_WIN7_ARTIFACTS_DIR) env.DSH_WIN7_ARTIFACTS_DIR = path.resolve(resolveRepo('.'), '..', 'out', 'build');
   // Node 24's fetch only honours proxy env vars when NODE_USE_ENV_PROXY=1 (or via curl callers).
   if (stepEnv?.DSH_WIN7_USE_PROXY === '1' || config.env?.DSH_WIN7_USE_PROXY === '1') {
     if (proxy) {
